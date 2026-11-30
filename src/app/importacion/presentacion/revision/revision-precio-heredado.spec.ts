@@ -19,6 +19,7 @@ import {
   ID_MARCA,
   importacionPrueba,
   paginaBorradoresPrueba,
+  respuestaAprobacion,
 } from '../../pruebas/dobles-importacion';
 import { Revision } from './revision';
 
@@ -200,7 +201,7 @@ function pruebasDeRevision(titulo: string, movil: boolean): void {
       expect(q('[data-prueba="conteo-seleccion"]')?.textContent).toContain('1 por confirmar precio');
 
       await marcar(0);
-      api.aprobar.mockResolvedValue([{ id: 'b1', estado: 'APROBADO', idProducto: 'p1' }]);
+      api.aprobar.mockResolvedValue(respuestaAprobacion([{ id: 'b1', estado: 'APROBADO', idProducto: 'p1' }]));
       botonDe('[data-prueba="aprobar"]')?.click();
       await estable();
       expect(document.body.querySelector('.p-confirmdialog')?.textContent).toContain(
@@ -212,9 +213,9 @@ function pruebasDeRevision(titulo: string, movil: boolean): void {
     });
 
     it('RN-11: si el servidor responde PRECIO_NO_CONFIRMADO avisa con claridad, sin error genérico y conserva la selección', async () => {
-      api.aprobar.mockResolvedValue([
+      api.aprobar.mockResolvedValue(respuestaAprobacion([
         { id: 'b1', error: 'PRECIO_NO_CONFIRMADO' },
-      ]);
+      ]));
       await marcar(0);
       botonDe('[data-prueba="aprobar"]')?.click();
       await estable();
@@ -234,11 +235,11 @@ function pruebasDeRevision(titulo: string, movil: boolean): void {
     });
 
     it('con varios PRECIO_NO_CONFIRMADO el aviso dice «N borradores necesitan confirmar el precio»', async () => {
-      api.aprobar.mockResolvedValue([
+      api.aprobar.mockResolvedValue(respuestaAprobacion([
         { id: 'b1', error: 'PRECIO_NO_CONFIRMADO' },
         { id: 'h1', error: 'PRECIO_NO_CONFIRMADO' },
         { id: 'h2', error: 'SIN_PRECIO' },
-      ]);
+      ]));
       await marcar(0);
       botonDe('[data-prueba="aprobar"]')?.click();
       await estable();

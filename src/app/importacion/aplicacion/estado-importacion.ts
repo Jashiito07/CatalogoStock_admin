@@ -6,9 +6,12 @@ import {
   CambiosBorrador,
   ConsultaBorradores,
   EstadoBorrador,
+  fotosEnProceso,
   Importacion,
+  INTERVALO_SEGUIMIENTO_FOTOS_MS,
   cambiosParaConfirmarPrecio,
   resumirLote,
+  ResultadoAsignacionFotos,
   ResumenLote,
   TAMANIO_PAGINA_BORRADORES,
   tienePrecioPorConfirmar,
@@ -32,6 +35,11 @@ export interface FiltrosBorradores {
 /** Tamaño de página y tope de páginas al buscar los borradores que esperan confirmar su precio. */
 const TAMANIO_ESCANEO = 100;
 const MAXIMO_PAGINAS_ESCANEO = 30;
+
+/** Resultado de aprobar: el de cada borrador y cuántas fotos pasaron a productos (D-64). */
+export interface ResumenAprobacion extends ResumenLote {
+  readonly fotosAsignadas: number;
+}
 
 /** Cuántas importaciones recientes se recuerdan en la sesión. */
 export const MAXIMO_RECIENTES = 5;
@@ -64,6 +72,8 @@ export class EstadoImportacion {
   private readonly _soloPorConfirmar = signal(false);
   private readonly _porConfirmar = signal<number | null>(null);
   private numeroDeCarga = 0;
+  /** Consulta periódica mientras el servidor recorta las fotos (D-64). */
+  private seguimientoFotos: ReturnType<typeof setTimeout> | null = null;
 
   /** Modo «solo con precio por confirmar» activo. */
   readonly soloPorConfirmar = this._soloPorConfirmar.asReadonly();
@@ -141,6 +151,7 @@ export class EstadoImportacion {
 
   /** Abre una importación: consulta sus totales y la primera página de pendientes. */
   async abrir(id: string): Promise<void> {
+    this.detenerSeguimientoFotos();
     this.numeroDeCarga++;
     this._importacion.set(null);
     this._elementos.set([]);
@@ -153,6 +164,7 @@ export class EstadoImportacion {
     try {
       this._importacion.set(await this.api.obtener(id));
       this.recordar(id);
+      this.vigilarFotos();
     } catch (error) {
       this._error.set(mensajeDeErrorDeImportacion(error));
       this._cargando.set(false);
@@ -294,6 +306,7 @@ export class EstadoImportacion {
     }
     try {
       this._importacion.set(await this.api.obtener(actual.id));
+      this.vigilarFotos();
     } catch {
       // Los contadores se actualizarán en la próxima consulta; la lista ya es la oficial.
     }
@@ -324,11 +337,14 @@ export class EstadoImportacion {
     return confirmado;
   }
 
-  /** Aprueba borradores: el servidor crea los productos y decide cuáles son aprobables. */
-  async aprobar(ids: readonly string[]): Promise<ResumenLote> {
-    const resultados = await this.api.aprobar(ids);
+  /**
+   * Aprueba borradores: el servidor crea los productos, decide cuáles son aprobables y da la foto
+   * propuesta a los productos sin imagen (D-64).
+   */
+  async aprobar(ids: readonly string[]): Promise<ResumenAprobacion> {
+    const respuesta = await this.api.aprobar(ids);
     await this.recargarTrasLote();
-    return resumirLote(resultados);
+    return { ...resumirLote(respuesta.resultados), fotosAsignadas: respuesta.fotosAsignadas };
   }
 
   /** Descarta borradores pendientes: no llegan a los clientes y no se reactivan. */
@@ -341,5 +357,91 @@ export class EstadoImportacion {
   private async recargarTrasLote(): Promise<void> {
     await Promise.all([this.refrescarImportacion(), this.cargar()]);
     await this.contarPorConfirmar();
+  }
+
+  // ── Fotos propuestas (D-64) ──────────────────────────────────────────────────────────
+
+  /** URL absoluta de una foto propuesta. */
+  urlFoto(ruta: string): string {
+    return this.api.urlFoto(ruta);
+  }
+
+  /** Quita la foto propuesta de un borrador pendiente (PATCH con `quitarFoto: true`). */
+  quitarFoto(borrador: Borrador): Promise<Borrador> {
+    return this.editar(borrador.id, { quitarFoto: true });
+  }
+
+  /**
+   * Vuelve a subir el PDF de la importación abierta para recortar sus fotos. El servidor responde
+   * enseguida con `PROCESANDO` y el panel consulta hasta que termine.
+   */
+  async recortarFotos(archivo: File, alProgreso?: (porcentaje: number) => void): Promise<void> {
+    const actual = this._importacion();
+    if (actual === null) {
+      return;
+    }
+    const importacion = await this.api.recortarFotos(actual.id, archivo, alProgreso);
+    if (this._importacion()?.id === importacion.id) {
+      this._importacion.set(importacion);
+      this.vigilarFotos();
+    }
+  }
+
+  /** Da las fotos propuestas a los productos aprobados que aún no tienen imágenes. */
+  async asignarFotos(): Promise<ResultadoAsignacionFotos | null> {
+    const actual = this._importacion();
+    if (actual === null) {
+      return null;
+    }
+    return this.api.asignarFotos(actual.id);
+  }
+
+  /** Deja de consultar el recorte (al salir de la pantalla o abrir otra importación). */
+  detenerSeguimientoFotos(): void {
+    if (this.seguimientoFotos !== null) {
+      clearTimeout(this.seguimientoFotos);
+      this.seguimientoFotos = null;
+    }
+  }
+
+  /** Si las fotos se están recortando, programa la siguiente consulta (solo una a la vez). */
+  private vigilarFotos(): void {
+    if (this.seguimientoFotos !== null || !fotosEnProceso(this._importacion())) {
+      return;
+    }
+    this.seguimientoFotos = setTimeout(() => {
+      this.seguimientoFotos = null;
+      void this.consultarFotos();
+    }, INTERVALO_SEGUIMIENTO_FOTOS_MS);
+  }
+
+  private async consultarFotos(): Promise<void> {
+    const actual = this._importacion();
+    if (actual === null) {
+      return;
+    }
+    let importacion: Importacion;
+    try {
+      importacion = await this.api.obtener(actual.id);
+    } catch {
+      // Un fallo de red no detiene el seguimiento: se vuelve a intentar en el siguiente turno.
+      this.vigilarFotosDe(actual);
+      return;
+    }
+    if (this._importacion()?.id !== importacion.id) {
+      return; // el Vendedor abrió otra importación mientras tanto
+    }
+    this._importacion.set(importacion);
+    if (fotosEnProceso(importacion)) {
+      this.vigilarFotos();
+    } else {
+      await this.cargar(); // las filas traen ahora su foto
+    }
+  }
+
+  private vigilarFotosDe(importacion: Importacion): void {
+    if (this._importacion()?.id === importacion.id) {
+      this.vigilarFotos();
+    }
   }
 }

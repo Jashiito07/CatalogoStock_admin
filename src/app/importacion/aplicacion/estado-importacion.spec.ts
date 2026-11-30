@@ -9,6 +9,7 @@ import {
   ID_IMPORTACION,
   importacionPrueba,
   paginaBorradoresPrueba,
+  respuestaAprobacion,
 } from '../pruebas/dobles-importacion';
 import { EstadoImportacion, MAXIMO_RECIENTES } from './estado-importacion';
 import { AlmacenImportacionesRecientes, ApiImportaciones } from './puertos';
@@ -86,10 +87,10 @@ describe('EstadoImportacion (RF-PRO-01, RF-PRO-02)', () => {
 
   it('aprobar devuelve el resumen y recarga contadores y lista', async () => {
     await estado.abrir(ID_IMPORTACION);
-    api.aprobar.mockResolvedValue([
+    api.aprobar.mockResolvedValue(respuestaAprobacion([
       { id: 'b1', estado: 'APROBADO', idProducto: 'p1' },
       { id: 'b2', error: 'SIN_PRECIO' },
-    ]);
+    ]));
     const listas = () =>
       api.listarBorradores.mock.calls.filter(([, consulta]) => consulta.conAdvertencias !== true).length;
     const llamadas = listas();

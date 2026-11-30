@@ -7,6 +7,8 @@ import {
   ConsultaBorradores,
   Importacion,
   PaginaBorradores,
+  RespuestaAprobacion,
+  ResultadoAsignacionFotos,
   ResultadoBorrador,
 } from '../dominio/importacion';
 
@@ -67,8 +69,21 @@ export interface ApiImportacionesFalsa extends ApiImportaciones {
   obtener: Mock<(id: string) => Promise<Importacion>>;
   listarBorradores: Mock<(id: string, c: ConsultaBorradores) => Promise<PaginaBorradores>>;
   editarBorrador: Mock<(id: string, c: CambiosBorrador) => Promise<Borrador>>;
-  aprobar: Mock<(ids: readonly string[]) => Promise<readonly ResultadoBorrador[]>>;
+  aprobar: Mock<(ids: readonly string[]) => Promise<RespuestaAprobacion>>;
   descartar: Mock<(ids: readonly string[]) => Promise<readonly ResultadoBorrador[]>>;
+  recortarFotos: Mock<
+    (id: string, archivo: File, alProgreso?: (porcentaje: number) => void) => Promise<Importacion>
+  >;
+  asignarFotos: Mock<(id: string) => Promise<ResultadoAsignacionFotos>>;
+  urlFoto: Mock<(ruta: string) => string>;
+}
+
+/** Respuesta de aprobar con sus resultados y, por defecto, ninguna foto asignada. */
+export function respuestaAprobacion(
+  resultados: readonly ResultadoBorrador[],
+  fotosAsignadas = 0,
+): RespuestaAprobacion {
+  return { resultados, fotosAsignadas };
 }
 
 export function crearApiImportacionesFalsa(): ApiImportacionesFalsa {
@@ -77,8 +92,11 @@ export function crearApiImportacionesFalsa(): ApiImportacionesFalsa {
     obtener: vi.fn().mockResolvedValue(importacionPrueba()),
     listarBorradores: vi.fn().mockResolvedValue(paginaBorradoresPrueba([])),
     editarBorrador: vi.fn(),
-    aprobar: vi.fn().mockResolvedValue([]),
+    aprobar: vi.fn().mockResolvedValue(respuestaAprobacion([])),
     descartar: vi.fn().mockResolvedValue([]),
+    recortarFotos: vi.fn(),
+    asignarFotos: vi.fn().mockResolvedValue({ asignadas: 0, omitidas: 0 }),
+    urlFoto: vi.fn((ruta: string) => `http://api.prueba${ruta}`),
   } as unknown as ApiImportacionesFalsa;
 }
 

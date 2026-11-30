@@ -23,6 +23,69 @@
     </div>
   </header>
 
+  <!-- Fotos propuestas desde el PDF (D-64). -->
+  @if (estado.importacion(); as importacion) {
+    @if (fotosEnProceso(importacion)) {
+      <p-message severity="info" icon="pi pi-images" role="status" class="cs-revision__mensaje" data-prueba="fotos-procesando">
+        <span><strong>Preparando las fotos del catálogo…</strong> Puedes seguir revisando: aparecerán solas al terminar.</span>
+        <p-progressbar mode="indeterminate" [style]="{ height: '0.375rem', 'margin-top': '0.5rem' }" aria-label="Preparando fotos" />
+      </p-message>
+    } @else if (ofreceRecortarFotos(importacion)) {
+      <p-message severity="warn" icon="pi pi-images" role="status" class="cs-revision__mensaje" data-prueba="fotos-recortar">
+        <div class="cs-revision__cuerpo-mensaje">
+          <span>
+            @if (importacion.estadoFotos === 'FALLIDA') {
+              <strong>No se pudieron preparar las fotos.</strong>
+            } @else {
+              <strong>Esta importación todavía no tiene fotos.</strong>
+            }
+            Elige el mismo PDF que importaste (hasta {{ maxMbPdf }} MB) para recortarlas.
+          </span>
+          <p-fileupload
+            #cargadorFotos
+            mode="basic"
+            name="archivo"
+            accept="application/pdf"
+            [auto]="true"
+            [customUpload]="true"
+            [disabled]="progresoRecorte() !== null"
+            chooseLabel="Recortar fotos"
+            chooseIcon="pi pi-file-pdf"
+            styleClass="cs-revision__ancho-movil"
+            data-prueba="recortar-fotos"
+            (uploadHandler)="recortarFotos($event, cargadorFotos)"
+          />
+        </div>
+        @if (progresoRecorte(); as porcentaje) {
+          <p-progressbar [value]="porcentaje" [style]="{ height: '0.5rem', 'margin-top': '0.5rem' }" aria-label="Subiendo el PDF" data-prueba="progreso-recorte" />
+        }
+      </p-message>
+    } @else if (importacion.estadoFotos === 'LISTA') {
+      <p-message severity="secondary" icon="pi pi-images" role="status" class="cs-revision__mensaje" data-prueba="fotos-listas">
+        <div class="cs-revision__cuerpo-mensaje">
+          <span>
+            <strong data-prueba="cantidad-fotos">{{ textoFotosPropuestas(importacion.fotosPropuestas ?? 0) }}.</strong>
+            Al aprobar, la foto pasa al producto si todavía no tiene imágenes.
+          </span>
+          @if (importacion.totales.aprobados > 0) {
+            <p-button
+              label="Asignar fotos a los productos sin imagen"
+              icon="pi pi-images"
+              size="small"
+              severity="secondary"
+              [outlined]="true"
+              styleClass="cs-revision__ancho-movil"
+              [loading]="asignandoFotos()"
+              [disabled]="asignandoFotos()"
+              data-prueba="asignar-fotos"
+              (onClick)="asignarFotos()"
+            />
+          }
+        </div>
+      </p-message>
+    }
+  }
+
   @if (estado.porConfirmar(); as porConfirmar) {
     <p-message severity="warn" icon="pi pi-exclamation-triangle" role="status" class="cs-revision__mensaje" data-prueba="contador-por-confirmar">
       <div class="cs-revision__cuerpo-mensaje">
@@ -65,7 +128,13 @@
       <span>
         @if (resultado.accion === 'aprobados') {
           <strong data-prueba="cantidad-aviso">{{ resultado.cantidad === 1 ? 'Se aprobó 1 producto' : 'Se aprobaron ' + resultado.cantidad + ' productos' }}.</strong>
-          Ya forman parte del catálogo; súbeles las imágenes desde Productos.
+          Ya forman parte del catálogo.
+          @if (resultado.fotosAsignadas > 0) {
+            <span data-prueba="aviso-fotos">{{ resultado.fotosAsignadas === 1 ? 'Se asignó 1 foto del catálogo' : 'Se asignaron ' + resultado.fotosAsignadas + ' fotos del catálogo' }}.</span>
+            Sube desde Productos las imágenes que falten.
+          } @else {
+            Súbeles las imágenes desde Productos.
+          }
         } @else {
           <strong data-prueba="cantidad-aviso">{{ resultado.cantidad === 1 ? 'Se descartó 1 borrador' : 'Se descartaron ' + resultado.cantidad + ' borradores' }}.</strong>
         }
@@ -247,6 +316,9 @@
             [seleccionable]="seleccionables()"
             [seleccionado]="estaSeleccionado(fila)"
             [confirmando]="confirmando().has(fila.id)"
+            [urlFoto]="urlFoto(fila)"
+            [quitandoFoto]="quitandoFoto().has(fila.id)"
+            (quitarFoto)="pedirQuitarFoto($event)"
             (seleccionadoCambio)="alternarSeleccion(fila, $event)"
             (editar)="editar($event)"
             (confirmarPrecio)="confirmarPrecio($event)"
@@ -383,6 +455,7 @@
               <span class="cs-solo-lector">Selección</span>
             }
           </th>
+          <th scope="col">Foto</th>
           <th scope="col">Pág.</th>
           <th scope="col">Código</th>
           <th scope="col">Nombre</th>
@@ -399,6 +472,17 @@
           <td class="cs-revision__casilla">
             @if (seleccionables()) {
               <p-tablecheckbox [value]="fila" [ariaLabel]="'Seleccionar ' + fila.nombre" />
+            }
+          </td>
+          <td data-prueba="foto-borrador">
+            @if (urlFoto(fila); as url) {
+              <img [src]="url" [alt]="'Foto propuesta de ' + fila.nombre" width="56" height="56" loading="lazy" class="cs-miniatura-foto" data-prueba="miniatura-foto" />
+              @if (fila.foto?.heredada) {
+                <p-tag value="De la ficha" severity="warn" icon="pi pi-exclamation-triangle" [title]="avisoFotoHeredada" data-prueba="foto-heredada" />
+                <span class="cs-solo-lector">{{ avisoFotoHeredada }}.</span>
+              }
+            } @else {
+              <span class="cs-revision__normal" data-prueba="sin-foto">Sin foto</span>
             }
           </td>
           <td data-prueba="pagina-borrador">{{ fila.pagina }}</td>
@@ -458,6 +542,22 @@
                 (onClick)="confirmarPrecio(fila)"
               />
             }
+            @if (puedeQuitarFoto(fila)) {
+              <p-button
+                icon="pi pi-image"
+                size="small"
+                severity="danger"
+                [rounded]="true"
+                [text]="true"
+                [style]="{ 'margin-right': '0.25rem' }"
+                [loading]="quitandoFoto().has(fila.id)"
+                [disabled]="quitandoFoto().has(fila.id)"
+                [ariaLabel]="'Quitar foto de ' + fila.nombre"
+                [attr.title]="'Quitar foto'"
+                data-prueba="quitar-foto"
+                (onClick)="pedirQuitarFoto(fila)"
+              />
+            }
             @if (puedeEditar(fila)) {
               <p-button
                 icon="pi pi-pencil"
@@ -476,7 +576,7 @@
 
       <ng-template #emptymessage>
         <tr>
-          <td colspan="9">
+          <td colspan="10">
             <ng-container *ngTemplateOutlet="sinBorradores" />
           </td>
         </tr>

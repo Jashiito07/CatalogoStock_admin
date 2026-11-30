@@ -18,6 +18,11 @@ export const MENSAJE_NO_EDITABLE =
   'Este borrador ya no se puede editar: ya se aprobó o se descartó.';
 export const MENSAJE_DEMASIADOS_ANALISIS =
   'Hiciste demasiados análisis seguidos (el límite es de 5 por hora). Espera un momento e inténtalo de nuevo.';
+export const MENSAJE_PDF_DISTINTO =
+  'El PDF no es el mismo de esta importación. Elige el mismo archivo que importaste.';
+export const MENSAJE_FOTOS_EN_PROCESO = 'Las fotos ya se están preparando. Espera a que terminen.';
+export const MENSAJE_SIN_FOTOS_PARA_PERFIL =
+  'Los catálogos de esta marca no tienen fotos para recortar.';
 export const MENSAJE_ERROR_INESPERADO = 'Ocurrió un error inesperado. Inténtalo de nuevo.';
 
 /**
@@ -48,6 +53,12 @@ export function mensajeDeErrorDeImportacion(error: unknown): string {
       return MENSAJE_NO_EDITABLE;
     case 'DATOS_INVALIDOS':
       return MENSAJE_DATOS_INVALIDOS;
+    case 'PDF_DISTINTO':
+      return MENSAJE_PDF_DISTINTO;
+    case 'FOTOS_EN_PROCESO':
+      return MENSAJE_FOTOS_EN_PROCESO;
+    case 'SIN_FOTOS_PARA_PERFIL':
+      return MENSAJE_SIN_FOTOS_PARA_PERFIL;
     default:
       break;
   }

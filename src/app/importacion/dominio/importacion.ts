@@ -33,6 +33,9 @@ export interface TotalesImportacion {
   readonly conAdvertencias: number;
 }
 
+/** Recorte de las fotos del PDF en el servidor (D-64). */
+export type EstadoFotos = 'PROCESANDO' | 'LISTA' | 'FALLIDA';
+
 export interface Importacion {
   readonly id: string;
   readonly nombreArchivo: string;
@@ -40,6 +43,20 @@ export interface Importacion {
   readonly paginas: number;
   readonly totales: TotalesImportacion;
   readonly creadaEn: string;
+  /**
+   * Estado del recorte de fotos (D-64). `null` o ausente: nunca se recortaron (Leonisa o una
+   * importación anterior a D-64).
+   */
+  readonly estadoFotos?: EstadoFotos | null;
+  /** Borradores con foto al terminar el recorte; `null` mientras no termine o si falló. */
+  readonly fotosPropuestas?: number | null;
+}
+
+/** Foto propuesta de un borrador (D-64). `url` es relativa: se le antepone el origen de la API. */
+export interface FotoBorrador {
+  readonly url: string;
+  /** Es la foto de su ficha (variante o tono, DEC-09): el panel avisa que se revise. */
+  readonly heredada: boolean;
 }
 
 export interface Borrador {
@@ -64,6 +81,8 @@ export interface Borrador {
    * opcional: si la API no lo envía, la lista solo muestra el precio del borrador.
    */
   readonly productoExistente?: { readonly id: string; readonly nombre: string; readonly precio: string } | null;
+  /** Foto propuesta desde el PDF (D-64); `null` o ausente si no tiene. */
+  readonly foto?: FotoBorrador | null;
 }
 
 /** Precio actual del producto que el borrador actualizaría, o `null` si no aplica o es igual. */
@@ -84,6 +103,8 @@ export interface CambiosBorrador {
   readonly precio?: string;
   readonly marcaId?: string;
   readonly disponibilidad?: Disponibilidad;
+  /** Quita la foto propuesta (D-64). Solo `true`; solo en un borrador pendiente. */
+  readonly quitarFoto?: true;
 }
 
 export interface ConsultaBorradores {
@@ -415,4 +436,71 @@ export function cambiosDeBorrador(
     cambios.disponibilidad = formulario.disponibilidad;
   }
   return cambios;
+}
+
+// ── Fotos propuestas desde el PDF (D-64) ─────────────────────────────────────────────────
+
+/** Cada cuánto se vuelve a consultar la importación mientras se recortan las fotos. */
+export const INTERVALO_SEGUIMIENTO_FOTOS_MS = 4000;
+
+export const AVISO_FOTO_HEREDADA = 'Foto de la ficha: revisa que sea la de este tono';
+
+export function fotosEnProceso(importacion: Pick<Importacion, 'estadoFotos'> | null): boolean {
+  return importacion?.estadoFotos === 'PROCESANDO';
+}
+
+/**
+ * Se ofrece «Recortar fotos» si el recorte falló o si una importación de Yanbal nunca se recortó
+ * (anterior a D-64). Los catálogos de Leonisa no tienen fotos; el servidor lo vuelve a comprobar
+ * (`SIN_FOTOS_PARA_PERFIL`).
+ */
+export function ofreceRecortarFotos(
+  importacion: Pick<Importacion, 'estadoFotos' | 'marca'>,
+): boolean {
+  if (importacion.estadoFotos === 'FALLIDA') {
+    return true;
+  }
+  const sinRecortar = importacion.estadoFotos === null || importacion.estadoFotos === undefined;
+  return sinRecortar && claveDeTexto(importacion.marca.nombre).includes('yanbal');
+}
+
+/** «444 fotos propuestas» / «1 foto propuesta» / «Ninguna foto propuesta». */
+export function textoFotosPropuestas(cantidad: number): string {
+  if (cantidad === 0) {
+    return 'Ninguna foto propuesta';
+  }
+  return cantidad === 1 ? '1 foto propuesta' : `${cantidad} fotos propuestas`;
+}
+
+/** Solo se quita la foto de un borrador pendiente que la tiene. */
+export function puedeQuitarFoto(borrador: Pick<Borrador, 'estado' | 'foto'>): boolean {
+  return borrador.estado === 'PENDIENTE' && Boolean(borrador.foto);
+}
+
+/** Respuesta de `POST …/borradores/aprobar`: resultado por borrador y fotos dadas a productos. */
+export interface RespuestaAprobacion {
+  readonly resultados: readonly ResultadoBorrador[];
+  readonly fotosAsignadas: number;
+}
+
+/** Respuesta de `POST …/{id}/fotos/asignar`. */
+export interface ResultadoAsignacionFotos {
+  readonly asignadas: number;
+  /** El producto ya tenía imágenes o la foto no se pudo usar. */
+  readonly omitidas: number;
+}
+
+/** «Se asignaron 12 fotos a productos sin imagen; 3 ya tenían.» */
+export function textoAsignacionFotos(resultado: ResultadoAsignacionFotos): string {
+  const { asignadas, omitidas } = resultado;
+  const principal =
+    asignadas === 0
+      ? 'No se asignó ninguna foto'
+      : asignadas === 1
+        ? 'Se asignó 1 foto a un producto sin imagen'
+        : `Se asignaron ${asignadas} fotos a productos sin imagen`;
+  if (omitidas === 0) {
+    return `${principal}.`;
+  }
+  return `${principal}; ${omitidas === 1 ? '1 se omitió' : `${omitidas} se omitieron`} (el producto ya tenía imágenes).`;
 }

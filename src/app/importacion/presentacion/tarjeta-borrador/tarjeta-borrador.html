@@ -13,6 +13,9 @@
     </div>
   }
   <div class="cs-tarjeta__cuerpo">
+    @if (urlFoto(); as url) {
+      <img [src]="url" [alt]="'Foto propuesta de ' + borrador().nombre" width="72" height="72" loading="lazy" class="cs-tarjeta__foto" data-prueba="miniatura-foto" />
+    }
     <p class="cs-tarjeta__origen">
       Cód. <span data-prueba="codigo-borrador">{{ borrador().codigo ?? '—' }}</span> · Pág.
       <span data-prueba="pagina-borrador">{{ borrador().pagina }}</span>
@@ -53,6 +56,9 @@
         />
       }
     </span>
+    @if (urlFoto() && borrador().foto?.heredada) {
+      <p class="cs-tarjeta__ayuda" data-prueba="foto-heredada">{{ avisoFotoHeredada }}.</p>
+    }
     @if (tienePrecioPorConfirmar(borrador())) {
       <p class="cs-tarjeta__ayuda" data-prueba="ayuda-precio-heredado">{{ infoAdvertencia('PRECIO_HEREDADO').ayuda }}.</p>
     }
@@ -67,6 +73,20 @@
       [ariaLabel]="'Confirmar precio de ' + borrador().nombre"
       data-prueba="confirmar-precio"
       (onClick)="confirmarPrecio.emit(borrador())"
+    />
+  }
+  @if (urlFoto() && puedeQuitarFoto(borrador())) {
+    <p-button
+      label="Quitar foto"
+      icon="pi pi-image"
+      severity="danger"
+      [outlined]="true"
+      styleClass="cs-tarjeta__editar"
+      [loading]="quitandoFoto()"
+      [disabled]="quitandoFoto()"
+      [ariaLabel]="'Quitar foto de ' + borrador().nombre"
+      data-prueba="quitar-foto"
+      (onClick)="quitarFoto.emit(borrador())"
     />
   }
   @if (puedeEditar(borrador())) {

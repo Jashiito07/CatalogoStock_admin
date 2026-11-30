@@ -4,6 +4,8 @@ import {
   ConsultaBorradores,
   Importacion,
   PaginaBorradores,
+  RespuestaAprobacion,
+  ResultadoAsignacionFotos,
   ResultadoBorrador,
 } from '../dominio/importacion';
 
@@ -30,14 +32,37 @@ export abstract class ApiImportaciones {
   /** GET /productos/importaciones/{id}/borradores: paginado, con filtros. */
   abstract listarBorradores(id: string, consulta: ConsultaBorradores): Promise<PaginaBorradores>;
 
-  /** PATCH /productos/importaciones/borradores/{id}. 400, 404, 422 `BORRADOR_NO_EDITABLE`. */
+  /**
+   * PATCH /productos/importaciones/borradores/{id}. 400, 404, 422 `BORRADOR_NO_EDITABLE`. Con
+   * `quitarFoto: true` quita la foto propuesta (D-64).
+   */
   abstract editarBorrador(id: string, cambios: CambiosBorrador): Promise<Borrador>;
 
-  /** POST /productos/importaciones/borradores/aprobar (1 a 100 ids). Resultado por borrador. */
-  abstract aprobar(ids: readonly string[]): Promise<readonly ResultadoBorrador[]>;
+  /**
+   * POST /productos/importaciones/borradores/aprobar (1 a 100 ids). Resultado por borrador y
+   * cuántas fotos propuestas pasaron a productos sin imagen (D-64).
+   */
+  abstract aprobar(ids: readonly string[]): Promise<RespuestaAprobacion>;
 
   /** POST /productos/importaciones/borradores/descartar (1 a 100 ids). Resultado por borrador. */
   abstract descartar(ids: readonly string[]): Promise<readonly ResultadoBorrador[]>;
+
+  /**
+   * POST /productos/importaciones/{id}/fotos (multipart: `archivo`, el MISMO PDF). 202 con la
+   * importación en `PROCESANDO` (D-64). 404, 409 `FOTOS_EN_PROCESO`, 413, 415, 422 `PDF_DISTINTO`,
+   * `PDF_ILEGIBLE` o `SIN_FOTOS_PARA_PERFIL`, 429.
+   */
+  abstract recortarFotos(
+    id: string,
+    archivo: File,
+    alProgreso?: (porcentaje: number) => void,
+  ): Promise<Importacion>;
+
+  /** POST /productos/importaciones/{id}/fotos/asignar: fotos a los productos aprobados sin imagen. */
+  abstract asignarFotos(id: string): Promise<ResultadoAsignacionFotos>;
+
+  /** URL absoluta de una foto propuesta (la API la envía relativa). */
+  abstract urlFoto(ruta: string): string;
 }
 
 /**

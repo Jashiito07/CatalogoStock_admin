@@ -15,6 +15,8 @@ import {
   puedeConfirmarPrecio,
   puedeEditar,
   tienePrecioPorConfirmar,
+  AVISO_FOTO_HEREDADA,
+  puedeQuitarFoto,
 } from '../../dominio/importacion';
 
 type SeveridadTag = 'success' | 'danger' | 'warn';
@@ -42,10 +44,15 @@ export class TarjetaBorrador {
   readonly seleccionado = input(false);
   /** Hay un PATCH de «Confirmar precio» en curso para este borrador. */
   readonly confirmando = input(false);
+  /** URL absoluta de la foto propuesta (D-64), o `null` si no tiene. */
+  readonly urlFoto = input<string | null>(null);
+  /** Hay un «Quitar foto» en curso para este borrador. */
+  readonly quitandoFoto = input(false);
 
   readonly seleccionadoCambio = output<boolean>();
   readonly editar = output<Borrador>();
   readonly confirmarPrecio = output<Borrador>();
+  readonly quitarFoto = output<Borrador>();
 
   protected readonly tienePrecioPorConfirmar = tienePrecioPorConfirmar;
   protected readonly puedeConfirmarPrecio = puedeConfirmarPrecio;
@@ -56,6 +63,8 @@ export class TarjetaBorrador {
   protected readonly advertenciasDeRevision = advertenciasDeRevision;
   protected readonly advertenciasInformativas = advertenciasInformativas;
   protected readonly puedeEditar = puedeEditar;
+  protected readonly puedeQuitarFoto = puedeQuitarFoto;
+  protected readonly avisoFotoHeredada = AVISO_FOTO_HEREDADA;
 
   protected severidad(disponibilidad: Disponibilidad): SeveridadTag {
     return SEVERIDAD_DISPONIBILIDAD[disponibilidad];
