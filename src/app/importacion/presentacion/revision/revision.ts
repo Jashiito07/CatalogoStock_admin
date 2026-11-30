@@ -14,6 +14,7 @@ import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { CheckboxModule } from 'primeng/checkbox';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
+import { FileUpload, FileUploadHandlerEvent, FileUploadModule } from 'primeng/fileupload';
 import { IconFieldModule } from 'primeng/iconfield';
 import { InputIconModule } from 'primeng/inputicon';
 import { InputTextModule } from 'primeng/inputtext';
@@ -53,6 +54,14 @@ import {
   textoPorConfirmar,
   tieneSinPrecio,
   tienePrecioPorConfirmar,
+  AVISO_FOTO_HEREDADA,
+  fotosEnProceso,
+  MAX_MB_PDF,
+  ofreceRecortarFotos,
+  puedeQuitarFoto,
+  textoAsignacionFotos,
+  textoFotosPropuestas,
+  validarArchivoPdf,
 } from '../../dominio/importacion';
 import { DialogoBorrador } from '../dialogo-borrador/dialogo-borrador';
 import { TarjetaBorrador } from '../tarjeta-borrador/tarjeta-borrador';
@@ -74,6 +83,8 @@ export interface AvisoLote {
   readonly omitidos: string;
   /** Borradores que el servidor rechazó con `PRECIO_NO_CONFIRMADO` (siguen seleccionados). */
   readonly porConfirmar: number;
+  /** Fotos propuestas que pasaron a productos sin imagen al aprobar (D-64). */
+  readonly fotosAsignadas: number;
 }
 
 /**
@@ -99,6 +110,7 @@ export interface AvisoLote {
     MessageModule,
     ProgressBarModule,
     ConfirmDialogModule,
+    FileUploadModule,
     NgTemplateOutlet,
     DialogoBorrador,
     TarjetaBorrador,
@@ -129,6 +141,18 @@ export class Revision implements OnInit, OnDestroy {
   protected readonly puedeConfirmarPrecio = puedeConfirmarPrecio;
   protected readonly textoPorConfirmar = textoPorConfirmar;
   protected readonly resumenDeAnalisis = resumenDeAnalisis;
+  protected readonly fotosEnProceso = fotosEnProceso;
+  protected readonly ofreceRecortarFotos = ofreceRecortarFotos;
+  protected readonly puedeQuitarFoto = puedeQuitarFoto;
+  protected readonly textoFotosPropuestas = textoFotosPropuestas;
+  protected readonly avisoFotoHeredada = AVISO_FOTO_HEREDADA;
+  protected readonly maxMbPdf = MAX_MB_PDF;
+
+  /** Subida del PDF para recortar las fotos: `null` si no hay una en curso; si no, su porcentaje. */
+  protected readonly progresoRecorte = signal<number | null>(null);
+  protected readonly asignandoFotos = signal(false);
+  /** Ids de borradores con un «Quitar foto» en curso. */
+  protected readonly quitandoFoto = signal<ReadonlySet<string>>(new Set());
 
   /** Menos de 768 px: tarjetas en vez de tabla, filtros colapsables y barra inferior (D-61). */
   protected readonly esMovil = senalPantallaMovil();
@@ -205,6 +229,7 @@ export class Revision implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     this.cancelarTemporizador();
+    this.estado.detenerSeguimientoFotos();
   }
 
   protected severidad(disponibilidad: Disponibilidad): SeveridadTag {
@@ -397,6 +422,118 @@ export class Revision implements OnInit, OnDestroy {
     }
   }
 
+  // ── Fotos propuestas desde el PDF (D-64) ─────────────────────────────────────────────
+
+  protected urlFoto(borrador: Borrador): string | null {
+    return borrador.foto ? this.estado.urlFoto(borrador.foto.url) : null;
+  }
+
+  /** «Quitar foto» con confirmación (RNF-12); el borrador queda sin foto propuesta. */
+  protected pedirQuitarFoto(borrador: Borrador): void {
+    if (!puedeQuitarFoto(borrador) || this.quitandoFoto().has(borrador.id)) {
+      return;
+    }
+    this.confirmacion.confirm({
+      header: 'Quitar foto',
+      message: `Se quitará la foto propuesta de «${borrador.nombre}». Al aprobarlo, el producto quedará sin imagen y podrás subir la tuya desde Productos.`,
+      icon: 'pi pi-exclamation-triangle',
+      acceptLabel: 'Quitar foto',
+      acceptButtonProps: { severity: 'danger' },
+      rejectLabel: 'Cancelar',
+      rejectButtonProps: { severity: 'secondary', outlined: true },
+      accept: () => void this.quitarFoto(borrador),
+    });
+  }
+
+  async quitarFoto(borrador: Borrador): Promise<void> {
+    this.quitandoFoto.update((ids) => new Set(ids).add(borrador.id));
+    try {
+      const actualizado = await this.estado.quitarFoto(borrador);
+      this.seleccion.update((lista) => lista.map((b) => (b.id === borrador.id ? actualizado : b)));
+      this.avisos.add({
+        severity: 'success',
+        summary: 'Foto quitada',
+        detail: actualizado.nombre,
+        life: 3000,
+      });
+    } catch (error) {
+      this.avisos.add({
+        severity: 'error',
+        summary: 'No se pudo quitar la foto',
+        detail: mensajeDeErrorDeImportacion(error),
+        life: 6000,
+      });
+      void this.estado.cargar();
+    } finally {
+      this.quitandoFoto.update((ids) => {
+        const siguiente = new Set(ids);
+        siguiente.delete(borrador.id);
+        return siguiente;
+      });
+    }
+  }
+
+  /** «Recortar fotos»: el Vendedor vuelve a elegir el mismo PDF de esta importación. */
+  async recortarFotos(evento: FileUploadHandlerEvent, cargador: FileUpload): Promise<void> {
+    const archivo = evento.files[0];
+    cargador.clear();
+    if (archivo === undefined || this.progresoRecorte() !== null) {
+      return;
+    }
+    const invalido = validarArchivoPdf(archivo);
+    if (invalido !== null) {
+      this.avisos.add({ severity: 'error', summary: 'No se pueden recortar las fotos', detail: invalido, life: 6000 });
+      return;
+    }
+    this.progresoRecorte.set(0);
+    try {
+      await this.estado.recortarFotos(archivo, (porcentaje) => this.progresoRecorte.set(porcentaje));
+      this.avisos.add({
+        severity: 'info',
+        summary: 'Preparando fotos',
+        detail: 'Puedes seguir revisando: las fotos aparecerán solas al terminar.',
+        life: 5000,
+      });
+    } catch (error) {
+      this.avisos.add({
+        severity: 'error',
+        summary: 'No se pueden recortar las fotos',
+        detail: mensajeDeErrorDeImportacion(error),
+        life: 8000,
+      });
+    } finally {
+      this.progresoRecorte.set(null);
+    }
+  }
+
+  /** «Asignar fotos a los productos sin imagen» (borradores ya aprobados). */
+  async asignarFotos(): Promise<void> {
+    if (this.asignandoFotos()) {
+      return;
+    }
+    this.asignandoFotos.set(true);
+    try {
+      const resultado = await this.estado.asignarFotos();
+      if (resultado !== null) {
+        this.avisos.add({
+          severity: resultado.asignadas > 0 ? 'success' : 'info',
+          summary: 'Fotos de los productos',
+          detail: textoAsignacionFotos(resultado),
+          life: 6000,
+        });
+      }
+    } catch (error) {
+      this.avisos.add({
+        severity: 'error',
+        summary: 'No se pudieron asignar las fotos',
+        detail: mensajeDeErrorDeImportacion(error),
+        life: 6000,
+      });
+    } finally {
+      this.asignandoFotos.set(false);
+    }
+  }
+
   // ── Aprobar y descartar (RNF-12: siempre con confirmación) ───────────────────────────
 
   protected pedirAprobar(): void {
@@ -445,6 +582,13 @@ export class Revision implements OnInit, OnDestroy {
     await this.ejecutarLote(borradores, 'aprobados', (ids) => this.estado.aprobar(ids));
   }
 
+  /** Fotos asignadas en la última aprobación (solo la respuesta de aprobar las trae). */
+  private fotosDe(resumen: ResumenLote): number {
+    return 'fotosAsignadas' in resumen && typeof resumen.fotosAsignadas === 'number'
+      ? resumen.fotosAsignadas
+      : 0;
+  }
+
   async descartar(borradores: readonly Borrador[]): Promise<void> {
     await this.ejecutarLote(borradores, 'descartados', (ids) => this.estado.descartar(ids));
   }
@@ -477,6 +621,7 @@ export class Revision implements OnInit, OnDestroy {
           resumen.fallidos.filter((f) => f.error !== ERROR_PRECIO_NO_CONFIRMADO),
         ),
         porConfirmar: sinConfirmar.size,
+        fotosAsignadas: this.fotosDe(resumen),
       });
       this.avisos.add({
         severity: resumen.fallidos.length > 0 ? 'warn' : 'success',

@@ -171,10 +171,72 @@ describe('ApiImportacionesHttp (contrato productos-importacion.md, «Endpoints»
         { id: 'b', error: 'SIN_PRECIO' },
       ],
     });
-    expect(await promesa).toEqual([
-      { id: 'a', estado: 'APROBADO', idProducto: 'p1' },
-      { id: 'b', error: 'SIN_PRECIO' },
-    ]);
+    // Servidor anterior a D-64: sin `fotosAsignadas`, cuenta como 0.
+    expect(await promesa).toEqual({
+      resultados: [
+        { id: 'a', estado: 'APROBADO', idProducto: 'p1' },
+        { id: 'b', error: 'SIN_PRECIO' },
+      ],
+      fotosAsignadas: 0,
+    });
+  });
+
+  it('D-64: aprobar devuelve las fotos asignadas a productos sin imagen', async () => {
+    const promesa = api.aprobar(['a']);
+    http
+      .expectOne(`${BASE}/borradores/aprobar`)
+      .flush({ resultados: [{ id: 'a', estado: 'APROBADO', idProducto: 'p1' }], fotosAsignadas: 1 });
+    expect((await promesa).fotosAsignadas).toBe(1);
+  });
+
+  it('D-64: «Recortar fotos» sube el mismo PDF en multipart a POST …/{id}/fotos', async () => {
+    const archivo = new File(['%PDF-1.4'], 'ECU_2026_C12.pdf', { type: 'application/pdf' });
+    const progreso: number[] = [];
+    const promesa = api.recortarFotos(ID_IMPORTACION, archivo, (p) => progreso.push(p));
+    const peticion = http.expectOne(`${BASE}/${ID_IMPORTACION}/fotos`);
+    expect(peticion.request.method).toBe('POST');
+    const cuerpo = peticion.request.body as FormData;
+    expect((cuerpo.get('archivo') as File).name).toBe('ECU_2026_C12.pdf');
+    expect(cuerpo.has('marcaId')).toBe(false);
+    peticion.event({ type: HttpEventType.UploadProgress, loaded: 50, total: 100 });
+    peticion.flush(importacionPrueba({ estadoFotos: 'PROCESANDO', fotosPropuestas: null }), {
+      status: 202,
+      statusText: 'Accepted',
+    });
+    expect((await promesa).estadoFotos).toBe('PROCESANDO');
+    expect(progreso).toEqual([50]);
+  });
+
+  it('D-64: 422 PDF_DISTINTO al recortar llega como ErrorApi con su código', async () => {
+    const archivo = new File(['%PDF-1.4'], 'otro.pdf', { type: 'application/pdf' });
+    const promesa = api.recortarFotos(ID_IMPORTACION, archivo);
+    http
+      .expectOne(`${BASE}/${ID_IMPORTACION}/fotos`)
+      .flush({ codigo: 'PDF_DISTINTO', mensaje: 'x' }, { status: 422, statusText: 'Unprocessable' });
+    await expect(promesa).rejects.toMatchObject({ codigo: 'PDF_DISTINTO' });
+  });
+
+  it('D-64: POST …/{id}/fotos/asignar devuelve asignadas y omitidas', async () => {
+    const promesa = api.asignarFotos(ID_IMPORTACION);
+    const peticion = http.expectOne(`${BASE}/${ID_IMPORTACION}/fotos/asignar`);
+    expect(peticion.request.method).toBe('POST');
+    peticion.flush({ asignadas: 12, omitidas: 3 });
+    expect(await promesa).toEqual({ asignadas: 12, omitidas: 3 });
+  });
+
+  it('D-64: la URL relativa de la foto se resuelve contra el origen de la API', () => {
+    expect(api.urlFoto('/api/v1/importaciones/fotos/x.jpg')).toBe(
+      'http://api.prueba/api/v1/importaciones/fotos/x.jpg',
+    );
+  });
+
+  it('D-64: PATCH con quitarFoto: true', async () => {
+    const promesa = api.editarBorrador('b1', { quitarFoto: true });
+    const peticion = http.expectOne(`${BASE}/borradores/b1`);
+    expect(peticion.request.method).toBe('PATCH');
+    expect(peticion.request.body).toEqual({ quitarFoto: true });
+    peticion.flush(borradorPrueba('b1', { foto: null }));
+    expect((await promesa).foto).toBeNull();
   });
 
   it('POST …/borradores/descartar con { ids }', async () => {

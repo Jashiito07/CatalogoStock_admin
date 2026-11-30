@@ -118,3 +118,13 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+// Foto propuesta desde el PDF (D-64)
+.cs-tarjeta__foto {
+  width: 4.5rem;
+  height: 4.5rem;
+  object-fit: contain;
+  border-radius: 0.5rem;
+  border: 1px solid var(--cs-borde);
+  background: var(--cs-superficie);
+}

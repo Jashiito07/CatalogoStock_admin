@@ -17,6 +17,7 @@ import {
   ID_MARCA,
   importacionPrueba,
   paginaBorradoresPrueba,
+  respuestaAprobacion,
 } from '../../pruebas/dobles-importacion';
 import { Revision } from './revision';
 
@@ -122,10 +123,10 @@ describe('Revision en el celular (D-61, RF-PRO-01)', () => {
     await marcar(1);
     expect(q('[data-prueba="conteo-seleccion"]')?.textContent).toContain('2 seleccionados');
     expect(boton('aprobar').textContent).toContain('Aprobar seleccionados (2)');
-    api.aprobar.mockResolvedValue([
+    api.aprobar.mockResolvedValue(respuestaAprobacion([
       { id: 'b1', estado: 'APROBADO' },
       { id: 'b2', estado: 'APROBADO' },
-    ]);
+    ]));
     boton('aprobar').click();
     await estable();
     expect(api.aprobar).not.toHaveBeenCalled();

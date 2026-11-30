@@ -18,6 +18,7 @@ import {
   ID_MARCA,
   importacionPrueba,
   paginaBorradoresPrueba,
+  respuestaAprobacion,
 } from '../../pruebas/dobles-importacion';
 import { RETARDO_BUSQUEDA_MS, Revision } from './revision';
 
@@ -227,7 +228,7 @@ describe('Revision: lista de revisión de borradores (RF-PRO-01, RF-PRO-02, D-55
   });
 
   it('RF-PRO-01: al confirmar aprueba, muestra la cantidad y el enlace a Productos para subir imágenes', async () => {
-    api.aprobar.mockResolvedValue([{ id: 'b1', estado: 'APROBADO', idProducto: 'p1' }]);
+    api.aprobar.mockResolvedValue(respuestaAprobacion([{ id: 'b1', estado: 'APROBADO', idProducto: 'p1' }]));
     api.obtener.mockResolvedValue(
       importacionPrueba({ totales: { pendientes: 2, aprobados: 1, descartados: 0, conAdvertencias: 2 } }),
     );
@@ -245,7 +246,7 @@ describe('Revision: lista de revisión de borradores (RF-PRO-01, RF-PRO-02, D-55
   });
 
   it('RN-11: un borrador sin precio no se envía a aprobar y se avisa', async () => {
-    api.aprobar.mockResolvedValue([{ id: 'b1', estado: 'APROBADO', idProducto: 'p1' }]);
+    api.aprobar.mockResolvedValue(respuestaAprobacion([{ id: 'b1', estado: 'APROBADO', idProducto: 'p1' }]));
     await seleccionar(0, 2);
     expect(q('[data-prueba="conteo-seleccion"]')?.textContent).toContain('1 sin precio');
     botonDe('aprobar')?.click();
@@ -263,11 +264,11 @@ describe('Revision: lista de revisión de borradores (RF-PRO-01, RF-PRO-02, D-55
   });
 
   it('muestra los errores por borrador del resultado (SIN_PRECIO, NO_PENDIENTE)', async () => {
-    api.aprobar.mockResolvedValue([
+    api.aprobar.mockResolvedValue(respuestaAprobacion([
       { id: 'b1', estado: 'APROBADO', idProducto: 'p1' },
       { id: 'b2', error: 'SIN_PRECIO' },
       { id: 'b3', error: 'NO_PENDIENTE' },
-    ]);
+    ]));
     await seleccionar(0, 1);
     botonDe('aprobar')?.click();
     await estable();

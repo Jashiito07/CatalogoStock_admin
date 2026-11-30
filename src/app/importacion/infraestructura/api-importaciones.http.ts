@@ -3,6 +3,7 @@ import { EnvironmentProviders, inject, Injectable, makeEnvironmentProviders } fr
 import { filter, firstValueFrom, map, tap } from 'rxjs';
 
 import { URL_API } from '../../compartido/infraestructura/http/url-api';
+import { resolverUrlImagen } from '../../productos/infraestructura/api-productos.http';
 import { EstadoImportacion } from '../aplicacion/estado-importacion';
 import { AlmacenImportacionesRecientes, ApiImportaciones } from '../aplicacion/puertos';
 import {
@@ -12,6 +13,8 @@ import {
   Importacion,
   PaginaBorradores,
   porcentajeDeSubida,
+  RespuestaAprobacion,
+  ResultadoAsignacionFotos,
   ResultadoBorrador,
 } from '../dominio/importacion';
 import { AlmacenRecientesSessionStorage } from './almacen-recientes.session-storage';
@@ -20,6 +23,7 @@ export const RUTA_IMPORTACIONES = '/productos/importaciones';
 
 interface RespuestaLote {
   readonly resultados: readonly ResultadoBorrador[];
+  readonly fotosAsignadas?: number;
 }
 
 /**
@@ -48,9 +52,37 @@ export class ApiImportacionesHttp extends ApiImportaciones {
     const cuerpo = new FormData();
     cuerpo.append('marcaId', marcaId);
     cuerpo.append('archivo', archivo, archivo.name);
-    // `reportProgress` da el avance real de la subida; la respuesta llega al final como evento.
+    return this.subirPdf(this.base, cuerpo, alProgreso);
+  }
+
+  recortarFotos(
+    id: string,
+    archivo: File,
+    alProgreso?: (porcentaje: number) => void,
+  ): Promise<Importacion> {
+    const cuerpo = new FormData();
+    cuerpo.append('archivo', archivo, archivo.name);
+    return this.subirPdf(`${this.ruta(id)}/fotos`, cuerpo, alProgreso);
+  }
+
+  asignarFotos(id: string): Promise<ResultadoAsignacionFotos> {
+    return firstValueFrom(
+      this.http.post<ResultadoAsignacionFotos>(`${this.ruta(id)}/fotos/asignar`, {}),
+    );
+  }
+
+  urlFoto(ruta: string): string {
+    return resolverUrlImagen(this.urlApi, ruta);
+  }
+
+  /** POST multipart con el avance real de la subida; la respuesta llega al final como evento. */
+  private subirPdf(
+    url: string,
+    cuerpo: FormData,
+    alProgreso?: (porcentaje: number) => void,
+  ): Promise<Importacion> {
     const respuesta = this.http
-      .post<Importacion>(this.base, cuerpo, { observe: 'events', reportProgress: true })
+      .post<Importacion>(url, cuerpo, { observe: 'events', reportProgress: true })
       .pipe(
         tap((evento) => {
           if (evento.type === HttpEventType.UploadProgress) {
@@ -92,8 +124,10 @@ export class ApiImportacionesHttp extends ApiImportaciones {
     );
   }
 
-  async aprobar(ids: readonly string[]): Promise<readonly ResultadoBorrador[]> {
-    return (await this.enviarLote('aprobar', ids)).resultados;
+  async aprobar(ids: readonly string[]): Promise<RespuestaAprobacion> {
+    const respuesta = await this.enviarLote('aprobar', ids);
+    // Un servidor anterior a D-64 no envía `fotosAsignadas`.
+    return { resultados: respuesta.resultados, fotosAsignadas: respuesta.fotosAsignadas ?? 0 };
   }
 
   async descartar(ids: readonly string[]): Promise<readonly ResultadoBorrador[]> {
