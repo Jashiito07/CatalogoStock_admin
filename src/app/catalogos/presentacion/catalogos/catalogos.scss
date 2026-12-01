@@ -1,0 +1,68 @@
+// Los colores de las marcas vienen de la API (estilos en línea); el resto usa --cs-*.
+.cs-catalogos {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.cs-catalogos__titulo {
+  margin: 0;
+  font-size: 1.5rem;
+  color: var(--cs-primario);
+}
+
+.cs-catalogos__descripcion {
+  margin: 0.25rem 0 0;
+  max-width: 48rem;
+}
+
+.cs-catalogos__mensaje {
+  display: block;
+}
+
+.cs-catalogos__texto-error {
+  margin-right: 0.5rem;
+}
+
+// El texto de la marca lo calcula el servidor con contraste 4.5:1 (RNF-11); el borde mantiene
+// visibles las marcas muy oscuras sobre el fondo oscuro (D-41).
+.cs-catalogos__marca {
+  white-space: nowrap;
+  box-shadow: 0 0 0 1px var(--cs-texto-secundario);
+}
+
+.cs-catalogos__nombre {
+  font-weight: 600;
+  min-width: 12rem;
+  overflow-wrap: anywhere;
+}
+
+.cs-catalogos__derecha {
+  text-align: right;
+}
+
+.cs-catalogos__tamanio {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cs-catalogos__acciones {
+  display: flex;
+  gap: 0.5rem;
+  justify-content: flex-end;
+  white-space: nowrap;
+}
+
+.cs-catalogos__vacio {
+  margin: 0;
+  padding: 1rem 0;
+}
+
+.cs-solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

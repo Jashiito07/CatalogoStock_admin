@@ -3,8 +3,6 @@ import { inject, Injectable, signal, WritableSignal } from '@angular/core';
 import { RegistroActividad } from '../../auditoria/dominio/bitacora';
 import { LectorBitacora } from '../../auditoria/aplicacion/puertos';
 import { ApiClientes } from '../../clientes/aplicacion/puertos';
-import { EstadoImportacion } from '../../importacion/aplicacion/estado-importacion';
-import { Importacion } from '../../importacion/dominio/importacion';
 import { EstadoMarcas } from '../../marcas/aplicacion/estado-marcas';
 import { ApiProductos } from '../../productos/aplicacion/puertos';
 import { Disponibilidad } from '../../productos/dominio/producto';
@@ -41,11 +39,6 @@ export interface ResumenClientes {
   readonly verificados: number;
 }
 
-export interface ResumenImportaciones {
-  readonly recientes: readonly Importacion[];
-  readonly borradoresPendientes: number;
-}
-
 /** Máximo de marcas en el gráfico «Productos por marca». */
 export const MAXIMO_MARCAS_EN_GRAFICO = 8;
 /** Cuántas actividades se muestran en «Actividad reciente». */
@@ -54,7 +47,7 @@ export const ACTIVIDADES_RECIENTES = 5;
 /**
  * Datos del Inicio del panel (Fase 1). Solo usa endpoints que la API ya expone: totales de
  * `GET /productos`, `GET /usuarios` y `GET /auditoria` (con `tamanio=1` basta el `total`), las
- * marcas y las importaciones recordadas en la sesión. No hay ventas ni pedidos (Fase 6).
+ * y las marcas. No hay ventas ni pedidos (Fase 6).
  * El panel siempre está en línea (D-02): nada se guarda localmente.
  */
 @Injectable()
@@ -63,12 +56,10 @@ export class ResumenPanel {
   private readonly clientesApi = inject(ApiClientes);
   private readonly lector = inject(LectorBitacora);
   private readonly marcasEstado = inject(EstadoMarcas);
-  private readonly importacionEstado = inject(EstadoImportacion);
 
   readonly productos = signal<Seccion<ResumenProductos>>({ estado: 'cargando' });
   readonly marcas = signal<Seccion<ResumenMarcas>>({ estado: 'cargando' });
   readonly clientes = signal<Seccion<ResumenClientes>>({ estado: 'cargando' });
-  readonly importaciones = signal<Seccion<ResumenImportaciones>>({ estado: 'cargando' });
   readonly actividad = signal<Seccion<readonly RegistroActividad[]>>({ estado: 'cargando' });
 
   /** Consulta todas las secciones a la vez; cada una se resuelve por su cuenta. */
@@ -80,7 +71,6 @@ export class ResumenPanel {
       this.cargarMarcas(marcas),
       this.cargarProductos(marcas),
       this.cargarClientes(),
-      this.cargarImportaciones(),
       this.cargarActividad(),
     ]);
   }
@@ -145,17 +135,6 @@ export class ResumenPanel {
         desactivados,
         sinVerificar,
         verificados: Math.max(0, activos + desactivados - sinVerificar),
-      };
-    });
-  }
-
-  private async cargarImportaciones(): Promise<void> {
-    await this.resolver(this.importaciones, async () => {
-      await this.importacionEstado.cargarRecientes();
-      const recientes = this.importacionEstado.recientes();
-      return {
-        recientes,
-        borradoresPendientes: recientes.reduce((suma, i) => suma + i.totales.pendientes, 0),
       };
     });
   }

@@ -150,12 +150,3 @@ h2 {
   }
 }
 
-// Miniatura de una foto propuesta del PDF en la revisión de borradores (D-64).
-.cs-miniatura-foto {
-  display: block;
-  width: 3.5rem;
-  height: 3.5rem;
-  object-fit: contain;
-  border: 1px solid var(--cs-borde);
-  border-radius: 0.375rem;
-}
