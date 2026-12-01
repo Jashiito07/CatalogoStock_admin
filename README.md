@@ -32,14 +32,6 @@ npm run build               # compilación de producción en dist/catalogostock-
 
 El panel usa el puerto **4201** (la app móvil usa el 4200 en el navegador).
 
-## Importar catálogos desde el celular (D-61)
-
-Importar el catálogo PDF y revisar los borradores funciona en el navegador del celular (menos de
-768 px): «Elegir PDF del catálogo» abre el selector nativo (Descargas, WhatsApp), la marca se
-sugiere por el nombre del archivo, la subida muestra su porcentaje y la revisión pasa a tarjetas
-con filtros colapsables y una barra fija «Aprobar seleccionados (N)». En escritorio sigue la tabla.
-«Compartir desde WhatsApp» y la instalación como PWA quedan para después (PLAN 11.7).
-
 ## Licencia de PrimeNG (PrimeUI Community) (D-59)
 
 PrimeNG 22 pide una clave de licencia; sin ella muestra el aviso rojo «Invalid PrimeUI License». La verificación es sin conexión.
@@ -168,7 +160,12 @@ src/
       infraestructura/               ApiMarcasHttp (GET/POST/PATCH /marcas, sin DELETE)
       presentacion/                  configura-negocio, marcas, dialogo-marca, selector-color,
                                      vista-previa-marca y guards del negocio
-    importacion/                     Importación del catálogo en PDF y revisión de borradores (F2, D-55)
+    catalogos/                       Catálogos en PDF por marca (RF-CAT-01, D-65)
+      dominio/catalogo.ts            Modelo, validación del nombre y del PDF (60 MB), tamaño en MB
+      aplicacion/                    Puertos ApiCatalogos y VisorPdf, EstadoCatalogos, mensajes
+      infraestructura/               ApiCatalogosHttp (GET/POST/DELETE /catalogos, descarga Blob),
+                                     VisorPdfNavegador (pestaña nueva con URL.createObjectURL)
+      presentacion/                  catalogos (tabla) y publicar-catalogo (formulario)
     <modulo>/{dominio,aplicacion,infraestructura,presentacion}/   (próximas fases)
 ```
 
@@ -223,6 +220,7 @@ Sección **Productos** (`/productos`, módulo `src/app/productos/`), contra `doc
 - Las imágenes nuevas y el orden se aplican al guardar (POST multipart y PUT de orden); quitar una imagen guardada es inmediato y pide confirmación. Eliminar un producto pide confirmación (RNF-12).
 - Sin marcas, el guard de «Configura tu negocio» (D-48) redirige.
 - La tabla muestra la **miniatura** (`urlMiniatura`, D-62); si la API no la envía, usa la imagen de detalle.
+- Un aviso informativo recuerda que **los clientes solo ven los productos Disponibles** (D-65, modifica RF-INV-03).
 
 ## Subir fotos en lote (RF-PRO-01, D-62, DEC-07)
 
@@ -252,23 +250,21 @@ En **Productos**, el botón «Subir fotos en lote» abre `/productos/fotos`:
 - **Código.** El dominio está en `productos/dominio/fotos-lote.ts`, el estado en `productos/aplicacion/estado-fotos-lote.ts`
   y la pantalla en `productos/presentacion/fotos-lote/`.
 
-## Importar el catálogo en PDF (RF-PRO-01, RF-PRO-02, D-49, D-55)
+## Catálogos en PDF (RF-CAT-01, D-65)
 
-Módulo `src/app/importacion/`, contra `docs/contrato-api/productos-importacion.md`. En **Productos**, el botón
-«Importar catálogo (PDF)» abre `/productos/importar`:
+Módulo `src/app/catalogos/`, contra `docs/contrato-api/catalogos.md`. La importación asistida del PDF
+(borradores y fotos recortadas) se retiró por D-65: el PDF ya no se analiza.
 
-- **Analizar**: elige la marca (solo activas) y un PDF (`p-fileupload`, un archivo, hasta 60 MB, validado también en el
-  cliente), con indicador de progreso y el resultado («Se encontraron N productos; M con advertencias»). Errores 400, 404,
-  409 `IMPORTACION_DUPLICADA` (con enlace a la existente), 413, 415, 422 y 429 con mensajes claros. El PDF no se guarda.
-- **Importaciones recientes**: el contrato no tiene endpoint para listarlas; el panel recuerda solo los **ids** (UUID) de
-  las últimas 5 en `sessionStorage` y consulta cada una con `GET /productos/importaciones/{id}`.
-- **Lista de revisión** (`/productos/importar/:id`): `p-table` con paginación del servidor (hasta 100), código, nombre,
-  precio (texto exacto) y precio normal, marca, disponibilidad, página del PDF y etiquetas de advertencia (las informativas
-  `PRECIO_EN_OFERTA` y `VARIAS_REFERENCIAS` con estilo distinto). Filtros por estado (con contadores), «Solo con advertencias»,
-  búsqueda con retardo y página del PDF.
-- **Editar** en `p-dialog` (solo se envían los campos cambiados); **Aprobar seleccionados** y **Descartar** con
-  `p-confirmdialog`. Un borrador sin precio no se envía a aprobar. Tras aprobar, aviso con la cantidad y enlace a Productos
-  para subir las imágenes. Lo que no se aprueba no llega a los clientes.
+- **Catálogos** (`/catalogos`, menú con `pi pi-file-pdf`): `p-table` con marca (`p-tag` con su color y
+  `textoSobreColor`), nombre, tamaño en MB, estado (`VIGENTE` / `ARCHIVADO`) y fecha.
+- **Publicar catálogo**: marca (solo activas), nombre (2 a 80) y el PDF (`p-fileupload` básico, hasta 60 MB,
+  validado también en el cliente), con `p-progressbar` del avance real de la subida y `p-toast` al terminar.
+  Avisa que el catálogo vigente anterior de la marca pasará a archivado.
+- **Ver**: descarga el PDF con el token (`responseType: 'blob'`) y lo abre en una pestaña nueva con
+  `URL.createObjectURL`; la pestaña se abre dentro del clic para que el navegador no la bloquee y la URL se
+  libera al minuto.
+- **Eliminar** con `p-confirmdialog`; si es el vigente, avisa que la marca queda sin catálogo para los clientes.
+- Errores 400, 404, 413 `ARCHIVO_DEMASIADO_GRANDE`, 415 `TIPO_NO_ADMITIDO` y 429 con mensajes claros.
 
 ### Regla de dependencias
 

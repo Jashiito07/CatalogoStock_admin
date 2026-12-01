@@ -61,6 +61,12 @@ export function crearSeccionesPanel(sinMarcas = false): MenuItem[] {
           icon: 'pi pi-box',
           routerLink: '/productos',
         },
+        {
+          id: 'catalogos',
+          label: 'Catálogos',
+          icon: 'pi pi-file-pdf',
+          routerLink: '/catalogos',
+        },
         proximamente('Inventario', 'pi pi-warehouse', 'inventario'),
         proximamente('Pedidos', 'pi pi-shopping-cart', 'pedidos'),
         proximamente('Pagos', 'pi pi-wallet', 'pagos'),

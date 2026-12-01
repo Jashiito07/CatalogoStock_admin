@@ -1,5 +1,5 @@
 ﻿import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { provideRouter, Router } from '@angular/router';
+import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 
 import { ErrorApi } from '../../../compartido/aplicacion/error-api';
@@ -16,7 +16,7 @@ import {
   paginaPrueba,
   productoPrueba,
 } from '../../pruebas/dobles-productos';
-import { MENSAJE_ELIMINAR, Productos, RETARDO_BUSQUEDA_MS } from './productos';
+import { AVISO_SOLO_DISPONIBLES, MENSAJE_ELIMINAR, Productos, RETARDO_BUSQUEDA_MS } from './productos';
 
 describe('Productos (RF-PRO-01 a RF-PRO-05, RF-INV-03)', () => {
   let api: ApiProductosFalsa;
@@ -114,13 +114,9 @@ describe('Productos (RF-PRO-01 a RF-PRO-05, RF-INV-03)', () => {
     await estable();
   }
 
-  it('RF-PRO-01, D-55: «Importar catálogo (PDF)» lleva a la pantalla de importación', () => {
-    const navegar = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
-    const enlace = elemento.querySelector<HTMLElement>('[data-prueba="importar-catalogo"]');
-    expect(enlace?.textContent).toContain('Importar catálogo (PDF)');
-    enlace?.querySelector('button')?.click();
-    expect(navegar).toHaveBeenCalledTimes(1);
-    expect(String(navegar.mock.calls[0]?.[0])).toBe('/productos/importar');
+  it('D-65: avisa que los clientes solo ven los productos Disponibles', () => {
+    const aviso = elemento.querySelector<HTMLElement>('[data-prueba="aviso-disponibles"]');
+    expect(aviso?.textContent).toContain(AVISO_SOLO_DISPONIBLES);
   });
 
   it('RF-PRO-01: pide la primera página al servidor y muestra miniatura, nombre, marca, precio y disponibilidad', () => {

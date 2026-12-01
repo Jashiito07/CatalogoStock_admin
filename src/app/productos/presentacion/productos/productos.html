@@ -9,14 +9,6 @@
     </div>
     <div class="cs-productos__botones">
       <p-button
-        label="Importar catálogo (PDF)"
-        icon="pi pi-file-pdf"
-        severity="secondary"
-        [outlined]="true"
-        routerLink="/productos/importar"
-        data-prueba="importar-catalogo"
-      />
-      <p-button
         label="Subir fotos en lote"
         icon="pi pi-images"
         severity="secondary"
@@ -27,6 +19,10 @@
       <p-button label="Nuevo producto" icon="pi pi-plus" data-prueba="nuevo-producto" (onClick)="nuevo()" />
     </div>
   </header>
+
+  <p-message severity="info" icon="pi pi-info-circle" class="cs-productos__mensaje" data-prueba="aviso-disponibles">
+    {{ avisoDisponibles }}
+  </p-message>
 
   <form class="cs-productos__filtros" role="search" (submit)="$event.preventDefault()">
     <div class="cs-productos__filtro cs-productos__filtro--busqueda">

@@ -191,7 +191,7 @@ app-verificar-correo {
   }
 }
 
-// Listas de importaciones y actividad.
+// Lista de actividad reciente.
 .cs-lista {
   display: grid;
   gap: var(--cs-espacio-2);
@@ -224,16 +224,6 @@ app-verificar-correo {
 .cs-lista__titulo {
   overflow-wrap: anywhere;
   font-weight: 600;
-}
-
-.cs-inicio__chip-marca {
-  display: inline-block;
-  margin-inline-end: var(--cs-espacio-2);
-  padding: 0.125rem 0.625rem;
-  border-radius: var(--cs-radio-pildora);
-  font-size: 0.8125rem;
-  font-weight: 600;
-  box-shadow: 0 0 0 1px var(--cs-texto2);
 }
 
 @media (max-width: 767.98px) {

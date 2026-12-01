@@ -2,8 +2,8 @@ import { Routes } from '@angular/router';
 
 import { ResumenPanel } from './compartido/aplicacion/resumen-panel';
 import { proveerAuditoria } from './auditoria/infraestructura/lector-bitacora.http';
+import { proveerCatalogos } from './catalogos/infraestructura/api-catalogos.http';
 import { proveerClientes } from './clientes/infraestructura/api-clientes.http';
-import { proveerImportacion } from './importacion/infraestructura/api-importaciones.http';
 import { proveerMarcas } from './marcas/infraestructura/api-marcas.http';
 import { negocioConfigurado, negocioSinConfigurar } from './marcas/presentacion/guardias-marcas';
 import { proveerProductos } from './productos/infraestructura/api-productos.http';
@@ -47,14 +47,8 @@ export const routes: Routes = [
         title: 'Inicio · CatálogoStock',
         // D-48: sin marcas, el ingreso termina en «Configura tu negocio».
         canActivate: [negocioConfigurado],
-        // El resumen reúne datos de productos, clientes, importaciones y bitácora (solo lectura).
-        providers: [
-          proveerProductos(),
-          proveerClientes(),
-          proveerImportacion(),
-          proveerAuditoria(),
-          ResumenPanel,
-        ],
+        // El resumen reúne datos de productos, clientes, marcas y bitácora (solo lectura).
+        providers: [proveerProductos(), proveerClientes(), proveerAuditoria(), ResumenPanel],
         loadComponent: () =>
           import('./compartido/presentacion/inicio/inicio').then((m) => m.Inicio),
       },
@@ -74,24 +68,14 @@ export const routes: Routes = [
         loadComponent: () => import('./marcas/presentacion/marcas/marcas').then((m) => m.Marcas),
       },
       {
-        // Importación del catálogo en PDF y lista de revisión de borradores (RF-PRO-01, D-55).
-        path: 'productos/importar',
+        // Catálogos en PDF por marca: el Vendedor los publica y el Cliente los ve en la app
+        // (RF-CAT-01, D-65). Reemplaza a la importación asistida del PDF.
+        path: 'catalogos',
+        title: 'Catálogos · CatálogoStock',
         canActivate: [negocioConfigurado],
-        providers: [proveerImportacion()],
-        children: [
-          {
-            path: '',
-            title: 'Importar catálogo (PDF) · CatálogoStock',
-            loadComponent: () =>
-              import('./importacion/presentacion/importar/importar').then((m) => m.Importar),
-          },
-          {
-            path: ':id',
-            title: 'Revisión de borradores · CatálogoStock',
-            loadComponent: () =>
-              import('./importacion/presentacion/revision/revision').then((m) => m.Revision),
-          },
-        ],
+        providers: [proveerCatalogos()],
+        loadComponent: () =>
+          import('./catalogos/presentacion/catalogos/catalogos').then((m) => m.Catalogos),
       },
       {
         // Subida de fotos en lote, emparejadas por código (RF-PRO-01, D-62, DEC-07).

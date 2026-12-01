@@ -1,0 +1,108 @@
+<section class="cs-catalogos" aria-labelledby="titulo-catalogos">
+  <header>
+    <h2 id="titulo-catalogos" class="cs-catalogos__titulo">Catálogos</h2>
+    <p class="cs-catalogos__descripcion">
+      Publica el PDF de cada campaña por marca. Tus clientes ven en la app el catálogo vigente de
+      cada marca activa y pueden abrirlo también sin conexión. El PDF no se analiza: los productos
+      se siguen creando en Productos.
+    </p>
+  </header>
+
+  <app-publicar-catalogo />
+
+  @if (estado.error(); as textoError) {
+    <p-message severity="error" icon="pi pi-times-circle" role="alert" class="cs-catalogos__mensaje" data-prueba="error-lista">
+      <span class="cs-catalogos__texto-error">{{ textoError }}</span>
+      <p-button label="Reintentar" icon="pi pi-refresh" [text]="true" size="small" (onClick)="reintentar()" />
+    </p-message>
+  }
+
+  <p-table
+    [value]="filasTabla()"
+    dataKey="id"
+    [loading]="estado.cargando()"
+    [scrollable]="true"
+    [tableStyle]="{ 'min-width': '52rem' }"
+    class="cs-tabla-tarjetas"
+    data-prueba="tabla-catalogos"
+  >
+    <ng-template #header>
+      <tr>
+        <th scope="col">Marca</th>
+        <th scope="col">Nombre</th>
+        <th scope="col" class="cs-catalogos__derecha">Tamaño</th>
+        <th scope="col">Estado</th>
+        <th scope="col">Publicado</th>
+        <th scope="col"><span class="cs-solo-lector">Acciones</span></th>
+      </tr>
+    </ng-template>
+
+    <ng-template #body let-fila>
+      <tr data-prueba="fila-catalogo">
+        <td data-etiqueta="Marca">
+          <p-tag
+            [value]="fila.marca.nombre"
+            [style.background-color]="fila.marca.color"
+            [style.color]="fila.marca.textoSobreColor"
+            class="cs-catalogos__marca"
+            data-prueba="marca-catalogo"
+          />
+        </td>
+        <td class="cs-catalogos__nombre" data-etiqueta="Nombre" data-prueba="nombre-catalogo">{{ fila.nombre }}</td>
+        <td class="cs-catalogos__derecha cs-catalogos__tamanio" data-etiqueta="Tamaño" data-prueba="tamanio-catalogo">
+          {{ tamanioLegible(fila.tamanioBytes) }}
+        </td>
+        <td data-etiqueta="Estado">
+          <p-tag
+            [value]="etiquetaEstado(fila.estado)"
+            [severity]="severidad(fila.estado)"
+            [icon]="fila.estado === 'VIGENTE' ? 'pi pi-check-circle' : 'pi pi-inbox'"
+            data-prueba="estado-catalogo"
+          />
+        </td>
+        <td data-etiqueta="Publicado">
+          <time [attr.datetime]="fila.creadoEn">{{ fechaHora(fila.creadoEn) }}</time>
+        </td>
+        <td class="cs-catalogos__acciones cs-celda-acciones">
+          <p-button
+            label="Ver"
+            icon="pi pi-external-link"
+            size="small"
+            [outlined]="true"
+            [loading]="abriendo() === fila.id"
+            [disabled]="abriendo() !== null"
+            [ariaLabel]="'Ver el PDF de ' + fila.nombre"
+            data-prueba="ver"
+            (onClick)="ver(fila)"
+          />
+          <p-button
+            label="Eliminar"
+            icon="pi pi-trash"
+            size="small"
+            severity="danger"
+            [outlined]="true"
+            [disabled]="ocupado() !== null"
+            [loading]="ocupado() === fila.id"
+            [ariaLabel]="'Eliminar ' + fila.nombre"
+            data-prueba="eliminar"
+            (onClick)="pedirEliminar(fila)"
+          />
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="6">
+          @if (!estado.error() && !estado.cargando()) {
+            <p class="cs-catalogos__vacio" data-prueba="catalogos-vacio">
+              Todavía no hay catálogos. Publica el primero con el formulario de arriba.
+            </p>
+          }
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</section>
+
+<p-confirmdialog />

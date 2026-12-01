@@ -40,6 +40,9 @@ import { DialogoProducto } from '../dialogo-producto/dialogo-producto';
 /** Espera tras la última tecla antes de buscar (evita una consulta por letra). */
 export const RETARDO_BUSQUEDA_MS = 350;
 
+/** D-65 (modifica RF-INV-03): la app del Cliente solo recibe los productos Disponibles. */
+export const AVISO_SOLO_DISPONIBLES = 'Los clientes solo ven los productos Disponibles.';
+
 export const MENSAJE_ELIMINAR =
   'Dejará de verse en el catálogo. El historial de los pedidos que lo incluyen se conserva.';
 
@@ -88,6 +91,7 @@ export class Productos implements OnInit, OnDestroy {
   private readonly confirmacion = inject(ConfirmationService);
   private readonly avisos = inject(MessageService);
 
+  protected readonly avisoDisponibles = AVISO_SOLO_DISPONIBLES;
   protected readonly busquedaMaxima = BUSQUEDA_MAXIMA;
   protected readonly tamaniosPagina = [...TAMANIOS_PAGINA];
   /** `p-table` pide una lista mutable. */

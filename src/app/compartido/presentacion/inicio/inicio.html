@@ -100,30 +100,6 @@
       <p-button label="Ver clientes" icon="pi pi-arrow-right" iconPos="right" [text]="true" size="small" routerLink="/clientes" />
     </section>
 
-    <section class="cs-tarjeta-resumen cs-aparecer" aria-labelledby="resumen-borradores" data-prueba="tarjeta-borradores">
-      <h3 id="resumen-borradores" class="cs-tarjeta-resumen__titulo">
-        <i class="pi pi-file-pdf" aria-hidden="true"></i> Borradores pendientes
-      </h3>
-      @if (resumen.importaciones(); as seccion) {
-        @switch (seccion.estado) {
-          @case ('listo') {
-            <p class="cs-tarjeta-resumen__valor" data-prueba="valor-borradores">{{ seccion.datos.borradoresPendientes }}</p>
-            <p class="cs-tarjeta-resumen__detalle">
-              {{ seccion.datos.recientes.length === 1 ? 'en 1 importación reciente' : 'en ' + seccion.datos.recientes.length + ' importaciones recientes' }}
-            </p>
-          }
-          @case ('error') {
-            <p class="cs-tarjeta-resumen__valor" aria-hidden="true">—</p>
-            <p class="cs-inicio__error" role="alert"><i class="pi pi-times-circle" aria-hidden="true"></i> No pudimos cargar las importaciones.</p>
-          }
-          @default {
-            <p class="cs-tarjeta-resumen__valor" aria-busy="true">…</p>
-            <p class="cs-tarjeta-resumen__detalle">Cargando…</p>
-          }
-        }
-      }
-      <p-button label="Importar catálogo" icon="pi pi-arrow-right" iconPos="right" [text]="true" size="small" routerLink="/productos/importar" />
-    </section>
   </div>
 
   <!-- Gráficos pequeños (HTML/CSS/SVG) con los mismos datos -->
@@ -133,7 +109,7 @@
       @if (resumen.productos(); as seccion) {
         @if (seccion.estado === 'listo') {
           @if (seccion.datos.total === 0) {
-            <p class="cs-texto-suave">Todavía no hay productos. Crea uno o importa un catálogo en PDF.</p>
+            <p class="cs-texto-suave">Todavía no hay productos. Crea el primero en Productos.</p>
           } @else {
             <div class="cs-barra-apilada" role="img" [attr.aria-label]="'Disponibilidad: ' + tramos()[0].cantidad + ' disponibles, ' + tramos()[1].cantidad + ' agotados, ' + tramos()[2].cantidad + ' pendientes de reposición'">
               @for (tramo of tramos(); track tramo.valor) {
@@ -237,44 +213,6 @@
   </div>
 
   <div class="cs-inicio__listas">
-    <section class="cs-tarjeta cs-inicio__panel" aria-labelledby="importaciones-recientes" data-prueba="importaciones-recientes">
-      <h3 id="importaciones-recientes" class="cs-inicio__subtitulo-panel">Importaciones recientes</h3>
-      @if (resumen.importaciones(); as seccion) {
-        @if (seccion.estado === 'listo') {
-          @if (seccion.datos.recientes.length === 0) {
-            <p class="cs-texto-suave">Todavía no hay importaciones en esta sesión.</p>
-            <p-button label="Importar catálogo (PDF)" icon="pi pi-file-pdf" [outlined]="true" routerLink="/productos/importar" />
-          } @else {
-            <ul class="cs-lista">
-              @for (importacion of seccion.datos.recientes; track importacion.id) {
-                <li class="cs-lista__fila" data-prueba="importacion-reciente">
-                  <div class="cs-lista__texto">
-                    <span class="cs-lista__titulo">{{ importacion.nombreArchivo }}</span>
-                    <span class="cs-texto-suave">
-                      <span class="cs-inicio__chip-marca" [style.background-color]="importacion.marca.color" [style.color]="importacion.marca.textoSobreColor">{{ importacion.marca.nombre }}</span>
-                      {{ fechaHora(importacion.creadaEn) }} · {{ importacion.totales.pendientes }} pendientes · {{ importacion.totales.aprobados }} aprobados
-                    </span>
-                  </div>
-                  <p-button
-                    label="Abrir"
-                    icon="pi pi-folder-open"
-                    size="small"
-                    [outlined]="true"
-                    [ariaLabel]="'Abrir la importación de ' + importacion.nombreArchivo"
-                    [routerLink]="['/productos/importar', importacion.id]"
-                  />
-                </li>
-              }
-            </ul>
-          }
-        } @else if (seccion.estado === 'error') {
-          <p class="cs-inicio__error" role="alert"><i class="pi pi-times-circle" aria-hidden="true"></i> No pudimos cargar las importaciones.</p>
-        } @else {
-          <p class="cs-texto-suave" aria-busy="true">Cargando…</p>
-        }
-      }
-    </section>
-
     <section class="cs-tarjeta cs-inicio__panel" aria-labelledby="actividad-reciente" data-prueba="actividad-reciente">
       <h3 id="actividad-reciente" class="cs-inicio__subtitulo-panel">Actividad reciente</h3>
       @if (resumen.actividad(); as seccion) {

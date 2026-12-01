@@ -14,7 +14,6 @@ import {
   etiquetaDisponibilidad,
   iconoDisponibilidad,
 } from '../../../productos/dominio/producto';
-import { fechaHoraEcuador } from '../../dominio/fecha-ecuador';
 import { anchoRelativo, arcosDona, porcentaje, RADIO_DONA } from '../../dominio/graficos';
 import { ResumenPanel } from '../../aplicacion/resumen-panel';
 
@@ -43,8 +42,9 @@ interface TramoDisponibilidad {
 
 /**
  * Inicio del panel (maqueta combinada, etapa 4): resumen del catálogo con datos reales de la API.
- * Tarjetas de resumen, tres gráficos pequeños en HTML/CSS/SVG, importaciones recientes y actividad
- * reciente de la bitácora. No muestra ventas ni pedidos: llegan en la Fase 6.
+ * Tarjetas de resumen, tres gráficos pequeños en HTML/CSS/SVG y actividad reciente de la
+ * bitácora (la importación del PDF se retiró por D-65). No muestra ventas ni pedidos: llegan en
+ * la Fase 6.
  */
 @Component({
   selector: 'app-inicio',
@@ -60,7 +60,6 @@ export class Inicio implements OnInit {
   protected readonly zonaEcuador = '-0500';
   protected readonly hoy = new Date();
   protected readonly radioDona = RADIO_DONA;
-  protected readonly fechaHora = fechaHoraEcuador;
   protected readonly iconoSeveridad = iconoSeveridad;
   protected readonly porcentaje = porcentaje;
   protected readonly anchoRelativo = anchoRelativo;

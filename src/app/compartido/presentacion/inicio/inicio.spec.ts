@@ -11,7 +11,6 @@ import {
   crearApiFalsa,
   crearSesion,
 } from '../../../usuarios/pruebas/dobles-sesion';
-import { importacionPrueba } from '../../../importacion/pruebas/dobles-importacion';
 import { ResumenClientes, ResumenPanel, ResumenProductos, Seccion } from '../../aplicacion/resumen-panel';
 import { Inicio } from './inicio';
 
@@ -36,9 +35,6 @@ function crearResumenFalso() {
     marcas: signal(listo({ activas: 2, total: 3 })),
     clientes: signal<Seccion<ResumenClientes>>(
       listo({ activos: 9, desactivados: 3, sinVerificar: 5, verificados: 7 }),
-    ),
-    importaciones: signal(
-      listo({ recientes: [importacionPrueba()], borradoresPendientes: 4 }),
     ),
     actividad: signal(
       listo([
@@ -110,7 +106,6 @@ describe('Inicio', () => {
     expect(valor('valor-productos')).toBe('10');
     expect(valor('valor-marcas')).toBe('2');
     expect(valor('valor-clientes')).toBe('9');
-    expect(valor('valor-borradores')).toBe('4');
     expect(elemento.textContent).toContain('3 desactivados · 7 con correo verificado');
   });
 
@@ -130,15 +125,15 @@ describe('Inicio', () => {
     expect(elemento.querySelector('[data-prueba="correos-sin-verificar"]')?.textContent).toContain('5');
   });
 
-  it('muestra la actividad reciente de la bitácora y las importaciones recientes', async () => {
+  it('muestra la actividad reciente de la bitácora, sin rastros de la importación del PDF (D-65)', async () => {
     const fixture = TestBed.createComponent(Inicio);
     await fixture.whenStable();
     const elemento = fixture.nativeElement as HTMLElement;
 
     expect(elemento.querySelector('[data-prueba="actividad"]')?.textContent).toContain('Sesión iniciada');
-    expect(elemento.querySelector('[data-prueba="importacion-reciente"]')?.textContent).toContain(
-      'catalogo-prueba.pdf',
-    );
+    expect(elemento.querySelector('[data-prueba="tarjeta-borradores"]')).toBeNull();
+    expect(elemento.querySelector('[data-prueba="importaciones-recientes"]')).toBeNull();
+    expect(elemento.textContent?.toLowerCase()).not.toContain('borrador');
   });
 
   it('no muestra ventas ni pedidos por estado (llegan en la Fase 6)', async () => {

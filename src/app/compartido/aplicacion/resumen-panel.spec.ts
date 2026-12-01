@@ -3,14 +3,6 @@ import { TestBed } from '@angular/core/testing';
 import { LectorBitacora } from '../../auditoria/aplicacion/puertos';
 import { ApiClientes } from '../../clientes/aplicacion/puertos';
 import { ConsultaClientes } from '../../clientes/dominio/cliente';
-import { EstadoImportacion } from '../../importacion/aplicacion/estado-importacion';
-import { ApiImportaciones, AlmacenImportacionesRecientes } from '../../importacion/aplicacion/puertos';
-import {
-  AlmacenRecientesMemoria,
-  crearApiImportacionesFalsa,
-  ID_IMPORTACION,
-  importacionPrueba,
-} from '../../importacion/pruebas/dobles-importacion';
 import { ApiMarcas } from '../../marcas/aplicacion/puertos';
 import { EstadoMarcas } from '../../marcas/aplicacion/estado-marcas';
 import { ApiProductos } from '../../productos/aplicacion/puertos';
@@ -57,24 +49,14 @@ describe('ResumenPanel (Inicio del panel)', () => {
       tamanio: 5,
       total: 1,
     });
-    const apiImportaciones = crearApiImportacionesFalsa();
-    const almacen = new AlmacenRecientesMemoria();
-    almacen.ids = [ID_IMPORTACION];
-    apiImportaciones.obtener.mockResolvedValue(
-      importacionPrueba({ totales: { pendientes: 4, aprobados: 1, descartados: 0, conAdvertencias: 0 } }),
-    );
-
     TestBed.configureTestingModule({
       providers: [
         ResumenPanel,
         EstadoMarcas,
-        EstadoImportacion,
         { provide: ApiProductos, useValue: productos },
         { provide: ApiClientes, useValue: clientes },
         { provide: LectorBitacora, useValue: lector },
         { provide: ApiMarcas, useValue: marcas },
-        { provide: ApiImportaciones, useValue: apiImportaciones },
-        { provide: AlmacenImportacionesRecientes, useValue: almacen },
       ],
     });
     servicio = TestBed.inject(ResumenPanel);
@@ -105,12 +87,6 @@ describe('ResumenPanel (Inicio del panel)', () => {
       estado: 'listo',
       datos: { activos: 9, desactivados: 3, sinVerificar: 5, verificados: 7 },
     });
-  });
-
-  it('importaciones: suma los borradores pendientes de las recientes', async () => {
-    await servicio.cargar();
-    const seccion = servicio.importaciones();
-    expect(seccion.estado === 'listo' && seccion.datos.borradoresPendientes).toBe(4);
   });
 
   it('actividad: pide solo las 5 más recientes de la bitácora', async () => {

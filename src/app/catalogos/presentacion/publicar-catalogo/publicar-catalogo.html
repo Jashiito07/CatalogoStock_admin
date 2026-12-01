@@ -1,0 +1,124 @@
+<section class="cs-tarjeta cs-publicar" aria-labelledby="titulo-publicar">
+  <h3 id="titulo-publicar" class="cs-publicar__titulo">Publicar catálogo</h3>
+
+  <form class="cs-publicar__formulario" (submit)="$event.preventDefault(); publicar()" aria-labelledby="titulo-publicar">
+    <div class="cs-publicar__campo">
+      <label for="marca-catalogo" class="cs-publicar__etiqueta">Marca</label>
+      <p-select
+        inputId="marca-catalogo"
+        [options]="opcionesMarca()"
+        optionLabel="nombre"
+        optionValue="id"
+        placeholder="Elige una marca"
+        [ngModel]="marcaId()"
+        (ngModelChange)="alElegirMarca($event)"
+        [ngModelOptions]="{ standalone: true }"
+        [disabled]="publicando()"
+        appendTo="body"
+        [fluid]="true"
+        data-prueba="marca"
+      >
+        <ng-template #item let-opcion>
+          <span class="cs-publicar__marca">
+            <span class="cs-publicar__muestra" [style.background-color]="opcion.color"></span>
+            {{ opcion.nombre }}
+          </span>
+        </ng-template>
+      </p-select>
+      @if (sinMarcasActivas()) {
+        <p-message severity="warn" icon="pi pi-exclamation-triangle" role="alert" data-prueba="sin-marcas">
+          No hay marcas activas. Activa o crea una en Marcas para publicar su catálogo.
+        </p-message>
+      }
+    </div>
+
+    <div class="cs-publicar__campo">
+      <label for="nombre-catalogo" class="cs-publicar__etiqueta">Nombre</label>
+      <input
+        pInputText
+        id="nombre-catalogo"
+        name="nombre"
+        autocomplete="off"
+        placeholder="Campaña 12 · 2026"
+        [maxlength]="nombreMaximo"
+        [ngModel]="nombre()"
+        (ngModelChange)="alEscribirNombre($event)"
+        (blur)="nombreTocado.set(true)"
+        [ngModelOptions]="{ standalone: true }"
+        [disabled]="publicando()"
+        [attr.aria-invalid]="errorNombre() !== null"
+        [attr.aria-describedby]="errorNombre() !== null ? 'error-nombre-catalogo' : null"
+        class="cs-publicar__entrada"
+        data-prueba="nombre"
+      />
+      @if (errorNombre(); as mensaje) {
+        <small id="error-nombre-catalogo" class="cs-publicar__error" data-prueba="error-nombre">{{ mensaje }}</small>
+      }
+    </div>
+
+    <div class="cs-publicar__campo cs-publicar__campo--ancho">
+      <span id="etiqueta-pdf-catalogo" class="cs-publicar__etiqueta">Archivo PDF</span>
+      <p-fileupload
+        #cargador
+        mode="basic"
+        name="archivo"
+        [accept]="tipoPdf"
+        [maxFileSize]="maxBytes"
+        [multiple]="false"
+        [customUpload]="true"
+        [auto]="false"
+        [disabled]="publicando()"
+        chooseLabel="Elegir PDF"
+        chooseIcon="pi pi-file-pdf"
+        aria-labelledby="etiqueta-pdf-catalogo"
+        data-prueba="cargador"
+        (onSelect)="alSeleccionar($event)"
+        (onClear)="alQuitarArchivo()"
+      />
+      @if (archivo(); as elegido) {
+        <small class="cs-publicar__ayuda" data-prueba="archivo-elegido">{{ elegido.name }} · {{ tamanioLegible(elegido.size) }}</small>
+      } @else {
+        <small class="cs-publicar__ayuda">Un solo archivo PDF, hasta {{ maxMb }} MB.</small>
+      }
+      @if (errorArchivo(); as mensaje) {
+        <p-message severity="error" icon="pi pi-times-circle" role="alert" data-prueba="error-archivo">{{ mensaje }}</p-message>
+      }
+    </div>
+
+    <div class="cs-publicar__campo--ancho" data-prueba="aviso-archivar">
+      @if (vigenteActual(); as vigente) {
+        <p-message severity="warn" icon="pi pi-exclamation-triangle">
+          «{{ vigente.nombre }}» es el catálogo vigente de {{ vigente.marca.nombre }}: al publicar pasará a archivado.
+        </p-message>
+      } @else {
+        <p-message severity="info" icon="pi pi-info-circle">{{ avisoArchivar }}</p-message>
+      }
+    </div>
+
+    @if (publicando()) {
+      <div class="cs-publicar__campo--ancho" role="status" aria-live="polite" data-prueba="progreso">
+        <p-progressbar [value]="porcentaje()" [showValue]="false" [style]="{ height: '0.75rem' }" aria-label="Subida del PDF" />
+        <small class="cs-publicar__ayuda" data-prueba="texto-subida">
+          {{ porcentaje() < 100 ? 'Subiendo el PDF… ' + porcentaje() + ' %' : 'Guardando el catálogo…' }}
+        </small>
+      </div>
+    }
+
+    @if (errorPublicar(); as mensaje) {
+      <p-message severity="error" icon="pi pi-times-circle" role="alert" class="cs-publicar__campo--ancho" data-prueba="error-publicar">
+        {{ mensaje }}
+      </p-message>
+    }
+
+    <div class="cs-publicar__acciones">
+      <p-button
+        type="submit"
+        [label]="publicando() ? 'Publicando…' : 'Publicar catálogo'"
+        icon="pi pi-upload"
+        [loading]="publicando()"
+        [disabled]="!puedePublicar()"
+        data-prueba="publicar"
+      />
+    </div>
+  </form>
+</section>

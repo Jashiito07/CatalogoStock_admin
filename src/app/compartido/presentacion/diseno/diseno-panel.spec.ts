@@ -244,6 +244,13 @@ describe('crearSeccionesPanel', () => {
     expect(productos?.routerLink).toBe('/productos');
   });
 
+  it('RF-CAT-01, D-65: habilita Catálogos con el ícono PDF y lleva a /catalogos', () => {
+    const catalogos = itemsDe(crearSeccionesPanel()).find((i) => i.label === 'Catálogos');
+    expect(catalogos?.disabled).toBeFalsy();
+    expect(catalogos?.icon).toBe('pi pi-file-pdf');
+    expect(catalogos?.routerLink).toBe('/catalogos');
+  });
+
   it('RF-USU-05: habilita Clientes', () => {
     const clientes = itemsDe(crearSeccionesPanel()).find((i) => i.label === 'Clientes');
     expect(clientes?.disabled).toBeFalsy();
