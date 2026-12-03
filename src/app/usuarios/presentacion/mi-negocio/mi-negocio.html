@@ -1,0 +1,133 @@
+<section class="cs-mi-negocio" aria-labelledby="titulo-mi-negocio">
+  <p-card class="cs-mi-negocio__tarjeta">
+    <ng-template #title>
+      <h2 id="titulo-mi-negocio" class="cs-mi-negocio__titulo">Mi negocio</h2>
+    </ng-template>
+    <ng-template #subtitle>
+      Estos datos los verán tus clientes en la app para saber quién eres y escribirte por WhatsApp.
+    </ng-template>
+
+    @switch (estado()) {
+      @case ('cargando') {
+        <p class="cs-mi-negocio__cargando" role="status" aria-busy="true">Cargando los datos de tu negocio…</p>
+      }
+      @case ('error') {
+        <p-message severity="error" icon="pi pi-times-circle" role="alert" data-prueba="error-carga">
+          No pudimos cargar los datos de tu negocio.
+        </p-message>
+        <p-button label="Reintentar" icon="pi pi-refresh" severity="secondary" [outlined]="true" (onClick)="cargar()" />
+      }
+      @default {
+        @if (!completo()) {
+          <p-message severity="info" icon="pi pi-info-circle" data-prueba="aviso-incompleto">
+            Completa los datos de tu negocio para que tus clientes puedan contactarte desde la app.
+          </p-message>
+        }
+        @if (error(); as texto) {
+          <p-message severity="error" icon="pi pi-times-circle" role="alert" data-prueba="error-guardar">{{ texto }}</p-message>
+        }
+
+        <form class="cs-mi-negocio__formulario" [formGroup]="formulario" (ngSubmit)="guardar()" novalidate>
+          <p class="cs-mi-negocio__nota">
+            Los campos con <span class="cs-obligatorio" aria-hidden="true">*</span> son obligatorios.
+          </p>
+
+          <div class="cs-campo">
+            <label for="nombre-comercial" class="cs-campo__etiqueta">
+              Nombre comercial <span class="cs-obligatorio" aria-hidden="true">*</span>
+            </label>
+            <input
+              pInputText
+              id="nombre-comercial"
+              formControlName="nombreComercial"
+              autocomplete="organization"
+              placeholder="Ej.: Belleza y Estilo"
+              [invalid]="errorDe('nombreComercial') !== null"
+              data-prueba="nombre-comercial"
+            />
+            @if (errorDe('nombreComercial'); as texto) {
+              <p-message severity="error" variant="simple" size="small">{{ texto }}</p-message>
+            }
+          </div>
+
+          <div class="cs-mi-negocio__fila">
+            <div class="cs-campo">
+              <label for="ciudad-negocio" class="cs-campo__etiqueta">
+                Ciudad <span class="cs-obligatorio" aria-hidden="true">*</span>
+              </label>
+              <input
+                pInputText
+                id="ciudad-negocio"
+                formControlName="ciudad"
+                autocomplete="address-level2"
+                placeholder="Ej.: Calceta"
+                [invalid]="errorDe('ciudad') !== null"
+                data-prueba="ciudad"
+              />
+              @if (errorDe('ciudad'); as texto) {
+                <p-message severity="error" variant="simple" size="small">{{ texto }}</p-message>
+              }
+            </div>
+
+            <div class="cs-campo">
+              <label for="provincia-negocio" class="cs-campo__etiqueta">
+                Provincia <span class="cs-obligatorio" aria-hidden="true">*</span>
+              </label>
+              <p-select
+                inputId="provincia-negocio"
+                formControlName="provincia"
+                [options]="provincias"
+                optionLabel="etiqueta"
+                optionValue="valor"
+                placeholder="Elige una provincia"
+                [filter]="true"
+                filterPlaceholder="Buscar provincia"
+                [fluid]="true"
+                [invalid]="errorDe('provincia') !== null"
+                data-prueba="provincia"
+              />
+              @if (errorDe('provincia'); as texto) {
+                <p-message severity="error" variant="simple" size="small">{{ texto }}</p-message>
+              }
+            </div>
+          </div>
+
+          <div class="cs-campo">
+            <label for="whatsapp-negocio" class="cs-campo__etiqueta">
+              WhatsApp <span class="cs-obligatorio" aria-hidden="true">*</span>
+            </label>
+            <input
+              pInputText
+              id="whatsapp-negocio"
+              type="tel"
+              inputmode="tel"
+              formControlName="whatsapp"
+              autocomplete="tel-national"
+              placeholder="0991234567"
+              aria-describedby="ayuda-whatsapp"
+              [invalid]="errorDe('whatsapp') !== null"
+              data-prueba="whatsapp"
+            />
+            <small id="ayuda-whatsapp" class="cs-mi-negocio__ayuda">
+              Celular de Ecuador. Solo lo ven tus clientes con sesión iniciada.
+            </small>
+            @if (errorDe('whatsapp'); as texto) {
+              <p-message severity="error" variant="simple" size="small">{{ texto }}</p-message>
+            }
+          </div>
+
+          <div class="cs-mi-negocio__acciones">
+            <p-button
+              type="submit"
+              label="Guardar"
+              icon="pi pi-check"
+              [loading]="guardando()"
+              [disabled]="guardando()"
+              data-prueba="guardar-negocio"
+            />
+          </div>
+        </form>
+      }
+    }
+  </p-card>
+</section>
