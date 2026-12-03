@@ -154,6 +154,19 @@ describe('Productos (RF-PRO-01 a RF-PRO-05, RF-INV-03)', () => {
     expect(textos).toEqual(['Disponible', 'Agotado', 'Pendiente de reposición']);
   });
 
+  it('D-74: con stock registrado la disponibilidad se muestra sin selector y enlaza a Inventario', async () => {
+    api.listar.mockResolvedValue(
+      paginaPrueba([productoPrueba('p9', 'Sombra', { disponibilidad: 'AGOTADO', disponibilidadAutomatica: true })]),
+    );
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    await crear();
+    const fila = filas()[0];
+    expect(fila?.querySelector('[data-prueba="cambiar-disponibilidad"]')).toBeNull();
+    expect(fila?.querySelector('[data-prueba="disponibilidad-automatica"]')?.textContent).toContain('Agotado');
+    expect(fila?.querySelector('[data-prueba="ir-inventario"]')?.getAttribute('href')).toBe('/inventario');
+  });
+
   describe('filtros y búsqueda (RF-CAT-03)', () => {
     it('filtra por marca y vuelve a la primera página', async () => {
       await elegir('filtro-marca', 'Avon');

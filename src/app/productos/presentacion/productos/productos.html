@@ -169,6 +169,18 @@
           {{ formatearPrecio(fila.precio) }}
         </td>
         <td data-etiqueta="Disponibilidad" data-prueba="disponibilidad-producto">
+          @if (fila.disponibilidadAutomatica) {
+            <!-- D-74: con stock registrado la disponibilidad se calcula sola. -->
+            <span class="cs-productos__automatica">
+              <p-tag
+                [value]="etiquetaDisponibilidad(fila.disponibilidad)"
+                [severity]="severidad(fila.disponibilidad)"
+                [icon]="iconoDisponibilidad(fila.disponibilidad)"
+                data-prueba="disponibilidad-automatica"
+              />
+              <a routerLink="/inventario" class="cs-productos__enlace" data-prueba="ir-inventario">Según el stock</a>
+            </span>
+          } @else {
           <p-select
             [options]="opcionesDisponibilidad"
             optionLabel="etiqueta"
@@ -188,6 +200,7 @@
               <p-tag [value]="opcion.etiqueta" [severity]="severidad(opcion.valor)" [icon]="iconoDisponibilidad(opcion.valor)" />
             </ng-template>
           </p-select>
+          }
         </td>
         <td class="cs-productos__acciones cs-celda-acciones">
           <p-button

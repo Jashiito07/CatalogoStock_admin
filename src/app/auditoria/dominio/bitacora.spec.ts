@@ -193,7 +193,7 @@ describe('catálogo completo de acciones (contrato de auditoría)', () => {
     'MARCA_ACTUALIZADA', 'PRODUCTO_CREADO', 'PRODUCTO_ACTUALIZADO', 'PRODUCTO_ELIMINADO', 'IMAGEN_AGREGADA',
     'IMAGEN_ELIMINADA', 'IMPORTACION_CREADA', 'BORRADORES_APROBADOS', 'BORRADORES_DESCARTADOS',
     'IMPORTACION_ELIMINADA', 'CUENTA_ELIMINADA', 'PERFIL_VENDEDOR_ACTUALIZADO', 'USUARIO_ACTUALIZADO',
-    'CATALOGO_PUBLICADO', 'CATALOGO_ELIMINADO', 'PAGO_VERIFICADO', 'PEDIDO_ESTADO_CAMBIADO',
+    'CATALOGO_PUBLICADO', 'CATALOGO_ELIMINADO', 'INVENTARIO_AJUSTADO', 'PAGO_VERIFICADO', 'PEDIDO_ESTADO_CAMBIADO',
   ];
 
   it('el filtro ofrece todas las acciones del backend, cada una con su nombre en español', () => {
@@ -237,5 +237,37 @@ describe('catálogo completo de acciones (contrato de auditoría)', () => {
   it('nombra las entidades nuevas', () => {
     expect(etiquetaEntidad('CATALOGO')).toBe('Catálogo PDF');
     expect(etiquetaEntidad('PRODUCTO')).toBe('Producto');
+  });
+});
+
+describe('F3: detalle de INVENTARIO_AJUSTADO', () => {
+  it('traduce cantidades, motivo y disponibilidad (AGOTADO es «Agotado», no «Intentos agotados»)', () => {
+    expect(
+      describirDetalle({
+        cantidadAnterior: null,
+        cantidadNueva: 0,
+        motivo: 'DANADO_VENCIDO',
+        disponibilidad: 'AGOTADO',
+      }),
+    ).toEqual([
+      { etiqueta: 'Stock anterior', valor: '—' },
+      { etiqueta: 'Stock nuevo', valor: '0' },
+      { etiqueta: 'Motivo', valor: 'Dañado o vencido' },
+      { etiqueta: 'Disponibilidad', valor: 'Agotado' },
+    ]);
+  });
+
+  it('la reposición muestra la fecha como dd/MM/aaaa', () => {
+    expect(
+      describirDetalle({
+        pendienteReposicion: true,
+        fechaReposicion: '2026-12-20',
+        disponibilidad: 'PENDIENTE_REPOSICION',
+      }),
+    ).toEqual([
+      { etiqueta: 'Pendiente de reposición', valor: 'Sí' },
+      { etiqueta: 'Llegada estimada', valor: '20/12/2026' },
+      { etiqueta: 'Disponibilidad', valor: 'Pendiente de reposición' },
+    ]);
   });
 });

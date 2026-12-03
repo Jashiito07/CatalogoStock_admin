@@ -144,6 +144,10 @@ export class DialogoProducto implements OnDestroy {
   private readonly urlsLocales = new Set<string>();
 
   protected readonly esEdicion = computed(() => this.productoActual() !== null);
+  /** D-74: con stock registrado la disponibilidad no se elige a mano. */
+  protected readonly disponibilidadAutomatica = computed(
+    () => this.productoActual()?.disponibilidadAutomatica === true,
+  );
   protected readonly titulo = computed(() => (this.esEdicion() ? 'Editar producto' : 'Nuevo producto'));
 
   /** Solo marcas activas; en edición se agrega (deshabilitada) la marca actual si está inactiva. */

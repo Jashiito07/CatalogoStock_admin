@@ -45,6 +45,8 @@ export const ETIQUETAS_ACCION = {
   // Catálogos en PDF (D-65).
   CATALOGO_PUBLICADO: 'Catálogo PDF publicado',
   CATALOGO_ELIMINADO: 'Catálogo PDF eliminado',
+  // Inventario (F3, D-77).
+  INVENTARIO_AJUSTADO: 'Inventario ajustado',
   // F6/F7.
   PAGO_VERIFICADO: 'Pago verificado',
   PEDIDO_ESTADO_CAMBIADO: 'Cambio de estado de pedido',
@@ -89,6 +91,7 @@ const GRAVEDAD_ACCION: Readonly<Record<AccionAuditoria, Gravedad>> = {
   USUARIO_ACTUALIZADO: 'neutral',
   CATALOGO_PUBLICADO: 'exito',
   CATALOGO_ELIMINADO: 'neutral',
+  INVENTARIO_AJUSTADO: 'neutral',
   PAGO_VERIFICADO: 'neutral',
   PEDIDO_ESTADO_CAMBIADO: 'neutral',
 };
@@ -220,7 +223,28 @@ const ETIQUETAS_CAMPO_DETALLE: Readonly<Record<string, string>> = {
   marcaId: 'Marca',
   tamanioBytes: 'Tamaño (bytes)',
   idImagen: 'Imagen',
+  // Inventario (F3): nunca incluye la nota del ajuste.
+  cantidadAnterior: 'Stock anterior',
+  cantidadNueva: 'Stock nuevo',
+  disponibilidad: 'Disponibilidad',
+  pendienteReposicion: 'Pendiente de reposición',
+  fechaReposicion: 'Llegada estimada',
 };
+
+/**
+ * Traducción de valores que dependen del campo: `AGOTADO` en `disponibilidad` es «Agotado»,
+ * pero como motivo de una recuperación fallida es «Intentos agotados».
+ */
+const ETIQUETAS_VALOR_POR_CAMPO: Readonly<Record<string, Readonly<Record<string, string>>>> = {
+  disponibilidad: {
+    DISPONIBLE: 'Disponible',
+    AGOTADO: 'Agotado',
+    PENDIENTE_REPOSICION: 'Pendiente de reposición',
+  },
+};
+
+/** Campos de `detalle` que son fechas sin hora (`AAAA-MM-DD`): se muestran `dd/MM/aaaa`. */
+const CAMPOS_DIA_DETALLE: ReadonlySet<string> = new Set(['fechaReposicion']);
 
 /** Nombres de los campos que aparecen en `campos` (sin valores, D-20). */
 const ETIQUETAS_CAMPO_CAMBIADO: Readonly<Record<string, string>> = {
@@ -268,6 +292,11 @@ const ETIQUETAS_VALOR_DETALLE: Readonly<Record<string, string>> = {
   RECUPERACION_CORREO: 'Recuperar la clave',
   VERIFICACION_CORREO: 'Verificar el correo',
   ELIMINACION_CUENTA: 'Eliminar la cuenta',
+  // Motivos de un ajuste de inventario (D-76).
+  REPOSICION: 'Reposición',
+  CORRECCION_CONTEO: 'Corrección de conteo',
+  DANADO_VENCIDO: 'Dañado o vencido',
+  OTRO: 'Otro',
 };
 
 export interface CampoDetalle {
@@ -287,11 +316,25 @@ export function describirDetalle(detalle: Readonly<Record<string, ValorDetalle>>
     .filter(([campo]) => !CAMPOS_OCULTOS_DETALLE.has(campo))
     .map(([campo, valor]) => ({
       etiqueta: ETIQUETAS_CAMPO_DETALLE[campo] ?? campo,
-      valor:
-        CAMPOS_FECHA_DETALLE.has(campo) && typeof valor === 'string'
-          ? fechaHoraEcuador(valor) || valor
-          : describirValor(valor),
+      valor: describirValorDeCampo(campo, valor),
     }));
+}
+
+function describirValorDeCampo(campo: string, valor: ValorDetalle): string {
+  if (typeof valor === 'string') {
+    if (CAMPOS_FECHA_DETALLE.has(campo)) {
+      return fechaHoraEcuador(valor) || valor;
+    }
+    if (CAMPOS_DIA_DETALLE.has(campo)) {
+      const partes = /^(\d{4})-(\d{2})-(\d{2})$/.exec(valor);
+      return partes ? `${partes[3]}/${partes[2]}/${partes[1]}` : valor;
+    }
+    const porCampo = ETIQUETAS_VALOR_POR_CAMPO[campo]?.[valor];
+    if (porCampo !== undefined) {
+      return porCampo;
+    }
+  }
+  return describirValor(valor);
 }
 
 function describirValor(valor: ValorDetalle): string {

@@ -43,6 +43,11 @@ export interface Producto {
   readonly precio: string;
   readonly descripcion: string;
   readonly disponibilidad: Disponibilidad;
+  /**
+   * `true` desde que el inventario registró su stock (D-74): la disponibilidad se calcula sola
+   * y ya no se cambia a mano (la API responde 409 `DISPONIBILIDAD_AUTOMATICA`).
+   */
+  readonly disponibilidadAutomatica?: boolean;
   /** Ordenadas; la primera es la principal. */
   readonly imagenes: readonly ImagenProducto[];
   readonly creadoEn: string;

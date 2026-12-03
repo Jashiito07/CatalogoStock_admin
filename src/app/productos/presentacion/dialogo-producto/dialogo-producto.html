@@ -105,8 +105,15 @@
         optionValue="valor"
         appendTo="body"
         [fluid]="true"
+        [disabled]="disponibilidadAutomatica()"
         data-prueba="disponibilidad"
       />
+      @if (disponibilidadAutomatica()) {
+        <!-- D-74: con stock registrado la disponibilidad la calcula el inventario. -->
+        <small class="cs-dialogo-producto__ayuda" data-prueba="ayuda-disponibilidad-automatica">
+          Se calcula sola con el stock. Para cambiarla, ajusta el stock en Inventario.
+        </small>
+      }
     </div>
 
     <div class="cs-dialogo-producto__campo">

@@ -143,3 +143,16 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+// D-74: disponibilidad calculada por el inventario (sin selector).
+.cs-productos__automatica {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.cs-productos__enlace {
+  color: var(--cs-primario);
+  font-size: 0.8125rem;
+}
