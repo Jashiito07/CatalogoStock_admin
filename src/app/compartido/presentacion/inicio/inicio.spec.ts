@@ -95,6 +95,40 @@ describe('Inicio', () => {
     expect(elemento.querySelector('app-verificar-correo')).toBeNull();
   });
 
+  it('usabilidad: ofrece las acciones rápidas del Vendedor', async () => {
+    const fixture = TestBed.createComponent(Inicio);
+    await fixture.whenStable();
+    const acciones = (fixture.nativeElement as HTMLElement).querySelector(
+      '[data-prueba="acciones-rapidas"]',
+    );
+
+    for (const texto of ['Nuevo producto', 'Subir fotos', 'Publicar catálogo PDF', 'Ver clientes']) {
+      expect(acciones?.textContent).toContain(texto);
+    }
+  });
+
+  it('usabilidad: con todo hecho no muestra «Primeros pasos»', async () => {
+    const fixture = TestBed.createComponent(Inicio);
+    await fixture.whenStable();
+
+    expect((fixture.nativeElement as HTMLElement).querySelector('[data-prueba="primeros-pasos"]')).toBeNull();
+  });
+
+  it('usabilidad: sin productos disponibles ni clientes, «Primeros pasos» marca solo lo hecho', async () => {
+    resumen.productos.set(
+      listo({ total: 0, porDisponibilidad: { DISPONIBLE: 0, AGOTADO: 0, PENDIENTE_REPOSICION: 0 }, porMarca: [] }),
+    );
+    resumen.clientes.set(listo({ activos: 0, desactivados: 0, sinVerificar: 0, verificados: 0 }));
+    const fixture = TestBed.createComponent(Inicio);
+    await fixture.whenStable();
+    const pasos = (fixture.nativeElement as HTMLElement).querySelector('[data-prueba="primeros-pasos"]');
+
+    expect(pasos?.textContent).toContain('(1 de 3)');
+    expect(pasos?.textContent).toContain('Activa una marca');
+    expect(pasos?.textContent).toContain('Crear producto');
+    expect(pasos?.querySelectorAll('.cs-primeros-pasos__paso--hecho').length).toBe(1);
+  });
+
   it('muestra los datos reales en las tarjetas de resumen', async () => {
     const fixture = TestBed.createComponent(Inicio);
     await fixture.whenStable();

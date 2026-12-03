@@ -133,3 +133,15 @@ input.cs-dialogo-producto__entrada {
   flex-wrap: wrap;
   margin-left: auto;
 }
+
+// D-72 / RNF-12: nota y marca de campos obligatorios (Primario: contraste RNF-11).
+.cs-dialogo-producto__nota {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+.cs-obligatorio {
+  margin-inline-start: 0.125rem;
+  color: var(--cs-primario);
+  font-weight: 700;
+}

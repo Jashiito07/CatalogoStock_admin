@@ -17,8 +17,12 @@
       }}</p-message>
     }
 
+    <p class="cs-dialogo-producto__nota" data-prueba="nota-obligatorios">
+      Los campos con <span class="cs-obligatorio" aria-hidden="true">*</span> son obligatorios.
+    </p>
+
     <div class="cs-dialogo-producto__campo">
-      <label for="nombre-producto" class="cs-dialogo-producto__etiqueta">Nombre</label>
+      <label for="nombre-producto" class="cs-dialogo-producto__etiqueta">Nombre <span class="cs-obligatorio" aria-hidden="true">*</span></label>
       <input
         pInputText
         id="nombre-producto"
@@ -39,7 +43,7 @@
 
     <div class="cs-dialogo-producto__fila">
       <div class="cs-dialogo-producto__campo">
-        <label for="marca-producto" class="cs-dialogo-producto__etiqueta">Marca</label>
+        <label for="marca-producto" class="cs-dialogo-producto__etiqueta">Marca <span class="cs-obligatorio" aria-hidden="true">*</span></label>
         <p-select
           inputId="marca-producto"
           [ngModelOptions]="{ standalone: true }"
@@ -68,7 +72,7 @@
       </div>
 
       <div class="cs-dialogo-producto__campo">
-        <label for="precio-producto" class="cs-dialogo-producto__etiqueta">Precio (USD)</label>
+        <label for="precio-producto" class="cs-dialogo-producto__etiqueta">Precio (USD) <span class="cs-obligatorio" aria-hidden="true">*</span></label>
         <input
           pInputText
           id="precio-producto"
@@ -78,7 +82,7 @@
           (blur)="tocar('precio')"
           inputmode="decimal"
           autocomplete="off"
-          placeholder="12.50"
+          placeholder="Ej.: 12.50"
           [attr.aria-invalid]="errorPrecio() ? 'true' : null"
           class="cs-dialogo-producto__entrada"
           data-prueba="precio"
@@ -90,7 +94,7 @@
     </div>
 
     <div class="cs-dialogo-producto__campo">
-      <label for="disponibilidad-producto" class="cs-dialogo-producto__etiqueta">Disponibilidad</label>
+      <label for="disponibilidad-producto" class="cs-dialogo-producto__etiqueta">Disponibilidad <span class="cs-obligatorio" aria-hidden="true">*</span></label>
       <p-select
         inputId="disponibilidad-producto"
         [ngModelOptions]="{ standalone: true }"

@@ -5,6 +5,7 @@ import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
 import { DrawerModule } from 'primeng/drawer';
+import { MenuItem } from 'primeng/api';
 import { MenuModule } from 'primeng/menu';
 import { ToastModule } from 'primeng/toast';
 import { ToolbarModule } from 'primeng/toolbar';
@@ -21,9 +22,11 @@ import { crearSeccionesPanel } from './secciones-panel';
 export const RUTA_CAMBIAR_CLAVE = '/mi-clave';
 
 /**
- * Diseño general del panel del vendedor: barra superior con el logo (D-38), el nombre del
- * Vendedor, «Cambiar mi clave» (RF-USU-05) y «Cerrar sesión», menú lateral y contenido (PLAN 1.7, RF-USU-01). Solo se muestra con
- * la sesión del Vendedor (guard `soloVendedor`, RF-USU-03).
+ * Diseño general del panel del vendedor: barra superior con el logo (D-38), el tema y el menú
+ * de cuenta (nombre del Vendedor ▾ con «Cambiar mi clave», RF-USU-05, y «Cerrar sesión»), menú
+ * lateral agrupado por tareas y contenido (PLAN 1.7, RF-USU-01). En el celular, el menú y la
+ * sesión van en un cajón. Solo se muestra con la sesión del Vendedor (guard `soloVendedor`,
+ * RF-USU-03).
  */
 @Component({
   selector: 'app-diseno-panel',
@@ -58,8 +61,20 @@ export class DisenoPanel {
   /** Menos de 768 px: el menú lateral pasa a un cajón con botón de hamburguesa. */
   protected readonly esMovil = senalPantallaMovil();
   protected readonly cajonAbierto = signal(false);
-  /** Aviso «Próximamente (Fase 6)» del pie del menú; el Vendedor puede cerrarlo. */
-  protected readonly avisoFase6Visible = signal(true);
+  /** Menú de cuenta de la barra superior (escritorio): acciones poco frecuentes. */
+  protected readonly opcionesCuenta: MenuItem[] = [
+    {
+      label: 'Cambiar mi clave',
+      icon: 'pi pi-key',
+      command: () => void this.irACambiarClave(),
+    },
+    { separator: true },
+    {
+      label: 'Cerrar sesión',
+      icon: 'pi pi-sign-out',
+      command: () => void this.cerrarSesion(),
+    },
+  ];
 
   constructor() {
     // Al navegar desde el cajón, se cierra (solo cambia la presentación, no las rutas).

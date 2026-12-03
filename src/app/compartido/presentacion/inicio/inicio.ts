@@ -31,6 +31,15 @@ const COLOR_DISPONIBILIDAD: Readonly<Record<Disponibilidad, string>> = {
   PENDIENTE_REPOSICION: 'var(--cs-g2)',
 };
 
+interface PasoInicio {
+  readonly id: string;
+  readonly titulo: string;
+  readonly ayuda: string;
+  readonly accion: string;
+  readonly ruta: string;
+  readonly hecho: boolean;
+}
+
 interface TramoDisponibilidad {
   readonly valor: Disponibilidad;
   readonly etiqueta: string;
@@ -71,6 +80,50 @@ export class Inicio implements OnInit {
   });
 
   protected readonly nombreVendedor = computed(() => this.sesion.usuario()?.nombre ?? '');
+  /** Saludo corto: «Hola, Jhon» en lugar del nombre completo. */
+  protected readonly primerNombre = computed(() => this.nombreVendedor().trim().split(/\s+/)[0] ?? '');
+
+  /**
+   * «Primeros pasos»: se marcan solos con los datos reales. `null` mientras algún dato carga
+   * o falló (no se muestra una lista que podría estar mal).
+   */
+  protected readonly pasos = computed<readonly PasoInicio[] | null>(() => {
+    const marcas = this.resumen.marcas();
+    const productos = this.resumen.productos();
+    const clientes = this.resumen.clientes();
+    if (marcas.estado !== 'listo' || productos.estado !== 'listo' || clientes.estado !== 'listo') {
+      return null;
+    }
+    return [
+      {
+        id: 'marca',
+        titulo: 'Activa una marca',
+        ayuda: 'organiza tu catálogo por marcas (Yanbal, Avon, L’Bel…)',
+        accion: 'Ir a Marcas',
+        ruta: '/marcas',
+        hecho: marcas.datos.activas > 0,
+      },
+      {
+        id: 'producto',
+        titulo: 'Crea un producto disponible',
+        ayuda: 'tus clientes solo ven los productos Disponibles',
+        accion: 'Crear producto',
+        ruta: '/productos',
+        hecho: productos.datos.porDisponibilidad.DISPONIBLE > 0,
+      },
+      {
+        id: 'clientes',
+        titulo: 'Invita a tus clientes',
+        ayuda: 'se registran desde la app CatálogoStock',
+        accion: 'Ver clientes',
+        ruta: '/clientes',
+        hecho: clientes.datos.activos > 0,
+      },
+    ];
+  });
+  protected readonly pasosPendientes = computed(
+    () => this.pasos()?.filter((paso) => !paso.hecho).length ?? 0,
+  );
 
   /** Tramos del gráfico de disponibilidad (solo los que tienen productos). */
   protected readonly tramos = computed<TramoDisponibilidad[]>(() => {

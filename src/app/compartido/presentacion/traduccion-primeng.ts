@@ -35,6 +35,13 @@ export const TRADUCCION_PRIMENG: Translation = {
   chooseYear: 'Elegir año',
   chooseMonth: 'Elegir mes',
   chooseDate: 'Elegir fecha',
+  // Carga de archivos (p-fileupload en modo básico): antes decía «No file chosen».
+  choose: 'Elegir',
+  upload: 'Subir',
+  noFileChosenMessage: 'Ningún archivo elegido',
+  fileChosenMessage: 'archivos elegidos',
+  completed: 'Completado',
+  pending: 'Pendiente',
   prevDecade: 'Década anterior',
   nextDecade: 'Década siguiente',
   prevYear: 'Año anterior',
