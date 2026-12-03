@@ -1,3 +1,5 @@
+import { ApiPerfilComercial } from './usuarios/aplicacion/perfil-comercial.puerto';
+import { ApiPerfilComercialHttp } from './usuarios/infraestructura/api-perfil-comercial.http';
 import { Routes } from '@angular/router';
 
 import { ResumenPanel } from './compartido/aplicacion/resumen-panel';
@@ -109,6 +111,14 @@ export const routes: Routes = [
           import('./usuarios/presentacion/cambiar-clave/cambiar-clave').then(
             (m) => m.CambiarClave,
           ),
+      },
+      {
+        // RF-USU-08, T-1.4: perfil comercial del Vendedor («Mi negocio» en el menú de cuenta).
+        path: 'mi-negocio',
+        title: 'Mi negocio · CatálogoStock',
+        providers: [{ provide: ApiPerfilComercial, useClass: ApiPerfilComercialHttp }],
+        loadComponent: () =>
+          import('./usuarios/presentacion/mi-negocio/mi-negocio').then((m) => m.MiNegocio),
       },
       {
         path: 'bitacora',

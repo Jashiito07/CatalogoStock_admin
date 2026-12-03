@@ -87,6 +87,7 @@ describe('DisenoPanel', () => {
     await abrirMenuCuenta(fixture);
     expect(opcionDelMenu('Cerrar sesión')).toBeDefined();
     expect(opcionDelMenu('Cambiar mi clave')).toBeDefined();
+    expect(opcionDelMenu('Mi negocio')).toBeDefined();
     expect(elemento.querySelector('nav[aria-label="Secciones del panel"]')).not.toBeNull();
     expect(elemento.querySelector('main#contenido-principal')).not.toBeNull();
   });
@@ -112,6 +113,17 @@ describe('DisenoPanel', () => {
       'marca/catalogostock-logo-horizontal-fondo-oscuro.svg',
     );
     expect(elemento.querySelector('app-selector-tema')).not.toBeNull();
+  });
+
+  it('RF-USU-08: «Mi negocio» del menú de cuenta lleva a /mi-negocio', async () => {
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    const fixture = TestBed.createComponent(DisenoPanel);
+    await fixture.whenStable();
+    await abrirMenuCuenta(fixture);
+    opcionDelMenu('Mi negocio')?.click();
+    await fixture.whenStable();
+
+    expect(navegar).toHaveBeenCalledWith('/mi-negocio');
   });
 
   it('RF-USU-05: «Cambiar mi clave» del menú de cuenta lleva a /mi-clave', async () => {

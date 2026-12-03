@@ -20,6 +20,7 @@ import { ServicioTema } from '../tema/servicio-tema';
 import { crearSeccionesPanel } from './secciones-panel';
 
 export const RUTA_CAMBIAR_CLAVE = '/mi-clave';
+export const RUTA_MI_NEGOCIO = '/mi-negocio';
 
 /**
  * Diseño general del panel del vendedor: barra superior con el logo (D-38), el tema y el menú
@@ -64,6 +65,12 @@ export class DisenoPanel {
   /** Menú de cuenta de la barra superior (escritorio): acciones poco frecuentes. */
   protected readonly opcionesCuenta: MenuItem[] = [
     {
+      // RF-USU-08, T-1.4: perfil comercial que verán los clientes.
+      label: 'Mi negocio',
+      icon: 'pi pi-shop',
+      command: () => void this.router.navigateByUrl(RUTA_MI_NEGOCIO),
+    },
+    {
       label: 'Cambiar mi clave',
       icon: 'pi pi-key',
       command: () => void this.irACambiarClave(),
@@ -87,6 +94,11 @@ export class DisenoPanel {
 
     // El menú muestra «Configura tu negocio» solo si la API confirma que no hay marcas (D-48).
     void this.marcas.asegurarCargada().catch(() => undefined);
+  }
+
+  /** «Mi negocio» (RF-USU-08): perfil comercial que verán los clientes. */
+  protected async irAMiNegocio(): Promise<void> {
+    await this.router.navigateByUrl(RUTA_MI_NEGOCIO);
   }
 
   /** «Cambiar mi clave» (RF-USU-05): pantalla dentro del panel. */
