@@ -5,11 +5,11 @@ import { MenuItem } from 'primeng/api';
  * encuentre rápido lo que busca:
  *
  * - **General:** Inicio (y «Configura tu negocio» mientras no haya marcas, D-48).
- * - **Catálogo:** Productos, Fotos en lote, Catálogos PDF y Marcas.
+ * - **Catálogo:** Productos, Inventario (F3), Fotos en lote, Catálogos PDF y Marcas.
  * - **Clientes:** Clientes.
  * - **Actividad:** Bitácora (RF-USU-04).
  *
- * Solo se muestran las secciones que ya funcionan. Inventario, pedidos, pagos y conflictos
+ * Solo se muestran las secciones que ya funcionan. Pedidos, pagos y conflictos
  * se agregan cuando se implementen sus fases (ver docs/PLAN.md); mostrarlas desactivadas
  * hacía pensar que el panel estaba roto.
  */
@@ -47,6 +47,12 @@ export function crearSeccionesPanel(sinMarcas = false): MenuItem[] {
           icon: 'pi pi-box',
           routerLink: '/productos',
           routerLinkActiveOptions: { exact: true },
+        },
+        {
+          id: 'inventario',
+          label: 'Inventario',
+          icon: 'pi pi-warehouse',
+          routerLink: '/inventario',
         },
         {
           id: 'fotos',

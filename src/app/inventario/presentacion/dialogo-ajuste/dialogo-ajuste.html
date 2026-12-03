@@ -1,0 +1,170 @@
+<p-dialog
+  [header]="titulo()"
+  [(visible)]="visible"
+  [modal]="true"
+  [draggable]="false"
+  [closable]="!guardando()"
+  [closeOnEscape]="!guardando()"
+  [style]="{ width: '32rem', 'max-width': '96vw' }"
+  data-prueba="dialogo-ajuste"
+>
+  @if (existencia(); as actual) {
+    <form class="cs-ajuste" (ngSubmit)="guardar()" novalidate>
+      <p class="cs-ajuste__producto" data-prueba="producto-ajuste">
+        <strong>{{ actual.producto.nombre }}</strong>
+        @if (actual.producto.codigo) {
+          <span class="cs-ajuste__codigo">Cód. {{ actual.producto.codigo }}</span>
+        }
+      </p>
+
+      @if (errorGeneral(); as mensaje) {
+        <p-message severity="error" icon="pi pi-times-circle" role="alert" data-prueba="error-general">{{
+          mensaje
+        }}</p-message>
+      }
+
+      @if (modo() === 'stock') {
+        @if (esPrimerRegistro()) {
+          <p-message severity="info" icon="pi pi-info-circle" data-prueba="aviso-primer-registro">
+            Desde ahora la disponibilidad se calculará sola con el stock: más de 0 = Disponible;
+            0 = Agotado o Pendiente de reposición.
+          </p-message>
+        }
+
+        <div class="cs-ajuste__campo">
+          <label for="cantidad-ajuste" class="cs-ajuste__etiqueta">
+            Cantidad que tienes ahora <span class="cs-obligatorio" aria-hidden="true">*</span>
+          </label>
+          <p-inputnumber
+            inputId="cantidad-ajuste"
+            [ngModelOptions]="{ standalone: true }"
+            [ngModel]="cantidad()"
+            (ngModelChange)="cantidad.set($event)"
+            [min]="0"
+            [max]="cantidadMaxima"
+            [useGrouping]="false"
+            [showButtons]="true"
+            buttonLayout="horizontal"
+            incrementButtonIcon="pi pi-plus"
+            decrementButtonIcon="pi pi-minus"
+            [fluid]="true"
+            [attr.aria-invalid]="errorCantidad() ? 'true' : null"
+            data-prueba="cantidad"
+          />
+          @if (actual.cantidad !== null) {
+            <small class="cs-ajuste__ayuda">Antes: {{ actual.cantidad }} unidades.</small>
+          }
+          @if (errorCantidad(); as mensaje) {
+            <small class="cs-ajuste__error" role="alert" data-prueba="error-cantidad">{{ mensaje }}</small>
+          }
+        </div>
+
+        <div class="cs-ajuste__campo">
+          <label for="motivo-ajuste" class="cs-ajuste__etiqueta">
+            Motivo <span class="cs-obligatorio" aria-hidden="true">*</span>
+          </label>
+          <p-select
+            inputId="motivo-ajuste"
+            [ngModelOptions]="{ standalone: true }"
+            [ngModel]="motivo()"
+            (ngModelChange)="motivo.set($event)"
+            [options]="opcionesMotivo"
+            optionLabel="etiqueta"
+            optionValue="valor"
+            appendTo="body"
+            [fluid]="true"
+            data-prueba="motivo"
+          />
+        </div>
+
+        <div class="cs-ajuste__campo">
+          <label for="nota-ajuste" class="cs-ajuste__etiqueta">
+            Nota
+            @if (motivo() === 'OTRO') {
+              <span class="cs-obligatorio" aria-hidden="true">*</span>
+            }
+          </label>
+          <textarea
+            pTextarea
+            id="nota-ajuste"
+            rows="2"
+            [ngModelOptions]="{ standalone: true }"
+            [ngModel]="nota()"
+            (ngModelChange)="nota.set($event)"
+            [maxlength]="notaMaxima"
+            [attr.aria-invalid]="errorNota() ? 'true' : null"
+            class="cs-ajuste__entrada"
+            data-prueba="nota"
+          ></textarea>
+          @if (errorNota(); as mensaje) {
+            <small class="cs-ajuste__error" role="alert" data-prueba="error-nota">{{ mensaje }}</small>
+          }
+        </div>
+
+        @if (avisoQuitaPendiente()) {
+          <p-message severity="info" icon="pi pi-info-circle" data-prueba="aviso-quita-pendiente">
+            Al guardar se quitará «Pendiente de reposición» y su fecha: la mercadería llegó.
+          </p-message>
+        }
+      } @else {
+        <div class="cs-ajuste__interruptor">
+          <p-toggleswitch
+            inputId="pendiente-reposicion"
+            [ngModelOptions]="{ standalone: true }"
+            [ngModel]="pendiente()"
+            (ngModelChange)="cambiarPendiente($event)"
+            data-prueba="pendiente"
+          />
+          <label for="pendiente-reposicion" class="cs-ajuste__etiqueta">
+            Ya pedí este producto (pendiente de reposición)
+          </label>
+        </div>
+        <p class="cs-ajuste__ayuda">
+          Con 0 unidades, el producto se mostrará como «Pendiente de reposición» en lugar de
+          «Agotado».
+        </p>
+
+        @if (pendiente()) {
+          <div class="cs-ajuste__campo">
+            <label for="fecha-reposicion" class="cs-ajuste__etiqueta">Fecha estimada de llegada</label>
+            <p-datepicker
+              inputId="fecha-reposicion"
+              [ngModelOptions]="{ standalone: true }"
+              [ngModel]="fecha()"
+              (ngModelChange)="fecha.set($event)"
+              [minDate]="fechaMinima()"
+              [maxDate]="fechaMaxima()"
+              dateFormat="dd/mm/yy"
+              [showIcon]="true"
+              [showButtonBar]="true"
+              appendTo="body"
+              [fluid]="true"
+              placeholder="Opcional"
+              data-prueba="fecha"
+            />
+            @if (errorFecha(); as mensaje) {
+              <small class="cs-ajuste__error" role="alert" data-prueba="error-fecha">{{ mensaje }}</small>
+            }
+          </div>
+        }
+      }
+
+      <div class="cs-ajuste__acciones">
+        <p-button
+          label="Cancelar"
+          severity="secondary"
+          [outlined]="true"
+          [disabled]="guardando()"
+          (onClick)="cancelar()"
+        />
+        <p-button
+          type="submit"
+          label="Guardar"
+          icon="pi pi-check"
+          [loading]="guardando()"
+          data-prueba="guardar-ajuste"
+        />
+      </div>
+    </form>
+  }
+</p-dialog>

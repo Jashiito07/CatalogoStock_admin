@@ -31,7 +31,7 @@ const MARCA_PRUEBA: Marca = {
   creadaEn: '2026-11-11T10:00:00Z',
 };
 
-const SECCIONES_FUTURAS = ['Inventario', 'Pedidos', 'Pagos', 'Conflictos'];
+const SECCIONES_FUTURAS = ['Pedidos', 'Pagos', 'Conflictos'];
 
 function itemsDe(secciones: MenuItem[]): MenuItem[] {
   return secciones.flatMap((grupo) => grupo.items ?? []);
@@ -264,6 +264,14 @@ describe('crearSeccionesPanel', () => {
     expect(catalogos?.disabled).toBeFalsy();
     expect(catalogos?.icon).toBe('pi pi-file-pdf');
     expect(catalogos?.routerLink).toBe('/catalogos');
+  });
+
+  it('F3: habilita «Inventario» en el grupo Catálogo y lleva a /inventario', () => {
+    const catalogo = crearSeccionesPanel().find((g) => g.label === 'Catálogo');
+    const inventario = catalogo?.items?.find((i) => i.label === 'Inventario');
+    expect(inventario?.disabled).toBeFalsy();
+    expect(inventario?.icon).toBe('pi pi-warehouse');
+    expect(inventario?.routerLink).toBe('/inventario');
   });
 
   it('RF-USU-05: habilita Clientes', () => {

@@ -1,0 +1,212 @@
+<section class="cs-inventario" aria-labelledby="titulo-inventario">
+  <header>
+    <h2 id="titulo-inventario" class="cs-inventario__titulo">Inventario</h2>
+    <p class="cs-inventario__descripcion">
+      Registra cuántas unidades tienes de cada producto. Desde que registras el stock, la
+      disponibilidad se calcula sola: con 0 unidades el producto se muestra como «Agotado»
+      (o «Pendiente de reposición» si ya lo pediste) y deja de verse en la app del cliente.
+    </p>
+  </header>
+
+  @if (insignias().length > 0) {
+    <div class="cs-inventario__resumen" role="group" aria-label="Resumen del inventario">
+      @for (insignia of insignias(); track insignia.estado) {
+        <p-button
+          [outlined]="estadoAplicado() !== insignia.estado"
+          [severity]="severidadEstado(insignia.estado)"
+          [icon]="iconoEstado(insignia.estado)"
+          [label]="insignia.etiqueta"
+          [badge]="'' + insignia.cantidad"
+          badgeSeverity="contrast"
+          size="small"
+          [ariaLabel]="insignia.etiqueta + ': ' + insignia.cantidad + '. Filtrar'"
+          [attr.data-prueba]="'insignia-' + insignia.estado"
+          (onClick)="filtrarPor(insignia.estado)"
+        />
+      }
+    </div>
+  }
+
+  <div class="cs-inventario__filtros">
+    <div class="cs-inventario__filtro cs-inventario__filtro--busqueda">
+      <label for="busqueda-inventario" class="cs-inventario__etiqueta">Buscar</label>
+      <p-iconfield>
+        <p-inputicon class="pi pi-search" />
+        <input
+          pInputText
+          id="busqueda-inventario"
+          type="search"
+          [formControl]="busqueda"
+          [maxlength]="busquedaMaxima"
+          placeholder="Nombre o código"
+          autocomplete="off"
+          class="cs-inventario__campo"
+          data-prueba="busqueda"
+        />
+      </p-iconfield>
+    </div>
+    <div class="cs-inventario__filtro">
+      <label for="marca-inventario" class="cs-inventario__etiqueta">Marca</label>
+      <p-select
+        inputId="marca-inventario"
+        [options]="opcionesMarca()"
+        optionLabel="etiqueta"
+        optionValue="valor"
+        [formControl]="filtroMarca"
+        [showClear]="true"
+        placeholder="Todas"
+        [fluid]="true"
+        data-prueba="filtro-marca"
+      />
+    </div>
+    <div class="cs-inventario__filtro">
+      <label for="estado-inventario" class="cs-inventario__etiqueta">Estado</label>
+      <p-select
+        inputId="estado-inventario"
+        [options]="opcionesEstado"
+        optionLabel="etiqueta"
+        optionValue="valor"
+        [formControl]="filtroEstado"
+        [fluid]="true"
+        data-prueba="filtro-estado"
+      />
+    </div>
+  </div>
+
+  @if (error(); as textoError) {
+    <p-message severity="error" icon="pi pi-times-circle" role="alert">
+      <span>{{ textoError }}</span>
+      <p-button label="Reintentar" icon="pi pi-refresh" [text]="true" size="small" (onClick)="cargar()" />
+    </p-message>
+  }
+
+  <p-table
+    [value]="$any(filas())"
+    dataKey="producto.id"
+    [lazy]="true"
+    [paginator]="true"
+    [rows]="tamanio()"
+    [first]="primero()"
+    [totalRecords]="total()"
+    [loading]="cargando()"
+    [rowsPerPageOptions]="opcionesFilas"
+    [showCurrentPageReport]="true"
+    currentPageReportTemplate="{first} a {last} de {totalRecords} productos"
+    [tableStyle]="{ 'min-width': '48rem' }"
+    (onLazyLoad)="alCargarPagina($event)"
+    class="cs-tabla-tarjetas"
+  >
+    <ng-template #header>
+      <tr>
+        <th scope="col">Producto</th>
+        <th scope="col">Marca</th>
+        <th scope="col" class="cs-inventario__numero">Stock</th>
+        <th scope="col">Estado</th>
+        <th scope="col"><span class="cs-solo-lector">Acciones</span></th>
+      </tr>
+    </ng-template>
+
+    <ng-template #body let-fila>
+      <tr data-prueba="fila-inventario">
+        <td data-etiqueta="Producto">
+          <span class="cs-inventario__nombre">{{ fila.producto.nombre }}</span>
+          @if (fila.producto.codigo) {
+            <span class="cs-inventario__secundario">Cód. {{ fila.producto.codigo }}</span>
+          }
+        </td>
+        <td data-etiqueta="Marca">
+          <span class="cs-inventario__marca">
+            <span class="cs-inventario__punto" [style.background-color]="fila.producto.marca.color" aria-hidden="true"></span>
+            {{ fila.producto.marca.nombre }}
+          </span>
+        </td>
+        <td class="cs-inventario__numero" data-etiqueta="Stock" data-prueba="stock">
+          @if (fila.cantidad === null) {
+            <span class="cs-inventario__secundario">—</span>
+          } @else {
+            <strong>{{ fila.cantidad }}</strong>
+          }
+        </td>
+        <td data-etiqueta="Estado" data-prueba="estado">
+          <p-tag
+            [value]="etiquetaEstado(estadoDe(fila))"
+            [severity]="severidadEstado(estadoDe(fila))"
+            [icon]="iconoEstado(estadoDe(fila))"
+          />
+          @if (textoManual(fila); as texto) {
+            <span class="cs-inventario__secundario">{{ texto }}</span>
+          }
+          @if (fila.pendienteReposicion && fila.fechaReposicion) {
+            <span class="cs-inventario__secundario" data-prueba="fecha-reposicion">
+              Llega aprox. el {{ fechaCorta(fila.fechaReposicion) }}
+            </span>
+          }
+        </td>
+        <td class="cs-celda-acciones">
+          <div class="cs-inventario__acciones">
+            <p-button
+              [label]="fila.cantidad === null ? 'Registrar stock' : 'Ajustar'"
+              icon="pi pi-pencil"
+              size="small"
+              [outlined]="fila.cantidad !== null"
+              [ariaLabel]="(fila.cantidad === null ? 'Registrar stock de ' : 'Ajustar stock de ') + fila.producto.nombre"
+              data-prueba="ajustar"
+              (onClick)="abrirAjuste(fila, 'stock')"
+            />
+            @if (fila.cantidad !== null) {
+              <p-button
+                label="Reposición"
+                icon="pi pi-truck"
+                size="small"
+                severity="secondary"
+                [outlined]="true"
+                [ariaLabel]="'Reposición de ' + fila.producto.nombre"
+                data-prueba="reposicion"
+                (onClick)="abrirAjuste(fila, 'reposicion')"
+              />
+              <p-button
+                label="Historial"
+                icon="pi pi-history"
+                size="small"
+                severity="secondary"
+                [text]="true"
+                [ariaLabel]="'Historial de ' + fila.producto.nombre"
+                data-prueba="historial"
+                (onClick)="abrirHistorial(fila)"
+              />
+            }
+          </div>
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="5">
+          <div class="cs-inventario__vacio" data-prueba="inventario-vacio">
+            @if (hayFiltros()) {
+              <span>No hay productos con esos filtros.</span>
+              <p-button
+                label="Limpiar filtros"
+                icon="pi pi-filter-slash"
+                severity="secondary"
+                [outlined]="true"
+                (onClick)="limpiarFiltros()"
+              />
+            } @else if (!error() && !cargando()) {
+              <span>Todavía no tienes productos. Créalos en «Productos».</span>
+            }
+          </div>
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</section>
+
+<app-dialogo-ajuste
+  [(visible)]="ajusteVisible"
+  [existencia]="seleccion()"
+  [modo]="modo()"
+  (guardado)="alGuardar($event)"
+/>
+<app-dialogo-historial [(visible)]="historialVisible" [existencia]="seleccion()" />

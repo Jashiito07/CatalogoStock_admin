@@ -1,0 +1,61 @@
+// Colores solo desde --cs-* y el tema de PrimeNG.
+.cs-ajuste {
+  display: grid;
+  gap: 1rem;
+}
+
+.cs-ajuste__producto {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: baseline;
+  margin: 0;
+}
+
+.cs-ajuste__codigo,
+.cs-ajuste__ayuda {
+  color: var(--cs-texto-secundario);
+  font-size: 0.875rem;
+  margin: 0;
+}
+
+.cs-ajuste__campo {
+  display: grid;
+  gap: 0.375rem;
+}
+
+.cs-ajuste__etiqueta {
+  font-weight: 600;
+}
+
+.cs-ajuste__entrada {
+  width: 100%;
+  box-sizing: border-box;
+}
+
+.cs-ajuste__interruptor {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.cs-ajuste__error {
+  color: var(--p-red-700);
+}
+
+:host-context(.app-oscuro) .cs-ajuste__error {
+  color: var(--p-red-300);
+}
+
+.cs-ajuste__acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}
+
+// RNF-12: marca de obligatorio con el Primario (decorativa: aria-hidden).
+.cs-obligatorio {
+  margin-inline-start: 0.125rem;
+  color: var(--cs-primario);
+  font-weight: 700;
+}

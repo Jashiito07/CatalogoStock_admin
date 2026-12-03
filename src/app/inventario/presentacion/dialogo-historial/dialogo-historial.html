@@ -1,0 +1,64 @@
+<p-dialog
+  [header]="'Historial · ' + (existencia()?.producto?.nombre ?? '')"
+  [(visible)]="visible"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: '52rem', 'max-width': '96vw' }"
+  data-prueba="dialogo-historial"
+>
+  @if (error(); as mensaje) {
+    <p-message severity="error" icon="pi pi-times-circle" role="alert" data-prueba="error-historial">{{
+      mensaje
+    }}</p-message>
+  }
+
+  <p-table
+    [value]="$any(movimientos())"
+    dataKey="id"
+    [lazy]="true"
+    [paginator]="total() > tamanio"
+    [rows]="tamanio"
+    [first]="primero()"
+    [totalRecords]="total()"
+    [loading]="cargando()"
+    (onLazyLoad)="alCargarPagina($event)"
+    class="cs-tabla-tarjetas"
+  >
+    <ng-template #header>
+      <tr>
+        <th scope="col">Fecha</th>
+        <th scope="col" class="cs-historial__numero">Antes</th>
+        <th scope="col" class="cs-historial__numero">Ahora</th>
+        <th scope="col">Motivo</th>
+        <th scope="col">Quién</th>
+      </tr>
+    </ng-template>
+    <ng-template #body let-movimiento>
+      <tr data-prueba="fila-movimiento">
+        <td data-etiqueta="Fecha">{{ fechaHora(movimiento.creadoEn) }}</td>
+        <td class="cs-historial__numero" data-etiqueta="Antes">
+          {{ movimiento.cantidadAnterior ?? '—' }}
+        </td>
+        <td class="cs-historial__numero" data-etiqueta="Ahora">
+          <strong>{{ movimiento.cantidadNueva }}</strong>
+        </td>
+        <td data-etiqueta="Motivo">
+          {{ etiquetaMotivo(movimiento.motivo) }}
+          @if (movimiento.nota) {
+            <span class="cs-historial__nota">«{{ movimiento.nota }}»</span>
+          }
+        </td>
+        <td data-etiqueta="Quién">{{ movimiento.usuario.nombre }}</td>
+      </tr>
+    </ng-template>
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="5" data-prueba="historial-vacio">
+          @if (!cargando() && !error()) {
+            Todavía no hay movimientos de este producto.
+          }
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</p-dialog>

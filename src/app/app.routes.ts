@@ -6,6 +6,7 @@ import { ResumenPanel } from './compartido/aplicacion/resumen-panel';
 import { proveerAuditoria } from './auditoria/infraestructura/lector-bitacora.http';
 import { proveerCatalogos } from './catalogos/infraestructura/api-catalogos.http';
 import { proveerClientes } from './clientes/infraestructura/api-clientes.http';
+import { proveerInventario } from './inventario/infraestructura/api-inventario.http';
 import { proveerMarcas } from './marcas/infraestructura/api-marcas.http';
 import { negocioConfigurado, negocioSinConfigurar } from './marcas/presentacion/guardias-marcas';
 import { proveerProductos } from './productos/infraestructura/api-productos.http';
@@ -96,6 +97,15 @@ export const routes: Routes = [
         providers: [proveerProductos()],
         loadComponent: () =>
           import('./productos/presentacion/productos/productos').then((m) => m.Productos),
+      },
+      {
+        // F3: stock, reposición e historial (RF-INV-01 a RF-INV-05, D-74 a D-77).
+        path: 'inventario',
+        title: 'Inventario · CatálogoStock',
+        canActivate: [negocioConfigurado],
+        providers: [proveerInventario()],
+        loadComponent: () =>
+          import('./inventario/presentacion/inventario/inventario').then((m) => m.Inventario),
       },
       {
         path: 'clientes',
