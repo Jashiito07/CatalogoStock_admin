@@ -1,21 +1,19 @@
 import { MenuItem } from 'primeng/api';
 
-export const AVISO_PROXIMA_FASE = 'Disponible en una próxima fase';
-
 /**
- * Secciones del menú lateral del panel (D-01). En la Fase 1 están habilitadas «Inicio»,
- * «Clientes» (RF-USU-05) y «Bitácora» (RF-USU-04); las demás se habilitan cuando se implementen sus RF
- * (ver docs/PLAN.md).
+ * Secciones del menú lateral del panel (D-01), agrupadas por tarea para que el Vendedor
+ * encuentre rápido lo que busca:
+ *
+ * - **General:** Inicio (y «Configura tu negocio» mientras no haya marcas, D-48).
+ * - **Catálogo:** Productos, Fotos en lote, Catálogos PDF y Marcas.
+ * - **Clientes:** Clientes.
+ * - **Actividad:** Bitácora (RF-USU-04).
+ *
+ * Solo se muestran las secciones que ya funcionan. Inventario, pedidos, pagos y conflictos
+ * se agregan cuando se implementen sus fases (ver docs/PLAN.md); mostrarlas desactivadas
+ * hacía pensar que el panel estaba roto.
  */
 export function crearSeccionesPanel(sinMarcas = false): MenuItem[] {
-  const proximamente = (label: string, icon: string, id: string): MenuItem => ({
-    id,
-    label,
-    icon,
-    disabled: true,
-    title: AVISO_PROXIMA_FASE,
-  });
-
   return [
     {
       label: 'General',
@@ -27,11 +25,6 @@ export function crearSeccionesPanel(sinMarcas = false): MenuItem[] {
           routerLink: '/inicio',
           routerLinkActiveOptions: { exact: true },
         },
-      ],
-    },
-    {
-      label: 'Administración',
-      items: [
         // D-48: el enlace se muestra mientras el negocio no tenga marcas.
         ...(sinMarcas
           ? [
@@ -43,34 +36,52 @@ export function crearSeccionesPanel(sinMarcas = false): MenuItem[] {
               } satisfies MenuItem,
             ]
           : []),
+      ],
+    },
+    {
+      label: 'Catálogo',
+      items: [
+        {
+          id: 'productos',
+          label: 'Productos',
+          icon: 'pi pi-box',
+          routerLink: '/productos',
+          routerLinkActiveOptions: { exact: true },
+        },
+        {
+          id: 'fotos',
+          label: 'Fotos en lote',
+          icon: 'pi pi-images',
+          routerLink: '/productos/fotos',
+        },
+        {
+          id: 'catalogos',
+          label: 'Catálogos PDF',
+          icon: 'pi pi-file-pdf',
+          routerLink: '/catalogos',
+        },
         {
           id: 'marcas',
           label: 'Marcas',
           icon: 'pi pi-tags',
           routerLink: '/marcas',
         },
+      ],
+    },
+    {
+      label: 'Clientes',
+      items: [
         {
           id: 'clientes',
           label: 'Clientes',
           icon: 'pi pi-users',
           routerLink: '/clientes',
         },
-        {
-          id: 'productos',
-          label: 'Productos',
-          icon: 'pi pi-box',
-          routerLink: '/productos',
-        },
-        {
-          id: 'catalogos',
-          label: 'Catálogos',
-          icon: 'pi pi-file-pdf',
-          routerLink: '/catalogos',
-        },
-        proximamente('Inventario', 'pi pi-warehouse', 'inventario'),
-        proximamente('Pedidos', 'pi pi-shopping-cart', 'pedidos'),
-        proximamente('Pagos', 'pi pi-wallet', 'pagos'),
-        proximamente('Conflictos', 'pi pi-exclamation-triangle', 'conflictos'),
+      ],
+    },
+    {
+      label: 'Actividad',
+      items: [
         {
           id: 'bitacora',
           label: 'Bitácora',

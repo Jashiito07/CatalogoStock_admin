@@ -7,12 +7,9 @@
     <div>
       <p class="cs-kicker" data-prueba="fecha-inicio">{{ fechaLarga }}</p>
       <h2 id="titulo-inicio" class="cs-titulo cs-inicio__titulo">
-        Bienvenido{{ nombreVendedor() ? ', ' + nombreVendedor() : '' }}
+        Hola{{ primerNombre() ? ', ' + primerNombre() : '' }}
       </h2>
-      <p class="cs-texto-suave cs-inicio__subtitulo">
-        Así está tu catálogo hoy. Los datos vienen del servidor; no incluyen ventas ni pedidos,
-        que llegan en la Fase 6.
-      </p>
+      <p class="cs-texto-suave cs-inicio__subtitulo">Así está tu catálogo hoy.</p>
     </div>
     <p-button
       label="Actualizar"
@@ -23,6 +20,46 @@
       (onClick)="recargar()"
     />
   </header>
+
+  <!-- Acciones rápidas: lo que el Vendedor hace más seguido, a un clic. -->
+  <nav class="cs-acciones-rapidas" aria-label="Acciones rápidas" data-prueba="acciones-rapidas">
+    <p-button label="Nuevo producto" icon="pi pi-plus" routerLink="/productos" [queryParams]="{ nuevo: 1 }" />
+    <p-button label="Subir fotos" icon="pi pi-images" severity="secondary" [outlined]="true" routerLink="/productos/fotos" />
+    <p-button label="Publicar catálogo PDF" icon="pi pi-file-pdf" severity="secondary" [outlined]="true" routerLink="/catalogos" />
+    <p-button label="Ver clientes" icon="pi pi-users" severity="secondary" [outlined]="true" routerLink="/clientes" />
+  </nav>
+
+  @if (pasos(); as lista) {
+    @if (pasosPendientes() > 0) {
+      <!-- Primeros pasos: se marcan solos con los datos reales del catálogo. -->
+      <section class="cs-primeros-pasos" aria-labelledby="titulo-primeros-pasos" data-prueba="primeros-pasos">
+        <h3 id="titulo-primeros-pasos" class="cs-primeros-pasos__titulo">
+          <i class="pi pi-flag" aria-hidden="true"></i> Primeros pasos
+          <span class="cs-texto-suave">({{ lista.length - pasosPendientes() }} de {{ lista.length }})</span>
+        </h3>
+        <ol class="cs-primeros-pasos__lista">
+          @for (paso of lista; track paso.id) {
+            <li class="cs-primeros-pasos__paso" [class.cs-primeros-pasos__paso--hecho]="paso.hecho">
+              <i
+                class="pi"
+                [class.pi-check-circle]="paso.hecho"
+                [class.pi-circle]="!paso.hecho"
+                aria-hidden="true"
+              ></i>
+              <span>
+                <strong>{{ paso.titulo }}</strong>
+                <span class="cs-texto-suave"> · {{ paso.ayuda }}</span>
+                <span class="cs-solo-lector">{{ paso.hecho ? '(hecho)' : '(pendiente)' }}</span>
+              </span>
+              @if (!paso.hecho) {
+                <p-button [label]="paso.accion" [text]="true" size="small" [routerLink]="paso.ruta" />
+              }
+            </li>
+          }
+        </ol>
+      </section>
+    }
+  }
 
   <!-- Tarjetas de resumen: datos reales de la API -->
   <div class="cs-rejilla-resumen" data-prueba="tarjetas-resumen">

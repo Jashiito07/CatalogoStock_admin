@@ -239,3 +239,65 @@ app-verificar-correo {
     font-size: 2rem;
   }
 }
+
+// Acciones rápidas del Inicio: botones en una fila que se acomoda en el celular.
+.cs-acciones-rapidas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cs-espacio-3);
+  margin-block: var(--cs-espacio-4);
+}
+
+// Primeros pasos: lista corta con casillas que se marcan solas.
+.cs-primeros-pasos {
+  margin-block-end: var(--cs-espacio-5);
+  padding: var(--cs-espacio-4) var(--cs-espacio-5);
+  border: 1px solid var(--p-content-border-color);
+  border-inline-start: 4px solid var(--cs-primario);
+  border-radius: var(--cs-radio-control);
+  background-color: var(--p-content-background);
+}
+
+.cs-primeros-pasos__titulo {
+  display: flex;
+  align-items: center;
+  gap: var(--cs-espacio-2);
+  margin: 0 0 var(--cs-espacio-3);
+  font-size: 1rem;
+}
+
+.cs-primeros-pasos__lista {
+  display: grid;
+  gap: var(--cs-espacio-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.cs-primeros-pasos__paso {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cs-espacio-2);
+
+  > .pi {
+    color: var(--cs-primario);
+  }
+}
+
+.cs-primeros-pasos__paso--hecho {
+  opacity: 0.75;
+
+  strong {
+    text-decoration: line-through;
+  }
+}
+
+.cs-solo-lector {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}

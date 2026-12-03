@@ -8,7 +8,7 @@ import {
   signal,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
@@ -90,6 +90,8 @@ export class Productos implements OnInit, OnDestroy {
   private readonly marcas = inject(EstadoMarcas);
   private readonly confirmacion = inject(ConfirmationService);
   private readonly avisos = inject(MessageService);
+  private readonly ruta = inject(ActivatedRoute);
+  private readonly router = inject(Router);
 
   protected readonly avisoDisponibles = AVISO_SOLO_DISPONIBLES;
   protected readonly busquedaMaxima = BUSQUEDA_MAXIMA;
@@ -124,6 +126,11 @@ export class Productos implements OnInit, OnDestroy {
   ngOnInit(): void {
     void this.marcas.asegurarCargada().catch(() => undefined);
     void this.estado.cargar();
+    // «Nuevo producto» de las acciones rápidas del Inicio llega con `?nuevo=1`.
+    if (this.ruta.snapshot.queryParamMap.get('nuevo') === '1') {
+      this.nuevo();
+      void this.router.navigate([], { queryParams: { nuevo: null }, queryParamsHandling: 'merge', replaceUrl: true });
+    }
   }
 
   ngOnDestroy(): void {

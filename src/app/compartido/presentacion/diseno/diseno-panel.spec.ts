@@ -17,7 +17,7 @@ import {
 } from '../../../usuarios/pruebas/dobles-sesion';
 import { ServicioTema } from '../tema/servicio-tema';
 import { DisenoPanel } from './diseno-panel';
-import { AVISO_PROXIMA_FASE, crearSeccionesPanel } from './secciones-panel';
+import { crearSeccionesPanel } from './secciones-panel';
 
 const MARCA_PRUEBA: Marca = {
   id: 'm1',
@@ -61,16 +61,32 @@ describe('DisenoPanel', () => {
     await TestBed.inject(SesionVendedor).ingresar('vendedora@correo.com', 'Clave2026');
   });
 
-  it('se crea con la barra superior, el nombre del Vendedor y «Cerrar sesión»', async () => {
+  /** Abre el menú de cuenta (nombre del Vendedor ▾) de la barra superior. */
+  async function abrirMenuCuenta(fixture: { whenStable(): Promise<unknown>; nativeElement: unknown }) {
+    (fixture.nativeElement as HTMLElement)
+      .querySelector<HTMLButtonElement>('[data-prueba="menu-cuenta"] button')
+      ?.click();
+    await fixture.whenStable();
+  }
+
+  function opcionDelMenu(texto: string): HTMLElement | undefined {
+    return Array.from(document.body.querySelectorAll<HTMLElement>('.p-menu-item-content')).find((e) =>
+      e.textContent?.includes(texto),
+    );
+  }
+
+  it('se crea con la barra superior y el menú de cuenta con el nombre del Vendedor y «Cerrar sesión»', async () => {
     const fixture = TestBed.createComponent(DisenoPanel);
     await fixture.whenStable();
     const elemento = fixture.nativeElement as HTMLElement;
 
     expect(elemento.querySelector('h1')?.textContent?.trim()).toBe('Panel del vendedor');
-    expect(elemento.querySelector('[data-prueba="nombre-vendedor"]')?.textContent).toContain(
+    expect(elemento.querySelector('[data-prueba="menu-cuenta"]')?.textContent).toContain(
       'Rosa Vendedora',
     );
-    expect(elemento.textContent).toContain('Cerrar sesión');
+    await abrirMenuCuenta(fixture);
+    expect(opcionDelMenu('Cerrar sesión')).toBeDefined();
+    expect(opcionDelMenu('Cambiar mi clave')).toBeDefined();
     expect(elemento.querySelector('nav[aria-label="Secciones del panel"]')).not.toBeNull();
     expect(elemento.querySelector('main#contenido-principal')).not.toBeNull();
   });
@@ -98,40 +114,29 @@ describe('DisenoPanel', () => {
     expect(elemento.querySelector('app-selector-tema')).not.toBeNull();
   });
 
-  it('RF-USU-05: «Cambiar mi clave» en la barra superior lleva a /mi-clave', async () => {
+  it('RF-USU-05: «Cambiar mi clave» del menú de cuenta lleva a /mi-clave', async () => {
     const navegar = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
     const fixture = TestBed.createComponent(DisenoPanel);
     await fixture.whenStable();
-    (fixture.nativeElement as HTMLElement)
-      .querySelector<HTMLButtonElement>('[data-prueba="cambiar-mi-clave"] button')
-      ?.click();
+    await abrirMenuCuenta(fixture);
+    opcionDelMenu('Cambiar mi clave')?.click();
     await fixture.whenStable();
 
     expect(navegar).toHaveBeenCalledWith('/mi-clave');
   });
 
-  it('muestra todas las secciones en el menú lateral', async () => {
+  it('muestra el menú lateral agrupado por tareas, sin secciones que todavía no funcionan', async () => {
     const fixture = TestBed.createComponent(DisenoPanel);
     await fixture.whenStable();
     const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
 
-    for (const seccion of ['Inicio', 'Clientes', 'Productos', 'Bitácora', ...SECCIONES_FUTURAS]) {
+    for (const seccion of ['General', 'Catálogo', 'Actividad', 'Inicio', 'Productos', 'Fotos en lote', 'Catálogos PDF', 'Marcas', 'Clientes', 'Bitácora']) {
       expect(texto).toContain(seccion);
     }
-  });
-
-  it('muestra el aviso «Próximamente (Fase 6)» al pie del menú y se puede cerrar', async () => {
-    const fixture = TestBed.createComponent(DisenoPanel);
-    await fixture.whenStable();
-    const elemento = fixture.nativeElement as HTMLElement;
-
-    expect(elemento.querySelector('[data-prueba="proximamente"]')?.textContent).toContain(
-      'Próximamente (Fase 6)',
-    );
-    elemento.querySelector<HTMLButtonElement>('[data-prueba="cerrar-proximamente"] button')?.click();
-    await fixture.whenStable();
-
-    expect(elemento.querySelector('[data-prueba="proximamente"]')).toBeNull();
+    for (const seccion of SECCIONES_FUTURAS) {
+      expect(texto).not.toContain(seccion);
+    }
+    expect(texto).not.toContain('Próximamente');
   });
 
   it('D-48: sin marcas el menú muestra «Configura tu negocio»; con marcas no', async () => {
@@ -202,11 +207,9 @@ describe('DisenoPanel', () => {
     const navegar = vi.spyOn(TestBed.inject(Router), 'navigate').mockResolvedValue(true);
     const fixture = TestBed.createComponent(DisenoPanel);
     await fixture.whenStable();
-    const boton = Array.from((fixture.nativeElement as HTMLElement).querySelectorAll('button')).find(
-      (b) => b.textContent?.includes('Cerrar sesión'),
-    );
+    await abrirMenuCuenta(fixture);
 
-    boton?.click();
+    opcionDelMenu('Cerrar sesión')?.click();
     await fixture.whenStable();
     await new Promise((resolver) => setTimeout(resolver, 0));
 
@@ -244,8 +247,8 @@ describe('crearSeccionesPanel', () => {
     expect(productos?.routerLink).toBe('/productos');
   });
 
-  it('RF-CAT-01, D-65: habilita Catálogos con el ícono PDF y lleva a /catalogos', () => {
-    const catalogos = itemsDe(crearSeccionesPanel()).find((i) => i.label === 'Catálogos');
+  it('RF-CAT-01, D-65: habilita «Catálogos PDF» con el ícono PDF y lleva a /catalogos', () => {
+    const catalogos = itemsDe(crearSeccionesPanel()).find((i) => i.label === 'Catálogos PDF');
     expect(catalogos?.disabled).toBeFalsy();
     expect(catalogos?.icon).toBe('pi pi-file-pdf');
     expect(catalogos?.routerLink).toBe('/catalogos');
@@ -257,15 +260,15 @@ describe('crearSeccionesPanel', () => {
     expect(clientes?.routerLink).toBe('/clientes');
   });
 
-  it('deshabilita las secciones de las próximas fases con un aviso', () => {
-    const items = itemsDe(crearSeccionesPanel());
-
+  it('agrupa por tareas y no muestra las secciones de próximas fases', () => {
+    const secciones = crearSeccionesPanel();
+    expect(secciones.map((g) => g.label)).toEqual(['General', 'Catálogo', 'Clientes', 'Actividad']);
+    expect(itemsDe(secciones).find((i) => i.label === 'Fotos en lote')?.routerLink).toBe(
+      '/productos/fotos',
+    );
     for (const seccion of SECCIONES_FUTURAS) {
-      const item = items.find((i) => i.label === seccion);
-      expect(item, seccion).toBeDefined();
-      expect(item?.disabled).toBe(true);
-      expect(item?.title).toBe(AVISO_PROXIMA_FASE);
-      expect(item?.routerLink).toBeUndefined();
+      expect(itemsDe(secciones).find((i) => i.label === seccion)).toBeUndefined();
     }
+    expect(itemsDe(secciones).every((i) => !i.disabled)).toBe(true);
   });
 });
