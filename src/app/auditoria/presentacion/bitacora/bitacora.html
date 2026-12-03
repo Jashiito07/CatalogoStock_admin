@@ -141,6 +141,9 @@
               data-prueba="usuario"
               [class.cs-bitacora__usuario--sin-identificar]="!fila.usuario.identificado"
             >
+              @if (fila.usuario.eliminada) {
+                <i class="pi pi-user-minus" aria-hidden="true"></i>
+              }
               {{ fila.usuario.nombre }}
             </span>
             @if (fila.usuario.rol) {

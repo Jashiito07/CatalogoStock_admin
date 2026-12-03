@@ -18,6 +18,34 @@ export const ETIQUETAS_ACCION = {
   CLAVE_RESTABLECIDA: 'Clave restablecida',
   RECUPERACION_FALLIDA: 'Recuperación de clave fallida',
   CLAVE_CAMBIADA: 'Clave cambiada',
+  // Correo (D-50): verificación y códigos por correo.
+  CORREO_VERIFICADO: 'Correo verificado',
+  CODIGO_CORREO_ENVIADO: 'Código enviado por correo',
+  SOLICITUD_RECUPERACION_IGNORADA: 'Solicitud de código ignorada',
+  // Gestión de clientes (D-53).
+  CLIENTE_DESACTIVADO: 'Cliente desactivado',
+  CLIENTE_REACTIVADO: 'Cliente reactivado',
+  // F2: marcas, productos e imágenes.
+  MARCA_CREADA: 'Marca creada',
+  MARCA_ACTUALIZADA: 'Marca actualizada',
+  PRODUCTO_CREADO: 'Producto creado',
+  PRODUCTO_ACTUALIZADO: 'Producto actualizado',
+  PRODUCTO_ELIMINADO: 'Producto eliminado',
+  IMAGEN_AGREGADA: 'Imagen agregada',
+  IMAGEN_ELIMINADA: 'Imagen eliminada',
+  // Importación del PDF: retirada por D-65; se conservan los registros históricos.
+  IMPORTACION_CREADA: 'Importación de catálogo (histórico)',
+  BORRADORES_APROBADOS: 'Borradores aprobados (histórico)',
+  BORRADORES_DESCARTADOS: 'Borradores descartados (histórico)',
+  IMPORTACION_ELIMINADA: 'Importación eliminada (histórico)',
+  // Cuenta y perfil (RF-USU-06, RF-USU-08, D-71).
+  CUENTA_ELIMINADA: 'Cuenta eliminada',
+  PERFIL_VENDEDOR_ACTUALIZADO: 'Datos del negocio actualizados',
+  USUARIO_ACTUALIZADO: 'Datos del cliente actualizados',
+  // Catálogos en PDF (D-65).
+  CATALOGO_PUBLICADO: 'Catálogo PDF publicado',
+  CATALOGO_ELIMINADO: 'Catálogo PDF eliminado',
+  // F6/F7.
   PAGO_VERIFICADO: 'Pago verificado',
   PEDIDO_ESTADO_CAMBIADO: 'Cambio de estado de pedido',
 } as const;
@@ -40,6 +68,27 @@ const GRAVEDAD_ACCION: Readonly<Record<AccionAuditoria, Gravedad>> = {
   CLAVE_RESTABLECIDA: 'exito',
   RECUPERACION_FALLIDA: 'alerta',
   CLAVE_CAMBIADA: 'exito',
+  CORREO_VERIFICADO: 'exito',
+  CODIGO_CORREO_ENVIADO: 'neutral',
+  SOLICITUD_RECUPERACION_IGNORADA: 'alerta',
+  CLIENTE_DESACTIVADO: 'alerta',
+  CLIENTE_REACTIVADO: 'exito',
+  MARCA_CREADA: 'exito',
+  MARCA_ACTUALIZADA: 'neutral',
+  PRODUCTO_CREADO: 'exito',
+  PRODUCTO_ACTUALIZADO: 'neutral',
+  PRODUCTO_ELIMINADO: 'alerta',
+  IMAGEN_AGREGADA: 'exito',
+  IMAGEN_ELIMINADA: 'neutral',
+  IMPORTACION_CREADA: 'neutral',
+  BORRADORES_APROBADOS: 'neutral',
+  BORRADORES_DESCARTADOS: 'neutral',
+  IMPORTACION_ELIMINADA: 'neutral',
+  CUENTA_ELIMINADA: 'alerta',
+  PERFIL_VENDEDOR_ACTUALIZADO: 'neutral',
+  USUARIO_ACTUALIZADO: 'neutral',
+  CATALOGO_PUBLICADO: 'exito',
+  CATALOGO_ELIMINADO: 'neutral',
   PAGO_VERIFICADO: 'neutral',
   PEDIDO_ESTADO_CAMBIADO: 'neutral',
 };
@@ -47,6 +96,10 @@ const GRAVEDAD_ACCION: Readonly<Record<AccionAuditoria, Gravedad>> = {
 const ETIQUETAS_ENTIDAD: Readonly<Record<string, string>> = {
   USUARIO: 'Usuario',
   SESION: 'Sesión',
+  MARCA: 'Marca',
+  PRODUCTO: 'Producto',
+  IMPORTACION: 'Importación',
+  CATALOGO: 'Catálogo PDF',
   PEDIDO: 'Pedido',
   PAGO: 'Pago',
 };
@@ -63,7 +116,7 @@ export interface UsuarioDeActividad {
   readonly rol: string | null;
 }
 
-export type ValorDetalle = string | number | boolean | null;
+export type ValorDetalle = string | number | boolean | null | readonly string[];
 
 /** «Registro de actividad» del contrato. Las fechas llegan en UTC (D-31). */
 export interface RegistroActividad {
@@ -105,6 +158,13 @@ export function etiquetaRol(rol: string | null): string | null {
 
 export const NOMBRE_USUARIO_NO_IDENTIFICADO = 'No identificado';
 export const NOMBRE_USUARIO_ELIMINADO = 'Usuario eliminado';
+/** Nombre que el backend deja en una cuenta eliminada y anonimizada (RF-USU-06). */
+export const NOMBRE_CUENTA_ANONIMIZADA = 'Cuenta eliminada';
+/**
+ * Cómo se muestra esa cuenta en la columna «Usuario». Es distinto de la acción «Cuenta
+ * eliminada» para no confundir quién hizo algo con lo que pasó.
+ */
+export const NOMBRE_CLIENTE_ELIMINADO = 'Cliente eliminado';
 
 /** Cómo mostrar al usuario de una actividad (contrato: `null` o «Usuario eliminado», D-30). */
 export interface DescripcionUsuario {
@@ -114,18 +174,29 @@ export interface DescripcionUsuario {
   readonly identificado: boolean;
   /** Se puede filtrar por él (tiene identificador). */
   readonly filtrable: boolean;
+  /** Su cuenta se eliminó y sus datos se anonimizaron (RF-USU-06). */
+  readonly eliminada: boolean;
 }
 
 export function describirUsuario(usuario: UsuarioDeActividad | null): DescripcionUsuario {
   if (usuario === null) {
-    return { nombre: NOMBRE_USUARIO_NO_IDENTIFICADO, rol: null, identificado: false, filtrable: false };
+    return {
+      nombre: NOMBRE_USUARIO_NO_IDENTIFICADO,
+      rol: null,
+      identificado: false,
+      filtrable: false,
+      eliminada: false,
+    };
   }
   const eliminado = usuario.rol === null;
+  const anonimizada = !eliminado && usuario.nombre === NOMBRE_CUENTA_ANONIMIZADA;
   return {
-    nombre: eliminado ? NOMBRE_USUARIO_ELIMINADO : usuario.nombre,
-    rol: etiquetaRol(usuario.rol),
-    identificado: !eliminado,
+    nombre: eliminado ? NOMBRE_USUARIO_ELIMINADO : anonimizada ? NOMBRE_CLIENTE_ELIMINADO : usuario.nombre,
+    // El rol ya va en el nombre («Cliente eliminado»): no se repite.
+    rol: anonimizada ? null : etiquetaRol(usuario.rol),
+    identificado: !eliminado && !anonimizada,
     filtrable: true,
+    eliminada: eliminado || anonimizada,
   };
 }
 
@@ -141,6 +212,30 @@ const ETIQUETAS_CAMPO_DETALLE: Readonly<Record<string, string>> = {
   familiaRevocada: 'Sesiones revocadas',
   venceEn: 'Vence',
   sesionesRevocadas: 'Sesiones cerradas',
+  via: 'Cómo se eliminó',
+  idUsuario: 'Cuenta',
+  campos: 'Campos cambiados',
+  proposito: 'Para qué',
+  nombre: 'Nombre',
+  marcaId: 'Marca',
+  tamanioBytes: 'Tamaño (bytes)',
+  idImagen: 'Imagen',
+};
+
+/** Nombres de los campos que aparecen en `campos` (sin valores, D-20). */
+const ETIQUETAS_CAMPO_CAMBIADO: Readonly<Record<string, string>> = {
+  nombre: 'nombre',
+  telefono: 'celular',
+  nombreComercial: 'nombre comercial',
+  ciudad: 'ciudad',
+  provincia: 'provincia',
+  whatsapp: 'WhatsApp',
+  color: 'color',
+  activa: 'activa',
+  orden: 'orden',
+  precio: 'precio',
+  descripcion: 'descripción',
+  disponibilidad: 'disponibilidad',
 };
 
 /** Campos de `detalle` que son fechas en UTC: se muestran en hora de Ecuador (D-31). */
@@ -163,6 +258,16 @@ const ETIQUETAS_VALOR_DETALLE: Readonly<Record<string, string>> = {
   VENCIDO: 'Código vencido',
   AGOTADO: 'Intentos agotados',
   NO_CLIENTE: 'No es una cuenta de cliente',
+  // Cómo se eliminó una cuenta (RF-USU-06, D-73).
+  WEB: 'Página web',
+  VENCIMIENTO: 'No verificó el correo a tiempo',
+  // Motivos de una solicitud de código ignorada.
+  CORREO_NO_VERIFICADO: 'Correo sin verificar',
+  CUENTA_INACTIVA: 'Cuenta desactivada',
+  LIMITE_HORARIO: 'Límite de solicitudes por hora',
+  RECUPERACION_CORREO: 'Recuperar la clave',
+  VERIFICACION_CORREO: 'Verificar el correo',
+  ELIMINACION_CUENTA: 'Eliminar la cuenta',
 };
 
 export interface CampoDetalle {
@@ -170,20 +275,33 @@ export interface CampoDetalle {
   readonly valor: string;
 }
 
+/**
+ * Campos internos que no se muestran: el identificador de la cuenta ya está en la columna
+ * «Usuario» (con su filtro) y un código largo solo confunde.
+ */
+const CAMPOS_OCULTOS_DETALLE: ReadonlySet<string> = new Set(['idUsuario', 'idImagen', 'marcaId']);
+
 /** Convierte el `detalle` de una actividad en pares legibles para el Vendedor. */
 export function describirDetalle(detalle: Readonly<Record<string, ValorDetalle>>): CampoDetalle[] {
-  return Object.entries(detalle).map(([campo, valor]) => ({
-    etiqueta: ETIQUETAS_CAMPO_DETALLE[campo] ?? campo,
-    valor:
-      CAMPOS_FECHA_DETALLE.has(campo) && typeof valor === 'string'
-        ? fechaHoraEcuador(valor) || valor
-        : describirValor(valor),
-  }));
+  return Object.entries(detalle)
+    .filter(([campo]) => !CAMPOS_OCULTOS_DETALLE.has(campo))
+    .map(([campo, valor]) => ({
+      etiqueta: ETIQUETAS_CAMPO_DETALLE[campo] ?? campo,
+      valor:
+        CAMPOS_FECHA_DETALLE.has(campo) && typeof valor === 'string'
+          ? fechaHoraEcuador(valor) || valor
+          : describirValor(valor),
+    }));
 }
 
 function describirValor(valor: ValorDetalle): string {
   if (valor === null) {
     return '—';
+  }
+  if (Array.isArray(valor)) {
+    return valor.length === 0
+      ? '—'
+      : valor.map((campo: string) => ETIQUETAS_CAMPO_CAMBIADO[campo] ?? campo).join(', ');
   }
   if (typeof valor === 'boolean') {
     return valor ? 'Sí' : 'No';
