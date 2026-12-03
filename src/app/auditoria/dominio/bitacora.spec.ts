@@ -1,4 +1,5 @@
 import {
+  ACCIONES_AUDITORIA,
   construirConsultaBitacora,
   describirDetalle,
   describirUsuario,
@@ -112,6 +113,7 @@ describe('Bitácora: presentación de los registros', () => {
       rol: null,
       identificado: false,
       filtrable: false,
+      eliminada: false,
     });
   });
 
@@ -121,6 +123,7 @@ describe('Bitácora: presentación de los registros', () => {
       rol: null,
       identificado: false,
       filtrable: true,
+      eliminada: true,
     });
   });
 
@@ -130,6 +133,7 @@ describe('Bitácora: presentación de los registros', () => {
       rol: 'Cliente',
       identificado: true,
       filtrable: true,
+      eliminada: false,
     });
   });
 
@@ -176,5 +180,62 @@ describe('Bitácora: acciones de recuperación y cambio de clave (RF-USU-05, D-3
       describirDetalle({ correo: 'intento@correo.com', motivo: 'AGOTADO' }).map((c) => c.valor),
     ).toEqual(['intento@correo.com', 'Intentos agotados']);
     expect(describirDetalle({ motivo: 'NO_CLIENTE' })[0]?.valor).toBe('No es una cuenta de cliente');
+  });
+});
+
+describe('catálogo completo de acciones (contrato de auditoría)', () => {
+  /** Copia del catálogo del backend (`catalogo-auditoria.ts`): si el backend agrega una acción, esta prueba avisa. */
+  const ACCIONES_DEL_BACKEND = [
+    'USUARIO_REGISTRADO', 'VENDEDOR_CREADO', 'SESION_INICIADA', 'SESION_FALLIDA', 'SESION_CERRADA',
+    'SESION_REUTILIZACION_DETECTADA', 'ACCESO_DENEGADO', 'CODIGO_RECUPERACION_GENERADO', 'CLAVE_RESTABLECIDA',
+    'RECUPERACION_FALLIDA', 'CLAVE_CAMBIADA', 'CORREO_VERIFICADO', 'CODIGO_CORREO_ENVIADO',
+    'SOLICITUD_RECUPERACION_IGNORADA', 'CLIENTE_DESACTIVADO', 'CLIENTE_REACTIVADO', 'MARCA_CREADA',
+    'MARCA_ACTUALIZADA', 'PRODUCTO_CREADO', 'PRODUCTO_ACTUALIZADO', 'PRODUCTO_ELIMINADO', 'IMAGEN_AGREGADA',
+    'IMAGEN_ELIMINADA', 'IMPORTACION_CREADA', 'BORRADORES_APROBADOS', 'BORRADORES_DESCARTADOS',
+    'IMPORTACION_ELIMINADA', 'CUENTA_ELIMINADA', 'PERFIL_VENDEDOR_ACTUALIZADO', 'USUARIO_ACTUALIZADO',
+    'CATALOGO_PUBLICADO', 'CATALOGO_ELIMINADO', 'PAGO_VERIFICADO', 'PEDIDO_ESTADO_CAMBIADO',
+  ];
+
+  it('el filtro ofrece todas las acciones del backend, cada una con su nombre en español', () => {
+    expect([...ACCIONES_AUDITORIA].sort()).toEqual([...ACCIONES_DEL_BACKEND].sort());
+    for (const accion of ACCIONES_DEL_BACKEND) {
+      expect(etiquetaAccion(accion), accion).not.toBe(accion);
+    }
+  });
+
+  it('«Cuenta eliminada» es una alerta y explica cómo se eliminó', () => {
+    expect(etiquetaAccion('CUENTA_ELIMINADA')).toBe('Cuenta eliminada');
+    expect(gravedadAccion('CUENTA_ELIMINADA')).toBe('alerta');
+    expect(describirDetalle({ via: 'VENCIMIENTO' })).toEqual([
+      { etiqueta: 'Cómo se eliminó', valor: 'No verificó el correo a tiempo' },
+    ]);
+    expect(describirDetalle({ via: 'APP' })[0].valor).toBe('App móvil');
+  });
+
+  it('los campos cambiados se muestran por nombre, sin valores', () => {
+    expect(describirDetalle({ campos: ['nombre', 'telefono'] })).toEqual([
+      { etiqueta: 'Campos cambiados', valor: 'nombre, celular' },
+    ]);
+  });
+
+  it('una cuenta anonimizada se muestra como «Cliente eliminado», distinta de la acción «Cuenta eliminada»', () => {
+    expect(describirUsuario({ id: 'u-3', nombre: 'Cuenta eliminada', rol: 'CLIENTE' })).toEqual({
+      nombre: 'Cliente eliminado',
+      rol: null,
+      identificado: false,
+      filtrable: true,
+      eliminada: true,
+    });
+  });
+
+  it('no muestra identificadores internos en el detalle', () => {
+    expect(describirDetalle({ idUsuario: 'de369d99-d55f-4962-8711-1de9686f9627', via: 'APP' })).toEqual([
+      { etiqueta: 'Cómo se eliminó', valor: 'App móvil' },
+    ]);
+  });
+
+  it('nombra las entidades nuevas', () => {
+    expect(etiquetaEntidad('CATALOGO')).toBe('Catálogo PDF');
+    expect(etiquetaEntidad('PRODUCTO')).toBe('Producto');
   });
 });
