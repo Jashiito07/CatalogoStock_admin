@@ -57,6 +57,8 @@ export interface Producto {
 /** Cuerpo de `POST /productos`. */
 export interface NuevoProducto {
   readonly nombre: string;
+  /** «CÓD.»/«Ref.» del catálogo de la marca (D-57). Se omite si no tiene. */
+  readonly codigo?: string;
   readonly marcaId: string;
   readonly precio: string;
   readonly descripcion?: string;
@@ -66,6 +68,8 @@ export interface NuevoProducto {
 /** Cuerpo parcial de `PATCH /productos/{id}`. */
 export interface CambiosProducto {
   readonly nombre?: string;
+  /** La API no admite `null`: un código guardado se cambia, no se borra (D-57). */
+  readonly codigo?: string;
   readonly marcaId?: string;
   readonly precio?: string;
   readonly descripcion?: string;
@@ -147,6 +151,33 @@ export function validarDescripcion(descripcion: string): string | null {
   return descripcion.length > LONGITUD_MAXIMA_DESCRIPCION
     ? `La descripción admite hasta ${LONGITUD_MAXIMA_DESCRIPCION} caracteres.`
     : null;
+}
+
+// ── Código del catálogo de la marca (D-57, D-90) ─────────────────────────────────────────
+
+/** «CÓD.» o «Ref.»: letras y dígitos, de 1 a 20 (la misma regla que el servidor). */
+export const LONGITUD_MAXIMA_CODIGO = 20;
+const PATRON_CODIGO = /^[A-Za-z0-9]{1,20}$/;
+export const MENSAJE_CODIGO_INVALIDO =
+  'El código debe tener de 1 a 20 letras o dígitos, sin espacios ni símbolos.';
+export const MENSAJE_CODIGO_OBLIGATORIO =
+  'Este producto ya tiene código: escribe el correcto en lugar de dejarlo vacío.';
+
+/** Código listo para enviar: sin espacios al inicio ni al final. */
+export function codigoParaApi(codigo: string): string {
+  return codigo.trim();
+}
+
+/**
+ * `null` si el código es válido. Vacío es válido salvo que el producto ya tenga uno
+ * (`obligatorio`), porque la API no permite quitarlo.
+ */
+export function validarCodigo(codigo: string, obligatorio = false): string | null {
+  const limpio = codigoParaApi(codigo);
+  if (limpio === '') {
+    return obligatorio ? MENSAJE_CODIGO_OBLIGATORIO : null;
+  }
+  return PATRON_CODIGO.test(limpio) ? null : MENSAJE_CODIGO_INVALIDO;
 }
 
 /** Forma que exige el servidor: hasta 5 enteros y hasta 2 decimales. */

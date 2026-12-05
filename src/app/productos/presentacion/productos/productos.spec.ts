@@ -25,6 +25,7 @@ describe('Productos (RF-PRO-01 a RF-PRO-05, RF-INV-03)', () => {
   let elemento: HTMLElement;
 
   const crema = productoPrueba('p1', 'Crema hidratante', {
+    codigo: '2037',
     precio: '12.5',
     imagenes: [imagenPrueba('i1', 0)],
   });
@@ -132,6 +133,9 @@ describe('Productos (RF-PRO-01 a RF-PRO-05, RF-INV-03)', () => {
     expect(filas()[0]?.querySelector('[data-prueba="nombre-producto"]')?.textContent).toContain(
       'Crema hidratante',
     );
+    // D-57: el código del catálogo se ve debajo del nombre; sin código no se muestra nada.
+    expect(filas()[0]?.querySelector('[data-prueba="codigo-producto"]')?.textContent).toContain('Cód. 2037');
+    expect(filas()[1]?.querySelector('[data-prueba="codigo-producto"]')).toBeNull();
     const marca = filas()[1]?.querySelector<HTMLElement>('[data-prueba="marca-producto"]');
     expect(marca?.textContent).toContain('Avon');
     expect(marca?.style.backgroundColor).toBe('rgb(255, 36, 105)');

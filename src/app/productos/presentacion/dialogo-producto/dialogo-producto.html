@@ -41,6 +41,33 @@
       }
     </div>
 
+    <div class="cs-dialogo-producto__campo">
+      <label for="codigo-producto" class="cs-dialogo-producto__etiqueta">Código del catálogo</label>
+      <input
+        pInputText
+        id="codigo-producto"
+        [ngModelOptions]="{ standalone: true }"
+        [ngModel]="codigo()"
+        (ngModelChange)="codigo.set($event)"
+        (blur)="tocar('codigo')"
+        [maxlength]="longitudMaximaCodigo"
+        autocomplete="off"
+        placeholder="Ej.: 2037"
+        aria-describedby="ayuda-codigo-producto"
+        [attr.aria-invalid]="errorCodigo() ? 'true' : null"
+        class="cs-dialogo-producto__entrada"
+        data-prueba="codigo"
+      />
+      <!-- D-57 y D-90: con este código el Cliente agrega el producto desde «Agregar por código». -->
+      <small id="ayuda-codigo-producto" class="cs-dialogo-producto__ayuda">
+        El «CÓD.» que aparece en el catálogo impreso o PDF de la marca. Con él tus clientes lo
+        encuentran en «Agregar por código».
+      </small>
+      @if (errorCodigo(); as mensaje) {
+        <small class="cs-dialogo-producto__error" role="alert" data-prueba="error-codigo">{{ mensaje }}</small>
+      }
+    </div>
+
     <div class="cs-dialogo-producto__fila">
       <div class="cs-dialogo-producto__campo">
         <label for="marca-producto" class="cs-dialogo-producto__etiqueta">Marca <span class="cs-obligatorio" aria-hidden="true">*</span></label>

@@ -368,6 +368,68 @@ describe('DialogoProducto (RF-PRO-01, RF-PRO-02, RF-PRO-05, D-46)', () => {
     });
   });
 
+  describe('código del catálogo (D-57, D-90)', () => {
+    it('al crear envía el código sin espacios; sin código no lo envía', async () => {
+      await abrir();
+      await rellenarValido();
+      await escribir('#codigo-producto', '  2037 ');
+      boton('guardar')?.click();
+      await estable();
+      expect(api.crear).toHaveBeenCalledWith(expect.objectContaining({ codigo: '2037' }));
+    });
+
+    it('un producto nuevo puede guardarse sin código', async () => {
+      await abrir();
+      await rellenarValido();
+      boton('guardar')?.click();
+      await estable();
+      expect(api.crear.mock.calls[0]?.[0]).not.toHaveProperty('codigo');
+    });
+
+    it('rechaza códigos con espacios o símbolos y bloquea «Guardar»', async () => {
+      await abrir();
+      await rellenarValido();
+      await escribir('#codigo-producto', 'CÓD. 20-37');
+      expect(campo('[data-prueba="error-codigo"]').textContent).toContain('letras o dígitos');
+      expect(boton('guardar')?.disabled).toBe(true);
+    });
+
+    it('409 CODIGO_DUPLICADO: avisa junto al código y el diálogo sigue abierto', async () => {
+      api.crear.mockRejectedValue(new ErrorApi('CODIGO_DUPLICADO', 'Código repetido.', 409));
+      await abrir();
+      await rellenarValido();
+      await escribir('#codigo-producto', '2037');
+      boton('guardar')?.click();
+      await estable();
+      expect(campo('[data-prueba="error-codigo"]').textContent).toContain('otro producto de esta marca');
+      expect(fixture.componentInstance.visible()).toBe(true);
+    });
+
+    it('al editar muestra el código y envía solo el código cambiado', async () => {
+      await abrir(productoPrueba('p1', 'Ohm Now', { precio: '39.00', codigo: '2037' }));
+      expect(campo<HTMLInputElement>('#codigo-producto').value).toBe('2037');
+      await escribir('#codigo-producto', '2038');
+      boton('guardar')?.click();
+      await estable();
+      expect(api.actualizar).toHaveBeenCalledWith('p1', { codigo: '2038' });
+    });
+
+    it('un código guardado no se puede dejar vacío (la API no permite quitarlo)', async () => {
+      await abrir(productoPrueba('p1', 'Ohm Now', { precio: '39.00', codigo: '2037' }));
+      await escribir('#codigo-producto', '');
+      expect(campo('[data-prueba="error-codigo"]').textContent).toContain('ya tiene código');
+      expect(boton('guardar')?.disabled).toBe(true);
+    });
+
+    it('agregar código a un producto que no tenía lo envía con PATCH', async () => {
+      await abrir(productoPrueba('p1', 'Ohm Now', { precio: '39.00' }));
+      await escribir('#codigo-producto', 'ab12');
+      boton('guardar')?.click();
+      await estable();
+      expect(api.actualizar).toHaveBeenCalledWith('p1', { codigo: 'ab12' });
+    });
+  });
+
   describe('editar (CA-05, CA-07)', () => {
     const existente = productoPrueba('p1', 'Crema hidratante', { precio: '12.50' });
 

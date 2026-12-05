@@ -8,6 +8,8 @@ export const MENSAJE_MARCA_NO_ENCONTRADA =
 export const MENSAJE_DATOS_INVALIDOS = 'Revisa los datos del producto e inténtalo de nuevo.';
 export const MENSAJE_MARCA_INACTIVA =
   'La marca está desactivada. Actívala en Marcas o elige otra marca.';
+export const MENSAJE_CODIGO_DUPLICADO =
+  'Ya tienes otro producto de esta marca con ese código. Revisa el número del catálogo.';
 export const MENSAJE_ARCHIVO_GRANDE = 'La imagen pesa más de 2 MB.';
 export const MENSAJE_TIPO_NO_ADMITIDO =
   'El archivo no es una imagen válida. Usa JPG, PNG o WebP.';
@@ -19,7 +21,7 @@ export const MENSAJE_DEMASIADAS_SUBIDAS =
 export const MENSAJE_ERROR_INESPERADO = 'Ocurrió un error inesperado. Inténtalo de nuevo.';
 
 /**
- * Mensaje claro para un error de productos o imágenes (400, 403, 404, 413, 415, 422, 429.),
+ * Mensaje claro para un error de productos o imágenes (400, 403, 404, 409, 413, 415, 422, 429.),
  * sin detalles técnicos. Sin respuesta del servidor usa el mensaje de conexión del interceptor.
  */
 export function mensajeDeErrorDeProducto(
@@ -35,6 +37,8 @@ export function mensajeDeErrorDeProducto(
   switch (error.codigo) {
     case 'MARCA_INACTIVA':
       return MENSAJE_MARCA_INACTIVA;
+    case 'CODIGO_DUPLICADO':
+      return MENSAJE_CODIGO_DUPLICADO;
     case 'LIMITE_IMAGENES':
       return MENSAJE_LIMITE_IMAGENES;
     case 'DIMENSIONES_NO_ADMITIDAS':

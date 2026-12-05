@@ -154,7 +154,12 @@
             </span>
           }
         </td>
-        <td class="cs-productos__nombre" data-etiqueta="Nombre" data-prueba="nombre-producto">{{ fila.nombre }}</td>
+        <td class="cs-productos__nombre" data-etiqueta="Nombre">
+          <span data-prueba="nombre-producto">{{ fila.nombre }}</span>
+          @if (fila.codigo) {
+            <small class="cs-productos__codigo" data-prueba="codigo-producto">Cód. {{ fila.codigo }}</small>
+          }
+        </td>
         <td data-etiqueta="Marca">
           <span
             class="cs-productos__marca"

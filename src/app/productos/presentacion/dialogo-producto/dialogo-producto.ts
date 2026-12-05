@@ -30,12 +30,14 @@ import { EstadoProductos } from '../../aplicacion/estado-productos';
 import { mensajeDeErrorDeProducto } from '../../aplicacion/mensajes-productos';
 import {
   CambiosProducto,
+  codigoParaApi,
   Disponibilidad,
   DISPONIBILIDADES,
   etiquetaDisponibilidad,
   formatearTamano,
   hacerPrimero,
   imagenesOrdenadas,
+  LONGITUD_MAXIMA_CODIGO,
   LONGITUD_MAXIMA_DESCRIPCION,
   LONGITUD_MAXIMA_NOMBRE,
   MAX_IMAGENES,
@@ -44,6 +46,7 @@ import {
   precioParaApi,
   Producto,
   validarArchivoImagen,
+  validarCodigo,
   validarDescripcion,
   validarNombre,
   validarPrecio,
@@ -77,7 +80,7 @@ const OPCIONES_DISPONIBILIDAD = DISPONIBILIDADES.map((valor) => ({
 
 /**
  * Diálogo para crear o editar un producto (RF-PRO-01, RF-PRO-02, RF-PRO-04, RF-PRO-05, D-46):
- * nombre, marca (solo activas), precio como texto con 2 decimales, descripción, disponibilidad
+ * nombre, código del catálogo de la marca (D-57, para «Agregar por código» de D-90), marca (solo activas), precio como texto con 2 decimales, descripción, disponibilidad
  * (RN-09) e imágenes (hasta 5, 2 MB, JPG, PNG o WebP).
  *
  * Imágenes: las elegidas se suben al guardar, en el orden mostrado; la primera es la principal.
@@ -117,6 +120,7 @@ export class DialogoProducto implements OnDestroy {
   private readonly cargador = viewChild<FileUpload>('cargador');
 
   protected readonly longitudMaximaNombre = LONGITUD_MAXIMA_NOMBRE;
+  protected readonly longitudMaximaCodigo = LONGITUD_MAXIMA_CODIGO;
   protected readonly longitudMaximaDescripcion = LONGITUD_MAXIMA_DESCRIPCION;
   protected readonly maxImagenes = MAX_IMAGENES;
   protected readonly opcionesDisponibilidad = OPCIONES_DISPONIBILIDAD;
@@ -126,6 +130,7 @@ export class DialogoProducto implements OnDestroy {
   /** Producto en el servidor: el recibido al abrir o el recién creado en este diálogo. */
   private readonly productoActual = signal<Producto | null>(null);
   protected readonly nombre = signal('');
+  protected readonly codigo = signal('');
   protected readonly marcaId = signal<string | null>(null);
   protected readonly precio = signal('');
   protected readonly descripcion = signal('');
@@ -138,7 +143,7 @@ export class DialogoProducto implements OnDestroy {
   protected readonly errorGeneral = signal<string | null>(null);
   protected readonly erroresImagenes = signal<readonly string[]>([]);
   protected readonly erroresServidor = signal<ErroresPorCampo>({});
-  protected readonly tocado = signal({ nombre: false, marca: false, precio: false });
+  protected readonly tocado = signal({ nombre: false, codigo: false, marca: false, precio: false });
 
   private contadorClaves = 0;
   private readonly urlsLocales = new Set<string>();
@@ -169,6 +174,14 @@ export class DialogoProducto implements OnDestroy {
       this.erroresServidor()['nombre'] ??
       null,
   );
+  /** La API no permite quitar un código guardado: en ese caso el campo es obligatorio. */
+  private readonly codigoObligatorio = computed(() => !!this.productoActual()?.codigo);
+  protected readonly errorCodigo = computed(
+    () =>
+      (this.tocado().codigo ? validarCodigo(this.codigo(), this.codigoObligatorio()) : null) ??
+      this.erroresServidor()['codigo'] ??
+      null,
+  );
   protected readonly errorMarca = computed(
     () =>
       (this.tocado().marca && this.marcaId() === null ? 'Elige una marca.' : null) ??
@@ -188,6 +201,7 @@ export class DialogoProducto implements OnDestroy {
   protected readonly formularioValido = computed(
     () =>
       validarNombre(this.nombre()) === null &&
+      validarCodigo(this.codigo(), this.codigoObligatorio()) === null &&
       this.marcaId() !== null &&
       validarPrecio(this.precio()) === null &&
       validarDescripcion(this.descripcion()) === null,
@@ -219,6 +233,7 @@ export class DialogoProducto implements OnDestroy {
     this.liberarVistasPrevias();
     this.productoActual.set(producto);
     this.nombre.set(producto?.nombre ?? '');
+    this.codigo.set(producto?.codigo ?? '');
     this.marcaId.set(producto?.marca.id ?? null);
     this.precio.set(producto?.precio ?? '');
     this.descripcion.set(producto?.descripcion ?? '');
@@ -237,10 +252,10 @@ export class DialogoProducto implements OnDestroy {
     this.errorGeneral.set(null);
     this.erroresImagenes.set([]);
     this.erroresServidor.set({});
-    this.tocado.set({ nombre: false, marca: false, precio: false });
+    this.tocado.set({ nombre: false, codigo: false, marca: false, precio: false });
   }
 
-  protected tocar(campo: 'nombre' | 'marca' | 'precio'): void {
+  protected tocar(campo: 'nombre' | 'codigo' | 'marca' | 'precio'): void {
     this.tocado.update((t) => ({ ...t, [campo]: true }));
   }
 
@@ -364,7 +379,7 @@ export class DialogoProducto implements OnDestroy {
   // ── Guardar ──────────────────────────────────────────────────────────────────────────
 
   protected async guardar(): Promise<void> {
-    this.tocado.set({ nombre: true, marca: true, precio: true });
+    this.tocado.set({ nombre: true, codigo: true, marca: true, precio: true });
     if (this.guardando() || !this.formularioValido()) {
       return;
     }
@@ -392,8 +407,10 @@ export class DialogoProducto implements OnDestroy {
     const existente = this.productoActual();
     try {
       if (existente === null) {
+        const codigo = codigoParaApi(this.codigo());
         const creado = await this.estado.crear({
           nombre: this.nombre().trim(),
+          ...(codigo === '' ? {} : { codigo }),
           marcaId: this.marcaId() ?? '',
           precio: precioParaApi(this.precio()),
           descripcion: this.descripcion(),
@@ -428,12 +445,13 @@ export class DialogoProducto implements OnDestroy {
       return porCampo;
     }
     const mensaje = mensajeDeErrorDeProducto(error);
-    const esMarca =
-      typeof error === 'object' &&
-      error !== null &&
-      'codigo' in error &&
-      error.codigo === 'MARCA_INACTIVA';
-    return esMarca ? { marcaId: mensaje } : {};
+    const codigoError =
+      typeof error === 'object' && error !== null && 'codigo' in error ? error.codigo : null;
+    if (codigoError === 'MARCA_INACTIVA') {
+      return { marcaId: mensaje };
+    }
+    // 409 CODIGO_DUPLICADO (D-57): el aviso va junto al campo «Código».
+    return codigoError === 'CODIGO_DUPLICADO' ? { codigo: mensaje } : {};
   }
 
   /**
@@ -497,6 +515,10 @@ export class DialogoProducto implements OnDestroy {
     const nombre = this.nombre().trim();
     if (nombre !== existente.nombre) {
       cambios.nombre = nombre;
+    }
+    const codigo = codigoParaApi(this.codigo());
+    if (codigo !== '' && codigo !== (existente.codigo ?? '')) {
+      cambios.codigo = codigo;
     }
     const marcaId = this.marcaId();
     if (marcaId !== null && marcaId !== existente.marca.id) {

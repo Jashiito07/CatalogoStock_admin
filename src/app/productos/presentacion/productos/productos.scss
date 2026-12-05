@@ -94,6 +94,13 @@
   min-width: 12rem;
 }
 
+// D-57: el código del catálogo debajo del nombre, en texto secundario.
+.cs-productos__codigo {
+  display: block;
+  font-weight: 400;
+  color: var(--p-text-muted-color);
+}
+
 // El texto de la etiqueta de marca lo calcula el servidor con contraste 4.5:1 (RNF-11); el
 // borde mantiene visibles las marcas muy oscuras sobre el fondo oscuro (D-41).
 .cs-productos__marca {
