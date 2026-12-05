@@ -45,6 +45,8 @@ export const ETIQUETAS_ACCION = {
   // Catálogos en PDF (D-65).
   CATALOGO_PUBLICADO: 'Catálogo PDF publicado',
   CATALOGO_ELIMINADO: 'Catálogo PDF eliminado',
+  // Pedido por encargo (D-91).
+  CODIGO_CATALOGO_CORREGIDO: 'Código del catálogo corregido',
   // Inventario (F3, D-77).
   INVENTARIO_AJUSTADO: 'Inventario ajustado',
   // F6/F7.
@@ -91,6 +93,7 @@ const GRAVEDAD_ACCION: Readonly<Record<AccionAuditoria, Gravedad>> = {
   USUARIO_ACTUALIZADO: 'neutral',
   CATALOGO_PUBLICADO: 'exito',
   CATALOGO_ELIMINADO: 'neutral',
+  CODIGO_CATALOGO_CORREGIDO: 'neutral',
   INVENTARIO_AJUSTADO: 'neutral',
   PAGO_VERIFICADO: 'neutral',
   PEDIDO_ESTADO_CAMBIADO: 'neutral',

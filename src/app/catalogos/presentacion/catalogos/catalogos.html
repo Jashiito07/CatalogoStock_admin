@@ -3,8 +3,9 @@
     <h2 id="titulo-catalogos" class="cs-catalogos__titulo">Catálogos</h2>
     <p class="cs-catalogos__descripcion">
       Publica el PDF de cada campaña por marca. Tus clientes ven en la app el catálogo vigente de
-      cada marca activa y pueden abrirlo también sin conexión. El PDF no se analiza: los productos
-      se siguen creando en Productos.
+      cada marca activa y pueden abrirlo también sin conexión. Al publicarlo leemos sus códigos y
+      precios para que tus clientes pidan por encargo escribiendo el código: revisa los que quedaron
+      sin precio en «Revisar códigos». Los productos en stock se siguen creando en Productos.
     </p>
   </header>
 
@@ -22,7 +23,7 @@
     dataKey="id"
     [loading]="estado.cargando()"
     [scrollable]="true"
-    [tableStyle]="{ 'min-width': '52rem' }"
+    [tableStyle]="{ 'min-width': '60rem' }"
     class="cs-tabla-tarjetas"
     data-prueba="tabla-catalogos"
   >
@@ -32,6 +33,7 @@
         <th scope="col">Nombre</th>
         <th scope="col" class="cs-catalogos__derecha">Tamaño</th>
         <th scope="col">Estado</th>
+        <th scope="col">Códigos (por encargo)</th>
         <th scope="col">Publicado</th>
         <th scope="col"><span class="cs-solo-lector">Acciones</span></th>
       </tr>
@@ -60,10 +62,43 @@
             data-prueba="estado-catalogo"
           />
         </td>
+        <td data-etiqueta="Códigos" data-prueba="lectura-catalogo">
+          <!-- D-91: el servidor lee el PDF en segundo plano; la tabla se actualiza sola. -->
+          @switch (fila.lectura?.estado) {
+            @case ('LISTA') {
+              <span class="cs-catalogos__lectura">
+                <i class="pi pi-list-check" aria-hidden="true"></i>
+                {{ textoLectura(fila.lectura) }}
+              </span>
+            }
+            @case ('FALLIDA') {
+              <p-tag severity="danger" icon="pi pi-exclamation-triangle" [value]="textoLectura(fila.lectura)" />
+            }
+            @default {
+              <span class="cs-catalogos__lectura" role="status">
+                <i class="pi pi-spin pi-spinner" aria-hidden="true"></i>
+                {{ textoLectura(fila.lectura) }}
+              </span>
+            }
+          }
+        </td>
         <td data-etiqueta="Publicado">
           <time [attr.datetime]="fila.creadoEn">{{ fechaHora(fila.creadoEn) }}</time>
         </td>
         <td class="cs-catalogos__acciones cs-celda-acciones">
+          @if (fila.lectura?.estado === 'LISTA') {
+            <a
+              pButton
+              [routerLink]="['/catalogos', fila.id, 'codigos']"
+              size="small"
+              severity="secondary"
+              [attr.aria-label]="'Revisar los códigos de ' + fila.nombre"
+              data-prueba="revisar-codigos"
+            >
+              <i class="pi pi-list-check" aria-hidden="true"></i>
+              <span>Revisar códigos</span>
+            </a>
+          }
           <p-button
             label="Ver"
             icon="pi pi-external-link"
@@ -93,7 +128,7 @@
 
     <ng-template #emptymessage>
       <tr>
-        <td colspan="6">
+        <td colspan="7">
           @if (!estado.error() && !estado.cargando()) {
             <p class="cs-catalogos__vacio" data-prueba="catalogos-vacio">
               Todavía no hay catálogos. Publica el primero con el formulario de arriba.

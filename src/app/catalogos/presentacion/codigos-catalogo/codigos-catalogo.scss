@@ -1,0 +1,114 @@
+.cs-codigos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cs-espacio-4, 1rem);
+}
+
+.cs-codigos__volver {
+  align-self: flex-start;
+}
+
+.cs-codigos__titulo {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cs-espacio-3, 0.75rem);
+  margin: 0;
+}
+
+.cs-codigos__catalogo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cs-espacio-2, 0.5rem);
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+.cs-codigos__descripcion {
+  margin: var(--cs-espacio-2, 0.5rem) 0 0;
+  max-width: 60rem;
+}
+
+.cs-codigos__resumen {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cs-espacio-4, 1rem);
+  margin: 0;
+}
+
+.cs-codigos__dato {
+  min-width: 8rem;
+  padding: var(--cs-espacio-3, 0.75rem) var(--cs-espacio-4, 1rem);
+  border: 1px solid var(--p-content-border-color);
+  border-radius: var(--p-content-border-radius);
+
+  dt {
+    font-size: 0.875rem;
+  }
+
+  dd {
+    margin: 0;
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+}
+
+.cs-codigos__filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cs-espacio-3, 0.75rem);
+}
+
+.cs-codigos__derecha {
+  text-align: right;
+}
+
+.cs-codigos__avisos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cs-espacio-1, 0.25rem);
+}
+
+.cs-codigos__vacio {
+  margin: 0;
+  padding: var(--cs-espacio-4, 1rem);
+  text-align: center;
+}
+
+.cs-codigos__formulario {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cs-espacio-3, 0.75rem);
+}
+
+.cs-codigos__fila {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--cs-espacio-3, 0.75rem);
+}
+
+.cs-codigos__campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cs-espacio-1, 0.25rem);
+
+  label {
+    font-weight: 600;
+  }
+}
+
+.cs-codigos__error {
+  color: var(--p-message-error-color, var(--p-red-600));
+}
+
+.cs-codigos__ayuda {
+  margin: 0;
+  font-size: 0.875rem;
+}
+
+// La etiqueta «Sin precio» no se parte en dos líneas dentro de la columna de precio.
+:host ::ng-deep .cs-codigos__etiqueta .p-tag-label {
+  white-space: nowrap;
+}

@@ -1,6 +1,9 @@
+import { LecturaCatalogo } from './codigo-catalogo';
+
 /**
  * Catálogo en PDF de una marca (RF-CAT-01, D-65; docs/contrato-api/catalogos.md, «Modelo»).
- * El panel no analiza el PDF: solo lo publica, lo lista, lo abre y lo elimina.
+ * El panel lo publica, lo lista, lo abre y lo elimina. El servidor lee sus códigos y precios en
+ * segundo plano para el pedido por encargo (D-91): `lectura` dice cómo va.
  */
 
 /** Como máximo hay un catálogo VIGENTE por marca; al publicar otro, el anterior se archiva. */
@@ -24,6 +27,8 @@ export interface Catalogo {
   readonly marca: MarcaCatalogo;
   readonly tamanioBytes: number;
   readonly estado: EstadoCatalogo;
+  /** Lectura del PDF para el índice de códigos (D-91). */
+  readonly lectura: LecturaCatalogo;
   /** `/api/v1/catalogos/<id>/archivo` */
   readonly urlArchivo: string;
   readonly creadoEn: string;

@@ -2,10 +2,14 @@ import {
   ChangeDetectionStrategy,
   Component,
   computed,
+  DestroyRef,
+  effect,
   inject,
+  InjectionToken,
   OnInit,
   signal,
 } from '@angular/core';
+import { RouterLink } from '@angular/router';
 import { ConfirmationService, MessageService } from 'primeng/api';
 import { ButtonModule } from 'primeng/button';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
@@ -22,7 +26,16 @@ import {
   etiquetaEstadoCatalogo,
   tamanioLegible,
 } from '../../dominio/catalogo';
+import { lecturaEnCurso, textoLectura } from '../../dominio/codigo-catalogo';
 import { PublicarCatalogo } from '../publicar-catalogo/publicar-catalogo';
+
+/** Cada cuánto se vuelve a consultar la lista mientras el servidor lee un PDF (D-91). */
+export const ESPERA_ENTRE_CONSULTAS = new InjectionToken<number>('ESPERA_ENTRE_CONSULTAS', {
+  providedIn: 'root',
+  factory: () => 3000,
+});
+/** Máximo de consultas seguidas (unos 3 minutos): si tarda más, el Vendedor actualiza a mano. */
+export const MAXIMO_CONSULTAS = 60;
 
 export const MENSAJE_ELIMINAR_ARCHIVADO =
   'Se borrará el PDF de este catálogo archivado. Esta acción no se puede deshacer.';
@@ -49,7 +62,15 @@ const SEVERIDAD_ESTADO: Readonly<Record<EstadoCatalogo, SeveridadTag>> = {
  */
 @Component({
   selector: 'app-catalogos',
-  imports: [ButtonModule, ConfirmDialogModule, MessageModule, TableModule, TagModule, PublicarCatalogo],
+  imports: [
+    ButtonModule,
+    ConfirmDialogModule,
+    MessageModule,
+    RouterLink,
+    TableModule,
+    TagModule,
+    PublicarCatalogo,
+  ],
   providers: [ConfirmationService],
   templateUrl: './catalogos.html',
   styleUrl: './catalogos.scss',
@@ -65,11 +86,36 @@ export class Catalogos implements OnInit {
   protected readonly tamanioLegible = tamanioLegible;
   protected readonly etiquetaEstado = etiquetaEstadoCatalogo;
   protected readonly fechaHora = fechaHoraEcuador;
+  protected readonly textoLectura = textoLectura;
 
   /** Id del catálogo que se está eliminando. */
   protected readonly ocupado = signal<string | null>(null);
   /** Id del catálogo que se está descargando para verlo. */
   protected readonly abriendo = signal<string | null>(null);
+
+  private temporizador: ReturnType<typeof setTimeout> | undefined;
+  private consultas = 0;
+
+  constructor() {
+    const espera = inject(ESPERA_ENTRE_CONSULTAS);
+    // D-91: mientras el servidor lee algún PDF, la lista se vuelve a consultar sola.
+    effect(() => {
+      const leyendo = this.estado.elementos().some((c) => lecturaEnCurso(c.lectura));
+      clearTimeout(this.temporizador);
+      if (!leyendo) {
+        this.consultas = 0;
+        return;
+      }
+      if (this.consultas >= MAXIMO_CONSULTAS) {
+        return;
+      }
+      this.temporizador = setTimeout(() => {
+        this.consultas++;
+        void this.estado.cargar();
+      }, espera);
+    });
+    inject(DestroyRef).onDestroy(() => clearTimeout(this.temporizador));
+  }
 
   ngOnInit(): void {
     void this.estado.cargar();

@@ -1,4 +1,5 @@
 import { Catalogo } from '../dominio/catalogo';
+import { CambiosCodigo, CodigoCatalogo, IndiceCodigos } from '../dominio/codigo-catalogo';
 
 /** Datos para publicar un catálogo: `multipart/form-data` con `archivo`, `marcaId` y `nombre`. */
 export interface NuevoCatalogo {
@@ -30,6 +31,19 @@ export abstract class ApiCatalogos {
 
   /** DELETE /catalogos/{id}. 204; 404 si no existe. */
   abstract eliminar(id: string): Promise<void>;
+
+  /** GET /catalogos/{id}/codigos: el índice completo (D-91). 404 `CATALOGO_NO_ENCONTRADO`. */
+  abstract listarCodigos(idCatalogo: string): Promise<IndiceCodigos>;
+
+  /**
+   * PATCH /catalogos/{id}/codigos/{idCodigo}. 400 `DATOS_INVALIDOS`, 404
+   * `CATALOGO_NO_ENCONTRADO` o `CODIGO_NO_ENCONTRADO`.
+   */
+  abstract corregirCodigo(
+    idCatalogo: string,
+    idCodigo: string,
+    cambios: CambiosCodigo,
+  ): Promise<CodigoCatalogo>;
 }
 
 /** Muestra un PDF descargado al Vendedor (en el navegador, en una pestaña nueva). */
