@@ -2,6 +2,7 @@ import { Mock } from 'vitest';
 
 import { ApiCatalogos, NuevoCatalogo, VisorPdf } from '../aplicacion/puertos';
 import { Catalogo } from '../dominio/catalogo';
+import { CambiosCodigo, CodigoCatalogo, IndiceCodigos } from '../dominio/codigo-catalogo';
 
 export const ID_CATALOGO = 'c0a10000-0000-4000-8000-000000000001';
 
@@ -13,6 +14,7 @@ export function catalogoPrueba(parcial: Partial<Catalogo> = {}): Catalogo {
     marca: { id: 'm1', nombre: 'Yanbal', color: '#FC5823', textoSobreColor: '#1E293B' },
     tamanioBytes: 12 * 1024 * 1024,
     estado: 'VIGENTE',
+    lectura: { estado: 'LISTA', codigos: 3, sinPrecio: 1 },
     urlArchivo: `/api/v1/catalogos/${id}/archivo`,
     creadoEn: '2026-12-01T15:00:00Z',
     archivadoEn: null,
@@ -28,6 +30,31 @@ export interface ApiCatalogosFalsa extends ApiCatalogos {
   >;
   descargar: Mock<(id: string) => Promise<Blob>>;
   eliminar: Mock<(id: string) => Promise<void>>;
+  listarCodigos: Mock<(idCatalogo: string) => Promise<IndiceCodigos>>;
+  corregirCodigo: Mock<
+    (idCatalogo: string, idCodigo: string, cambios: CambiosCodigo) => Promise<CodigoCatalogo>
+  >;
+}
+
+export function codigoPrueba(parcial: Partial<CodigoCatalogo> = {}): CodigoCatalogo {
+  return {
+    id: 'k0000000-0000-4000-8000-000000000001',
+    codigo: '2037',
+    nombre: 'Ohm Now Parfum',
+    precio: '39.00',
+    precioNormal: '78.00',
+    pagina: 127,
+    advertencias: ['PRECIO_EN_OFERTA'],
+    corregido: false,
+    ...parcial,
+  };
+}
+
+export function indicePrueba(elementos: readonly CodigoCatalogo[]): IndiceCodigos {
+  return {
+    catalogo: { id: ID_CATALOGO, marcaId: 'm1', estadoLectura: 'LISTA' },
+    elementos,
+  };
 }
 
 export function crearApiCatalogosFalsa(): ApiCatalogosFalsa {
@@ -36,6 +63,8 @@ export function crearApiCatalogosFalsa(): ApiCatalogosFalsa {
     publicar: vi.fn(),
     descargar: vi.fn().mockResolvedValue(new Blob(['%PDF-1.7'], { type: 'application/pdf' })),
     eliminar: vi.fn().mockResolvedValue(undefined),
+    listarCodigos: vi.fn().mockResolvedValue(indicePrueba([])),
+    corregirCodigo: vi.fn(),
   } as unknown as ApiCatalogosFalsa;
 }
 

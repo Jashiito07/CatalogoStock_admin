@@ -1,0 +1,273 @@
+<section class="cs-codigos" aria-labelledby="titulo-codigos">
+  <a pButton routerLink="/catalogos" [text]="true" size="small" class="cs-codigos__volver" data-prueba="volver">
+    <i class="pi pi-arrow-left" aria-hidden="true"></i>
+    <span>Catálogos</span>
+  </a>
+
+  <header class="cs-codigos__encabezado">
+    <h2 id="titulo-codigos" class="cs-codigos__titulo">
+      Códigos para pedir por encargo
+      @if (catalogo(); as c) {
+        <span class="cs-codigos__catalogo" data-prueba="nombre-catalogo">
+          <p-tag [value]="c.marca.nombre" [style.background-color]="c.marca.color" [style.color]="c.marca.textoSobreColor" />
+          {{ c.nombre }}
+        </span>
+      }
+    </h2>
+    <p class="cs-codigos__descripcion">
+      Leímos estos códigos, nombres y precios del PDF. Tus clientes escriben el código en la app y
+      ven el nombre y el precio que aparecen aquí. Revisa los que quedaron con dudas y completa los
+      que no tienen precio: sin precio, el código no se puede pedir.
+    </p>
+  </header>
+
+  @if (estado.error(); as textoError) {
+    <p-message severity="error" icon="pi pi-times-circle" role="alert" data-prueba="error-codigos">
+      <span>{{ textoError }}</span>
+      <p-button label="Reintentar" icon="pi pi-refresh" [text]="true" size="small" (onClick)="reintentar()" />
+    </p-message>
+  }
+
+  @switch (estado.estadoLectura()) {
+    @case ('FALLIDA') {
+      <p-message severity="warn" icon="pi pi-exclamation-triangle" data-prueba="lectura-fallida">
+        No se pudieron leer los códigos de este PDF. Revisa que sea el catálogo original de la marca
+        (no una foto o un escaneo) y vuelve a publicarlo.
+      </p-message>
+    }
+    @case ('PENDIENTE') {
+      <p-message severity="info" icon="pi pi-spin pi-spinner" data-prueba="lectura-en-curso">
+        Todavía estamos leyendo el PDF. Vuelve a esta página en un momento.
+      </p-message>
+    }
+    @case ('PROCESANDO') {
+      <p-message severity="info" icon="pi pi-spin pi-spinner" data-prueba="lectura-en-curso">
+        Todavía estamos leyendo el PDF. Vuelve a esta página en un momento.
+      </p-message>
+    }
+  }
+
+  <dl class="cs-codigos__resumen" aria-label="Resumen de los códigos">
+    <div class="cs-codigos__dato">
+      <dt>Códigos</dt>
+      <dd class="cs-cifra" data-prueba="resumen-total">{{ estado.resumen().total }}</dd>
+    </div>
+    <div class="cs-codigos__dato">
+      <dt>Sin precio</dt>
+      <dd class="cs-cifra" data-prueba="resumen-sin-precio">{{ estado.resumen().sinPrecio }}</dd>
+    </div>
+    <div class="cs-codigos__dato">
+      <dt>Por revisar</dt>
+      <dd class="cs-cifra" data-prueba="resumen-por-revisar">{{ estado.resumen().porRevisar }}</dd>
+    </div>
+  </dl>
+
+  <div class="cs-codigos__filtros">
+    <p-selectbutton
+      [options]="opcionesFiltro"
+      optionLabel="etiqueta"
+      optionValue="valor"
+      [allowEmpty]="false"
+      [ngModel]="estado.filtro()"
+      (ngModelChange)="cambiarFiltro($event)"
+      ariaLabelledBy="titulo-codigos"
+      data-prueba="filtro"
+    />
+    <p-iconfield>
+      <p-inputicon class="pi pi-search" />
+      <input
+        pInputText
+        type="search"
+        id="busqueda-codigos"
+        placeholder="Código o nombre"
+        aria-label="Buscar por código o nombre"
+        autocomplete="off"
+        [ngModel]="estado.busqueda()"
+        (ngModelChange)="estado.busqueda.set($event)"
+        data-prueba="busqueda"
+      />
+    </p-iconfield>
+  </div>
+
+  <p-table
+    [value]="filas()"
+    dataKey="id"
+    [loading]="estado.cargando()"
+    [paginator]="filas().length > 25"
+    [rows]="25"
+    [scrollable]="true"
+    [tableStyle]="{ 'min-width': '56rem' }"
+    class="cs-tabla-tarjetas"
+    data-prueba="tabla-codigos"
+  >
+    <ng-template #header>
+      <tr>
+        <th scope="col">Código</th>
+        <th scope="col">Nombre</th>
+        <th scope="col" class="cs-codigos__derecha">Precio</th>
+        <th scope="col" class="cs-codigos__derecha">Precio normal</th>
+        <th scope="col" class="cs-codigos__derecha">Página</th>
+        <th scope="col">Avisos</th>
+        <th scope="col"><span class="cs-solo-lector">Acciones</span></th>
+      </tr>
+    </ng-template>
+
+    <ng-template #body let-fila>
+      <tr data-prueba="fila-codigo">
+        <td data-etiqueta="Código" class="cs-cifra" data-prueba="codigo">{{ fila.codigo }}</td>
+        <td data-etiqueta="Nombre" data-prueba="nombre">{{ fila.nombre }}</td>
+        <td data-etiqueta="Precio" class="cs-codigos__derecha cs-cifra" data-prueba="precio">
+          @if (fila.precio === null) {
+            <p-tag severity="warn" icon="pi pi-exclamation-circle" value="Sin precio" class="cs-codigos__etiqueta" />
+          } @else {
+            {{ formatearPrecio(fila.precio) }}
+          }
+        </td>
+        <td data-etiqueta="Precio normal" class="cs-codigos__derecha cs-cifra">
+          @if (fila.precioNormal !== null) {
+            <s>{{ formatearPrecio(fila.precioNormal) }}</s>
+          } @else {
+            —
+          }
+        </td>
+        <td data-etiqueta="Página" class="cs-codigos__derecha cs-cifra">{{ fila.pagina }}</td>
+        <td data-etiqueta="Avisos" data-prueba="avisos">
+          <span class="cs-codigos__avisos">
+            @if (fila.corregido) {
+              <p-tag severity="success" icon="pi pi-check" value="Revisado" />
+            } @else {
+              @for (aviso of avisosDe(fila); track aviso) {
+                @if (aviso !== 'Sin precio') {
+                  <p-tag severity="secondary" [value]="aviso" />
+                }
+              }
+            }
+          </span>
+        </td>
+        <td class="cs-celda-acciones">
+          <p-button
+            label="Editar"
+            icon="pi pi-pencil"
+            size="small"
+            [outlined]="true"
+            [ariaLabel]="'Editar el código ' + fila.codigo"
+            data-prueba="editar"
+            (onClick)="editar(fila)"
+          />
+        </td>
+      </tr>
+    </ng-template>
+
+    <ng-template #emptymessage>
+      <tr>
+        <td colspan="7">
+          @if (!estado.cargando() && !estado.error()) {
+            <p class="cs-codigos__vacio" data-prueba="codigos-vacio">
+              @if (estado.resumen().total === 0) {
+                Este catálogo todavía no tiene códigos leídos.
+              } @else {
+                No hay códigos con este filtro.
+              }
+            </p>
+          }
+        </td>
+      </tr>
+    </ng-template>
+  </p-table>
+</section>
+
+<p-dialog
+  [header]="'Código ' + (editando()?.codigo ?? '')"
+  [visible]="dialogoVisible()"
+  (visibleChange)="dialogoVisible.set($event)"
+  [modal]="true"
+  [draggable]="false"
+  [closable]="!guardando()"
+  [style]="{ width: '32rem', 'max-width': '96vw' }"
+  data-prueba="dialogo-codigo"
+>
+  @if (editando(); as actual) {
+    <form class="cs-codigos__formulario" (ngSubmit)="guardar()" novalidate id="formulario-codigo">
+      @if (errorGuardar(); as mensaje) {
+        <p-message severity="error" icon="pi pi-times-circle" role="alert" data-prueba="error-guardar">{{ mensaje }}</p-message>
+      }
+      @if (avisosDe(actual).length > 0 && !actual.corregido) {
+        <p-message severity="warn" icon="pi pi-info-circle" size="small">
+          Revisa: {{ avisosDe(actual).join(' · ') }}. Está en la página {{ actual.pagina }} del PDF.
+        </p-message>
+      }
+
+      <div class="cs-codigos__campo">
+        <label for="nombre-codigo">Nombre</label>
+        <input
+          pInputText
+          id="nombre-codigo"
+          name="nombre"
+          [maxlength]="nombreMaximo"
+          autocomplete="off"
+          [ngModel]="nombre()"
+          (ngModelChange)="nombre.set($event)"
+          [attr.aria-invalid]="errorNombre() ? 'true' : null"
+          data-prueba="campo-nombre"
+        />
+        @if (errorNombre(); as mensaje) {
+          <small class="cs-codigos__error" role="alert">{{ mensaje }}</small>
+        }
+      </div>
+
+      <div class="cs-codigos__fila">
+        <div class="cs-codigos__campo">
+          <label for="precio-codigo">Precio que paga tu cliente (USD)</label>
+          <input
+            pInputText
+            id="precio-codigo"
+            name="precio"
+            inputmode="decimal"
+            autocomplete="off"
+            placeholder="Ej.: 39.00"
+            [ngModel]="precio()"
+            (ngModelChange)="precio.set($event)"
+            [attr.aria-invalid]="errorPrecio() ? 'true' : null"
+            data-prueba="campo-precio"
+          />
+          @if (errorPrecio(); as mensaje) {
+            <small class="cs-codigos__error" role="alert" data-prueba="error-precio">{{ mensaje }}</small>
+          }
+        </div>
+        <div class="cs-codigos__campo">
+          <label for="precio-normal-codigo">Precio normal (opcional)</label>
+          <input
+            pInputText
+            id="precio-normal-codigo"
+            name="precioNormal"
+            inputmode="decimal"
+            autocomplete="off"
+            placeholder="Vacío si no hay oferta"
+            [ngModel]="precioNormal()"
+            (ngModelChange)="precioNormal.set($event)"
+            [attr.aria-invalid]="errorPrecioNormal() ? 'true' : null"
+            data-prueba="campo-precio-normal"
+          />
+          @if (errorPrecioNormal(); as mensaje) {
+            <small class="cs-codigos__error" role="alert" data-prueba="error-precio-normal">{{ mensaje }}</small>
+          }
+        </div>
+      </div>
+      <p class="cs-codigos__ayuda">
+        Si hay oferta, el precio normal se muestra tachado a tu cliente como referencia.
+      </p>
+    </form>
+  }
+
+  <ng-template #footer>
+    <p-button label="Cancelar" severity="secondary" [outlined]="true" [disabled]="guardando()" (onClick)="cancelar()" />
+    <p-button
+      [label]="sinCambios() ? 'Marcar como revisado' : 'Guardar'"
+      icon="pi pi-check"
+      [loading]="guardando()"
+      [disabled]="!formularioValido()"
+      data-prueba="guardar"
+      (onClick)="guardar()"
+    />
+  </ng-template>
+</p-dialog>

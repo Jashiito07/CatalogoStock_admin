@@ -6,6 +6,7 @@ import { URL_API } from '../../compartido/infraestructura/http/url-api';
 import { EstadoCatalogos } from '../aplicacion/estado-catalogos';
 import { ApiCatalogos, NuevoCatalogo, VisorPdf } from '../aplicacion/puertos';
 import { Catalogo, porcentajeDeSubida } from '../dominio/catalogo';
+import { CambiosCodigo, CodigoCatalogo, IndiceCodigos } from '../dominio/codigo-catalogo';
 import { VisorPdfNavegador } from './visor-pdf.navegador';
 
 export const RUTA_CATALOGOS = '/catalogos';
@@ -65,6 +66,23 @@ export class ApiCatalogosHttp extends ApiCatalogos {
 
   eliminar(id: string): Promise<void> {
     return firstValueFrom(this.http.delete<void>(this.ruta(id)));
+  }
+
+  listarCodigos(idCatalogo: string): Promise<IndiceCodigos> {
+    return firstValueFrom(this.http.get<IndiceCodigos>(`${this.ruta(idCatalogo)}/codigos`));
+  }
+
+  corregirCodigo(
+    idCatalogo: string,
+    idCodigo: string,
+    cambios: CambiosCodigo,
+  ): Promise<CodigoCatalogo> {
+    return firstValueFrom(
+      this.http.patch<CodigoCatalogo>(
+        `${this.ruta(idCatalogo)}/codigos/${encodeURIComponent(idCodigo)}`,
+        cambios,
+      ),
+    );
   }
 }
 

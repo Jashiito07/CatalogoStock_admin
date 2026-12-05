@@ -16,6 +16,8 @@ export const MENSAJE_LIMITE_INTENTOS =
   'Llegaste al límite de intentos (10 subidas por hora). Espera un momento e inténtalo de nuevo.';
 export const MENSAJE_PESTANA_BLOQUEADA =
   'El navegador bloqueó la pestaña nueva. Permite las ventanas emergentes para este sitio e inténtalo de nuevo.';
+export const MENSAJE_CODIGO_NO_ENCONTRADO =
+  'No encontramos este código. El catálogo pudo volver a leerse; actualiza la lista.';
 export const MENSAJE_ERROR_INESPERADO = 'Ocurrió un error inesperado. Inténtalo de nuevo.';
 
 /**
@@ -45,6 +47,8 @@ export function mensajeDeErrorDeCatalogo(
       return MENSAJE_MARCA_NO_ENCONTRADA;
     case 'CATALOGO_NO_ENCONTRADO':
       return MENSAJE_CATALOGO_NO_ENCONTRADO;
+    case 'CODIGO_NO_ENCONTRADO':
+      return MENSAJE_CODIGO_NO_ENCONTRADO;
     case 'DATOS_INVALIDOS':
       return MENSAJE_DATOS_INVALIDOS;
     default:

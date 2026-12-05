@@ -81,6 +81,17 @@ export const routes: Routes = [
           import('./catalogos/presentacion/catalogos/catalogos').then((m) => m.Catalogos),
       },
       {
+        // Revisión de los códigos leídos del PDF para el pedido por encargo (D-91).
+        path: 'catalogos/:id/codigos',
+        title: 'Códigos del catálogo · CatálogoStock',
+        canActivate: [negocioConfigurado],
+        providers: [proveerCatalogos()],
+        loadComponent: () =>
+          import('./catalogos/presentacion/codigos-catalogo/codigos-catalogo').then(
+            (m) => m.CodigosCatalogo,
+          ),
+      },
+      {
         // Subida de fotos en lote, emparejadas por código (RF-PRO-01, D-62, DEC-07).
         path: 'productos/fotos',
         title: 'Subir fotos en lote · CatálogoStock',

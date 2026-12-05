@@ -66,3 +66,12 @@
   clip: rect(0 0 0 0);
   white-space: nowrap;
 }
+
+// D-91: estado de la lectura de códigos del PDF.
+.cs-catalogos__lectura {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--cs-espacio-2, 0.5rem);
+  white-space: nowrap;
+}
+

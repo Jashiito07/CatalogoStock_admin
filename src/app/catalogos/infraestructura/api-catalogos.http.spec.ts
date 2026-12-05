@@ -102,4 +102,21 @@ describe('ApiCatalogosHttp (contrato catalogos.md, «Endpoints»)', () => {
     peticion.flush(null, { status: 204, statusText: 'No Content' });
     await expect(promesa).resolves.toBeNull();
   });
+
+  it('GET /catalogos/{id}/codigos devuelve el índice (D-91)', async () => {
+    const promesa = api.listarCodigos(ID_CATALOGO);
+    const peticion = http.expectOne(`${BASE}/${ID_CATALOGO}/codigos`);
+    expect(peticion.request.method).toBe('GET');
+    peticion.flush({ catalogo: { id: ID_CATALOGO, marcaId: ID_MARCA, estadoLectura: 'LISTA' }, elementos: [] });
+    expect((await promesa).catalogo.estadoLectura).toBe('LISTA');
+  });
+
+  it('PATCH /catalogos/{id}/codigos/{idCodigo} con solo los cambios', async () => {
+    const promesa = api.corregirCodigo(ID_CATALOGO, 'k1', { precio: '4.90', precioNormal: null });
+    const peticion = http.expectOne(`${BASE}/${ID_CATALOGO}/codigos/k1`);
+    expect(peticion.request.method).toBe('PATCH');
+    expect(peticion.request.body).toEqual({ precio: '4.90', precioNormal: null });
+    peticion.flush({ id: 'k1', codigo: '5054', nombre: 'Esmalte', precio: '4.90', precioNormal: null, pagina: 1, advertencias: [], corregido: true });
+    expect((await promesa).corregido).toBe(true);
+  });
 });

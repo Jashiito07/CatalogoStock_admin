@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
 import { MessageService } from 'primeng/api';
 
 import { ErrorApi } from '../../../compartido/aplicacion/error-api';
@@ -15,7 +16,7 @@ import {
   crearVisorFalso,
   VisorPdfFalso,
 } from '../../pruebas/dobles-catalogos';
-import { Catalogos, MENSAJE_ELIMINAR_ARCHIVADO } from './catalogos';
+import { Catalogos, ESPERA_ENTRE_CONSULTAS, MENSAJE_ELIMINAR_ARCHIVADO } from './catalogos';
 
 describe('Catálogos (RF-CAT-01, D-65)', () => {
   let api: ApiCatalogosFalsa;
@@ -44,6 +45,9 @@ describe('Catálogos (RF-CAT-01, D-65)', () => {
     await TestBed.configureTestingModule({
       imports: [Catalogos],
       providers: [
+        provideRouter([]),
+        // Las pruebas no esperan 3 s entre consultas.
+        { provide: ESPERA_ENTRE_CONSULTAS, useValue: 5 },
         { provide: MessageService, useValue: avisos },
         EstadoMarcas,
         EstadoCatalogos,
@@ -160,5 +164,42 @@ describe('Catálogos (RF-CAT-01, D-65)', () => {
     botonDeConfirmacion('Cancelar')?.click();
     await estable();
     expect(api.eliminar).not.toHaveBeenCalled();
+  });
+
+  describe('códigos para pedir por encargo (D-91)', () => {
+    it('muestra cuántos códigos se leyeron y enlaza a «Revisar códigos»', async () => {
+      await crear();
+      expect(filas()[0]?.querySelector('[data-prueba="lectura-catalogo"]')?.textContent).toContain(
+        '3 códigos · 1 sin precio',
+      );
+      const enlace = filas()[0]?.querySelector<HTMLAnchorElement>('[data-prueba="revisar-codigos"]');
+      expect(enlace?.getAttribute('href')).toBe('/catalogos/c1/codigos');
+    });
+
+    it('una lectura fallida lo avisa y no ofrece revisar', async () => {
+      api.listar.mockResolvedValue([
+        catalogoPrueba({ id: 'c1', lectura: { estado: 'FALLIDA', codigos: 0, sinPrecio: 0 } }),
+      ]);
+      await crear();
+      expect(filas()[0]?.textContent).toContain('No se pudieron leer los códigos');
+      expect(filas()[0]?.querySelector('[data-prueba="revisar-codigos"]')).toBeNull();
+    });
+
+    it('mientras el servidor lee el PDF, la lista se vuelve a consultar sola hasta que termina', async () => {
+      const leyendo = catalogoPrueba({
+        id: 'c1',
+        lectura: { estado: 'PROCESANDO', codigos: 0, sinPrecio: 0 },
+      });
+      api.listar.mockResolvedValueOnce([leyendo]).mockResolvedValueOnce([leyendo]).mockResolvedValue([vigente]);
+      await crear();
+      await vi.waitFor(async () => {
+        await fixture.whenStable();
+        expect(filas()[0]?.textContent).toContain('3 códigos');
+      });
+      expect(api.listar).toHaveBeenCalledTimes(3);
+      // Terminada la lectura, deja de consultar.
+      await new Promise((resolver) => setTimeout(resolver, 50));
+      expect(api.listar).toHaveBeenCalledTimes(3);
+    });
   });
 });
