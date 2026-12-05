@@ -104,7 +104,7 @@
     [rowsPerPageOptions]="opcionesFilas"
     [showCurrentPageReport]="true"
     currentPageReportTemplate="{first} a {last} de {totalRecords} clientes"
-    [tableStyle]="{ 'min-width': '48rem' }"
+    [tableStyle]="{ 'min-width': '56rem' }"
     (onLazyLoad)="alCargarPagina($event)"
     class="cs-clientes__tabla cs-tabla-tarjetas"
   >
@@ -114,6 +114,7 @@
         <th scope="col">Correo</th>
         <th scope="col">Estado</th>
         <th scope="col">Teléfono</th>
+        <th scope="col">Edad</th>
         <th scope="col">Fecha de registro</th>
         <th scope="col">Código de recuperación</th>
         <th scope="col"><span class="cs-solo-lector">Acciones</span></th>
@@ -160,6 +161,27 @@
           />
         </td>
         <td class="cs-clientes__numero" data-etiqueta="Teléfono">{{ fila.telefono }}</td>
+        <!-- D-85: edad calculada con la fecha de nacimiento (hora de Ecuador) y la declaración. -->
+        <td data-etiqueta="Edad" data-prueba="edad-cliente">
+          <div class="cs-clientes__edad">
+          <span class="cs-clientes__numero">{{ fila.edad }}</span>
+          @if (fila.menorDeEdad) {
+            <p-tag value="Menor de edad" severity="danger" icon="pi pi-exclamation-circle" data-prueba="menor-de-edad" />
+          }
+          @if (fila.declaroMayoria === true) {
+            <p-tag [value]="etiquetaDeclaro" severity="info" icon="pi pi-verified" data-prueba="declaro-mayoria" />
+          } @else if (fila.declaroMayoria === false) {
+            <span
+              class="cs-clientes__sin-codigo"
+              tabindex="0"
+              [pTooltip]="ayudaSinDeclaracion"
+              tooltipEvent="both"
+              tooltipPosition="top"
+              data-prueba="sin-declaracion"
+            >{{ textoSinDeclaracion }}</span>
+          }
+          </div>
+        </td>
         <td class="cs-clientes__numero" data-etiqueta="Registro">
           <time [attr.datetime]="fila.creadoEn">
             {{ fila.creadoEn | date: 'dd/MM/yyyy' : zonaEcuador }}
@@ -229,7 +251,7 @@
 
     <ng-template #emptymessage>
       <tr>
-        <td colspan="7">
+        <td colspan="8">
           <div class="cs-clientes__vacio" data-prueba="clientes-vacio">
             @if (busquedaAplicada()) {
               <span>No hay clientes que coincidan con «{{ busquedaAplicada() }}».</span>

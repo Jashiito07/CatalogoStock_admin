@@ -39,6 +39,13 @@ import {
   correoVerificadoDeFiltro,
   EstadoCorreo,
   estadoCorreoDe,
+  declaroMayoriaDe,
+  edadEnEcuador,
+  EDAD_MINIMA,
+  textoEdad,
+  ETIQUETA_DECLARO_MAYORIA,
+  TEXTO_SIN_DECLARACION,
+  AYUDA_SIN_DECLARACION,
   etiquetaEstado,
   ETIQUETA_CORREO_SIN_VERIFICAR,
   ETIQUETA_CORREO_VERIFICADO,
@@ -82,9 +89,16 @@ export interface FilaCliente {
   readonly estadoCodigo: EstadoCodigoFila;
   /** `desconocido` si la API no envió `correoVerificadoEn`: no se muestra etiqueta. */
   readonly estadoCorreo: EstadoCorreo;
+  /** D-85: «34 años» o «Sin fecha». */
+  readonly edad: string;
+  /** `true` si la edad calculada es menor de 18 (solo cuentas antiguas: el registro lo impide). */
+  readonly menorDeEdad: boolean;
+  /** `null` si la API no envió `mayoriaEdadDeclaradaEn`: no se muestra nada. */
+  readonly declaroMayoria: boolean | null;
 }
 
 export function aFilaCliente(cliente: Cliente, ahora: Date): FilaCliente {
+  const edad = edadEnEcuador(cliente.fechaNacimiento, ahora);
   let estadoCodigo: EstadoCodigoFila = { tipo: 'ninguno' };
   if (!cliente.activo) {
     estadoCodigo = { tipo: 'inactiva' };
@@ -101,6 +115,9 @@ export function aFilaCliente(cliente: Cliente, ahora: Date): FilaCliente {
     creadoEn: cliente.creadoEn,
     estadoCodigo,
     estadoCorreo: estadoCorreoDe(cliente),
+    edad: textoEdad(edad),
+    menorDeEdad: edad !== null && edad < EDAD_MINIMA,
+    declaroMayoria: declaroMayoriaDe(cliente),
   };
 }
 
@@ -152,6 +169,9 @@ export class Clientes {
   protected readonly etiquetaVerificado = ETIQUETA_CORREO_VERIFICADO;
   protected readonly etiquetaSinVerificar = ETIQUETA_CORREO_SIN_VERIFICAR;
   protected readonly ayudaSinVerificar = AYUDA_CORREO_SIN_VERIFICAR;
+  protected readonly etiquetaDeclaro = ETIQUETA_DECLARO_MAYORIA;
+  protected readonly textoSinDeclaracion = TEXTO_SIN_DECLARACION;
+  protected readonly ayudaSinDeclaracion = AYUDA_SIN_DECLARACION;
 
   protected readonly filas = signal<FilaCliente[]>([]);
   protected readonly total = signal(0);

@@ -133,6 +133,47 @@ describe('Clientes (RF-USU-05)', () => {
     expect(filas()[1]?.textContent).toContain('No disponible');
   });
 
+  it('D-85: aFilaCliente calcula la edad y la declaración; con una API antigua no muestra nada', () => {
+    const ahora = new Date('2026-12-05T15:00:00Z');
+    expect(
+      aFilaCliente(
+        cliente({ fechaNacimiento: '1990-05-10', mayoriaEdadDeclaradaEn: '2026-12-05T14:00:00Z' }),
+        ahora,
+      ),
+    ).toMatchObject({ edad: '36 años', menorDeEdad: false, declaroMayoria: true });
+    expect(aFilaCliente(cliente(), ahora)).toMatchObject({
+      edad: 'Sin fecha',
+      menorDeEdad: false,
+      declaroMayoria: null,
+    });
+  });
+
+  it('D-85: la columna «Edad» muestra la edad, «Declaró ser mayor de edad» o «Sin declaración»', async () => {
+    listar.mockResolvedValue(
+      pagina([
+        cliente({ fechaNacimiento: '1990-05-10', mayoriaEdadDeclaradaEn: '2026-12-05T14:00:00Z' }),
+        cliente({ id: 'b', nombre: 'Luis Vera', fechaNacimiento: null, mayoriaEdadDeclaradaEn: null }),
+        cliente({ id: 'c', nombre: 'Ana Joven', fechaNacimiento: '2015-01-01', mayoriaEdadDeclaradaEn: null }),
+      ]),
+    );
+    await componente().cargar();
+    fixture.detectChanges();
+    await estable();
+
+    const celdas = filas().map((fila) => fila.querySelector('[data-prueba="edad-cliente"]'));
+    expect(elemento.querySelector('thead')?.textContent).toContain('Edad');
+    expect(celdas[0]?.textContent).toMatch(/\d+ años/);
+    expect(celdas[0]?.querySelector('[data-prueba="declaro-mayoria"]')?.textContent).toContain(
+      'Declaró ser mayor de edad',
+    );
+    expect(celdas[1]?.textContent).toContain('Sin fecha');
+    expect(celdas[1]?.querySelector('[data-prueba="sin-declaracion"]')?.textContent).toContain(
+      'Sin declaración',
+    );
+    // Una cuenta antigua con fecha de menor de edad se señala para que el Vendedor la revise (D-53).
+    expect(celdas[2]?.querySelector('[data-prueba="menor-de-edad"]')).not.toBeNull();
+  });
+
   it('D-53: la columna «Estado» muestra Activo o Desactivado con p-tag', () => {
     const estados = filas().map((fila) =>
       fila.querySelector('[data-prueba="estado-cuenta"] p-tag')?.textContent?.trim(),

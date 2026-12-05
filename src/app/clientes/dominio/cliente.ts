@@ -20,6 +20,58 @@ export interface Cliente {
    * desconocido, nunca «sin verificar».
    */
   readonly correoVerificadoEn?: string | null;
+  /** `AAAA-MM-DD` (D-72) o `null` en cuentas anteriores. Ausente en una API antigua. */
+  readonly fechaNacimiento?: string | null;
+  /** Fecha ISO en que declaró ser mayor de edad (D-85), o `null`. Ausente en una API antigua. */
+  readonly mayoriaEdadDeclaradaEn?: string | null;
+}
+
+/** Ecuador continental no cambia de hora: siempre UTC−5. */
+const DESFASE_ECUADOR_MS = 5 * 60 * 60 * 1000;
+const FORMATO_FECHA = /^(\d{4})-(\d{2})-(\d{2})$/;
+
+/**
+ * Edad cumplida en la fecha de Ecuador (D-85), a partir de `AAAA-MM-DD`. `null` si no hay
+ * fecha o no es válida. El servidor solo entrega la fecha; la edad se calcula aquí.
+ */
+export function edadEnEcuador(fechaNacimiento: string | null | undefined, ahora: Date): number | null {
+  const partes = FORMATO_FECHA.exec(fechaNacimiento ?? '');
+  if (partes === null) {
+    return null;
+  }
+  const [anio, mes, dia] = [Number(partes[1]), Number(partes[2]), Number(partes[3])];
+  const nacimiento = new Date(Date.UTC(anio, mes - 1, dia));
+  if (nacimiento.getUTCMonth() !== mes - 1 || nacimiento.getUTCDate() !== dia) {
+    return null;
+  }
+  const hoy = new Date(ahora.getTime() - DESFASE_ECUADOR_MS);
+  const hoyAnio = hoy.getUTCFullYear();
+  const hoyMes = hoy.getUTCMonth() + 1;
+  const hoyDia = hoy.getUTCDate();
+  const yaCumplio = hoyMes > mes || (hoyMes === mes && hoyDia >= dia);
+  const edad = hoyAnio - anio - (yaCumplio ? 0 : 1);
+  return edad >= 0 ? edad : null;
+}
+
+export const EDAD_MINIMA = 18;
+export const TEXTO_SIN_FECHA = 'Sin fecha';
+export const ETIQUETA_DECLARO_MAYORIA = 'Declaró ser mayor de edad';
+export const TEXTO_SIN_DECLARACION = 'Sin declaración';
+export const AYUDA_SIN_DECLARACION =
+  'Cuenta creada antes de pedir la declaración de mayoría de edad.';
+
+/** «34 años», «1 año» o «Sin fecha». */
+export function textoEdad(edad: number | null): string {
+  if (edad === null) {
+    return TEXTO_SIN_FECHA;
+  }
+  return edad === 1 ? '1 año' : `${edad} años`;
+}
+
+/** `null` si la API no envió el campo (estado desconocido: no se muestra nada). */
+export function declaroMayoriaDe(cliente: Pick<Cliente, 'mayoriaEdadDeclaradaEn'>): boolean | null {
+  const fecha = cliente.mayoriaEdadDeclaradaEn;
+  return fecha === undefined ? null : fecha !== null;
 }
 
 /** Estado del correo de un cliente. `desconocido`: la API no envió el campo. */
