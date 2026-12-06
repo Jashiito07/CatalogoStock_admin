@@ -29,7 +29,9 @@ import {
   FiltroCodigos,
   formatearPrecioCodigo,
   NOMBRE_CODIGO_MAXIMO,
+  notasDe,
   OPCIONES_FILTRO,
+  partesDelSet,
   validarNombreCodigo,
   validarPrecioCodigo,
   validarPrecioNormal,
@@ -71,6 +73,8 @@ export class CodigosCatalogo implements OnInit {
   protected readonly opcionesFiltro = [...OPCIONES_FILTRO];
   protected readonly formatearPrecio = formatearPrecioCodigo;
   protected readonly avisosDe = avisosDe;
+  protected readonly notasDe = notasDe;
+  protected readonly partesDelSet = partesDelSet;
   protected readonly nombreMaximo = NOMBRE_CODIGO_MAXIMO;
 
   private readonly idCatalogo = signal<string>('');

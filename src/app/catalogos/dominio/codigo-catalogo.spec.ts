@@ -4,6 +4,8 @@ import {
   cambiosDeCodigo,
   filtrarCodigos,
   formatearPrecioCodigo,
+  notasDe,
+  partesDelSet,
   lecturaEnCurso,
   porRevisar,
   precioCodigoParaApi,
@@ -90,5 +92,19 @@ describe('Códigos del PDF para el pedido por encargo (D-91 a D-93)', () => {
     expect(cambiosDeCodigo(sinPrecio, { nombre: sinPrecio.nombre, precio: '4,9', precioNormal: '' })).toEqual({
       precio: '4.90',
     });
+  });
+
+  it('D-105: el precio compartido de la oferta es una nota visible, no un pendiente', () => {
+    const gaia = codigoPrueba({ codigo: '230', advertencias: ['PRECIO_COMPARTIDO', 'PRECIO_EN_OFERTA'] });
+    expect(porRevisar(gaia)).toBe(false);
+    expect(avisosDe(gaia)).toEqual([]);
+    expect(notasDe(gaia)).toEqual(['Precio compartido de la oferta']);
+  });
+
+  it('D-103: separa las partes de un set; un producto normal no tiene partes', () => {
+    expect(
+      partesDelSet('Set: Ccori Parfum 50 ml + Loción Perfumada 200 ml + Desodorante Perfumado 50 g'),
+    ).toEqual(['Ccori Parfum 50 ml', 'Loción Perfumada 200 ml', 'Desodorante Perfumado 50 g']);
+    expect(partesDelSet('Ohm Now Parfum')).toEqual([]);
   });
 });

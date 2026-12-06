@@ -75,16 +75,39 @@ const ETIQUETAS_ADVERTENCIA: Readonly<Record<string, string>> = {
   SIN_PRECIO: 'Sin precio',
   SIN_CODIGO: 'Sin código',
   PRECIO_HEREDADO: 'Precio tomado del producto vecino',
+  PRECIO_COMPARTIDO: 'Precio compartido de la oferta',
   NOMBRE_DUDOSO: 'Nombre dudoso',
   CODIGO_REPETIDO: 'Código repetido en el PDF',
   VARIAS_REFERENCIAS: 'Varias referencias',
 };
 
 /**
- * Avisos informativos que no piden revisar nada: la oferta, y el código repetido (el mismo
- * producto suele salir en el índice y en su página; el servidor se queda con la lectura con precio).
+ * Avisos informativos que no piden revisar nada: la oferta, el código repetido (el mismo
+ * producto suele salir en el índice y en su página) y el precio compartido de una oferta
+ * «c/u» o de la única oferta de la página (D-104, D-105: se puede pedir de inmediato).
  */
-const INFORMATIVAS: ReadonlySet<string> = new Set(['PRECIO_EN_OFERTA', 'CODIGO_REPETIDO']);
+const INFORMATIVAS: ReadonlySet<string> = new Set([
+  'PRECIO_EN_OFERTA',
+  'CODIGO_REPETIDO',
+  'PRECIO_COMPARTIDO',
+]);
+
+/** Avisos informativos que igual se muestran en la tabla, para que el Vendedor los vea. */
+const VISIBLES: ReadonlySet<string> = new Set(['PRECIO_COMPARTIDO']);
+
+/** Avisos informativos visibles (no piden revisión), con su texto en español. */
+export function notasDe(codigo: CodigoCatalogo): readonly string[] {
+  return codigo.advertencias
+    .filter((a) => VISIBLES.has(a))
+    .map((a) => ETIQUETAS_ADVERTENCIA[a] ?? a);
+}
+
+/** «Set: A + B + C» (D-103): las partes del set, para mostrarlas en lista; vacío si no es set. */
+export function partesDelSet(nombre: string): readonly string[] {
+  return nombre.startsWith('Set: ')
+    ? nombre.slice('Set: '.length).split(' + ').map((p) => p.trim()).filter((p) => p !== '')
+    : [];
+}
 
 /** Avisos que piden revisar el código, con su texto en español (los informativos no salen). */
 export function avisosDe(codigo: CodigoCatalogo): readonly string[] {
