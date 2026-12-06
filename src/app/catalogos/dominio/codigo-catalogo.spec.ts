@@ -108,6 +108,13 @@ describe('Códigos del PDF para el pedido por encargo (D-91 a D-93)', () => {
     expect(notasDe(labial)).toEqual(['Producto en oferta 2x1 (cualquier combinación es posible)']);
   });
 
+  it('D-111: la parte de un SET de combinación es una nota visible, no un pendiente', () => {
+    const rimel = codigoPrueba({ codigo: '4683', advertencias: ['SET_COMBINACION'] });
+    expect(porRevisar(rimel)).toBe(false);
+    expect(avisosDe(rimel)).toEqual([]);
+    expect(notasDe(rimel)).toEqual(['Parte de un SET de combinación: se pide junto con la otra parte']);
+  });
+
   it('D-103: separa las partes de un set; un producto normal no tiene partes', () => {
     expect(
       partesDelSet('Set: Ccori Parfum 50 ml + Loción Perfumada 200 ml + Desodorante Perfumado 50 g'),
