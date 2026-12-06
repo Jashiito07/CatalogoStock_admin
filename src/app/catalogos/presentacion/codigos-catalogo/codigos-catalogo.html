@@ -115,7 +115,23 @@
     <ng-template #body let-fila>
       <tr data-prueba="fila-codigo">
         <td data-etiqueta="Código" class="cs-cifra" data-prueba="codigo">{{ fila.codigo }}</td>
-        <td data-etiqueta="Nombre" data-prueba="nombre">{{ fila.nombre }}</td>
+        <td data-etiqueta="Nombre" data-prueba="nombre">
+          @if (partesDelSet(fila.nombre); as partes) {
+            @if (partes.length > 0) {
+              <!-- D-103: un set es un solo código; se muestra lo que incluye. -->
+              <span class="cs-codigos__set">
+                <p-tag severity="info" value="Set" />
+                <ul class="cs-codigos__partes" data-prueba="partes-set">
+                  @for (parte of partes; track parte) {
+                    <li>{{ parte }}</li>
+                  }
+                </ul>
+              </span>
+            } @else {
+              {{ fila.nombre }}
+            }
+          }
+        </td>
         <td data-etiqueta="Precio" class="cs-codigos__derecha cs-cifra" data-prueba="precio">
           @if (fila.precio === null) {
             <p-tag severity="warn" icon="pi pi-exclamation-circle" value="Sin precio" class="cs-codigos__etiqueta" />
@@ -136,6 +152,9 @@
             @if (fila.corregido) {
               <p-tag severity="success" icon="pi pi-check" value="Revisado" />
             } @else {
+              @for (nota of notasDe(fila); track nota) {
+                <p-tag severity="info" icon="pi pi-info-circle" [value]="nota" data-prueba="nota" />
+              }
               @for (aviso of avisosDe(fila); track aviso) {
                 @if (aviso !== 'Sin precio') {
                   <p-tag severity="secondary" [value]="aviso" />

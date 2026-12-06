@@ -170,4 +170,23 @@ describe('Revisión de códigos del catálogo (D-91 a D-93)', () => {
     expect(texto('lectura-fallida')).toContain('No se pudieron leer los códigos');
     expect(texto('codigos-vacio')).toContain('todavía no tiene códigos');
   });
+
+  it('un set muestra lo que incluye y el precio compartido sale como nota', async () => {
+    api.listarCodigos.mockResolvedValue(
+      indicePrueba([
+        codigoPrueba({
+          id: 'k9',
+          codigo: '79968',
+          nombre: 'Set: Ccori Parfum 50 ml + Loción Perfumada 200 ml + Desodorante Perfumado 50 g',
+          precio: '44.50',
+          precioNormal: '99.00',
+        }),
+        codigoPrueba({ id: 'k8', codigo: '230', nombre: 'Gaïa', precio: '48.10', advertencias: ['PRECIO_COMPARTIDO'] }),
+      ]),
+    );
+    await crear();
+    const partes = Array.from(elemento.querySelectorAll('[data-prueba="partes-set"] li')).map((li) => li.textContent?.trim());
+    expect(partes).toEqual(['Ccori Parfum 50 ml', 'Loción Perfumada 200 ml', 'Desodorante Perfumado 50 g']);
+    expect(elemento.querySelector('[data-prueba="nota"]')?.textContent).toContain('Precio compartido de la oferta');
+  });
 });

@@ -112,3 +112,15 @@
 :host ::ng-deep .cs-codigos__etiqueta .p-tag-label {
   white-space: nowrap;
 }
+
+// D-103: el set muestra lo que incluye, una parte por línea.
+.cs-codigos__set {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--cs-espacio-2, 0.5rem);
+}
+
+.cs-codigos__partes {
+  margin: 0;
+  padding-left: 1rem;
+}
