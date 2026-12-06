@@ -31,6 +31,8 @@ export interface CodigoCatalogo {
   readonly advertencias: readonly string[];
   /** Ya lo revisó o corrigió el Vendedor. */
   readonly corregido: boolean;
+  /** D-111: parte 1 o 2 de un SET de combinación; `null` si es un producto normal. */
+  readonly combinacion?: { readonly grupo: string; readonly parte: 1 | 2 } | null;
 }
 
 export interface IndiceCodigos {
@@ -77,6 +79,7 @@ const ETIQUETAS_ADVERTENCIA: Readonly<Record<string, string>> = {
   PRECIO_HEREDADO: 'Precio tomado del producto vecino',
   PRECIO_COMPARTIDO: 'Precio compartido de la oferta',
   OFERTA_DOS_POR_UNO: 'Producto en oferta 2x1 (cualquier combinación es posible)',
+  SET_COMBINACION: 'Parte de un SET de combinación: se pide junto con la otra parte',
   NOMBRE_DUDOSO: 'Nombre dudoso',
   CODIGO_REPETIDO: 'Código repetido en el PDF',
   VARIAS_REFERENCIAS: 'Varias referencias',
@@ -92,10 +95,15 @@ const INFORMATIVAS: ReadonlySet<string> = new Set([
   'CODIGO_REPETIDO',
   'PRECIO_COMPARTIDO',
   'OFERTA_DOS_POR_UNO',
+  'SET_COMBINACION',
 ]);
 
 /** Avisos informativos que igual se muestran en la tabla, para que el Vendedor los vea. */
-const VISIBLES: ReadonlySet<string> = new Set(['PRECIO_COMPARTIDO', 'OFERTA_DOS_POR_UNO']);
+const VISIBLES: ReadonlySet<string> = new Set([
+  'PRECIO_COMPARTIDO',
+  'OFERTA_DOS_POR_UNO',
+  'SET_COMBINACION',
+]);
 
 /** Avisos informativos visibles (no piden revisión), con su texto en español. */
 export function notasDe(codigo: CodigoCatalogo): readonly string[] {
