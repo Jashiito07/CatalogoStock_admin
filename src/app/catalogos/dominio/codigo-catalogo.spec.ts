@@ -101,6 +101,13 @@ describe('Códigos del PDF para el pedido por encargo (D-91 a D-93)', () => {
     expect(notasDe(gaia)).toEqual(['Precio compartido de la oferta']);
   });
 
+  it('D-109: la oferta «2 X 1» es una nota visible, no un pendiente', () => {
+    const labial = codigoPrueba({ codigo: '4082', advertencias: ['OFERTA_DOS_POR_UNO'] });
+    expect(porRevisar(labial)).toBe(false);
+    expect(avisosDe(labial)).toEqual([]);
+    expect(notasDe(labial)).toEqual(['Producto en oferta 2x1 (cualquier combinación es posible)']);
+  });
+
   it('D-103: separa las partes de un set; un producto normal no tiene partes', () => {
     expect(
       partesDelSet('Set: Ccori Parfum 50 ml + Loción Perfumada 200 ml + Desodorante Perfumado 50 g'),
