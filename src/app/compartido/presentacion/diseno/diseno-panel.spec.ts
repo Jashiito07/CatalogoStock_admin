@@ -31,7 +31,8 @@ const MARCA_PRUEBA: Marca = {
   creadaEn: '2026-11-11T10:00:00Z',
 };
 
-const SECCIONES_FUTURAS = ['Pedidos', 'Pagos', 'Conflictos'];
+// F6 ya trae «Pedidos» (en «Ventas»); los pagos llegan con F7.
+const SECCIONES_FUTURAS = ['Pagos', 'Comprobantes'];
 
 function itemsDe(secciones: MenuItem[]): MenuItem[] {
   return secciones.flatMap((grupo) => grupo.items ?? []);
@@ -142,7 +143,7 @@ describe('DisenoPanel', () => {
     await fixture.whenStable();
     const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
 
-    for (const seccion of ['General', 'Catálogo', 'Actividad', 'Inicio', 'Productos', 'Fotos en lote', 'Catálogos PDF', 'Marcas', 'Clientes', 'Bitácora']) {
+    for (const seccion of ['General', 'Ventas', 'Pedidos', 'Catálogo', 'Actividad', 'Inicio', 'Productos', 'Fotos en lote', 'Catálogos PDF', 'Marcas', 'Clientes', 'Bitácora']) {
       expect(texto).toContain(seccion);
     }
     for (const seccion of SECCIONES_FUTURAS) {
@@ -253,6 +254,11 @@ describe('crearSeccionesPanel', () => {
     );
   });
 
+  it('F6: «Ventas» trae Pedidos y lleva a /pedidos (RF-PED-02)', () => {
+    const pedidos = itemsDe(crearSeccionesPanel()).find((i) => i.label === 'Pedidos');
+    expect(pedidos?.routerLink).toBe('/pedidos');
+  });
+
   it('RF-PRO-01: habilita Productos y lleva a /productos', () => {
     const productos = itemsDe(crearSeccionesPanel()).find((i) => i.label === 'Productos');
     expect(productos?.disabled).toBeFalsy();
@@ -282,7 +288,7 @@ describe('crearSeccionesPanel', () => {
 
   it('agrupa por tareas y no muestra las secciones de próximas fases', () => {
     const secciones = crearSeccionesPanel();
-    expect(secciones.map((g) => g.label)).toEqual(['General', 'Catálogo', 'Clientes', 'Actividad']);
+    expect(secciones.map((g) => g.label)).toEqual(['General', 'Ventas', 'Catálogo', 'Clientes', 'Actividad']);
     expect(itemsDe(secciones).find((i) => i.label === 'Fotos en lote')?.routerLink).toBe(
       '/productos/fotos',
     );

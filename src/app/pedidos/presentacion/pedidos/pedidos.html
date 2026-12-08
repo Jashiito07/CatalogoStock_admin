@@ -1,0 +1,217 @@
+<section class="cs-pedidos" aria-labelledby="titulo-pedidos">
+  <header>
+    <h2 id="titulo-pedidos" class="cs-pedidos__titulo">Pedidos</h2>
+    <p class="cs-pedidos__descripcion">
+      Los pedidos que envían tus clientes desde la app. Los marcados «En revisión» necesitan tu
+      respuesta: faltó stock o un código ya no está en el catálogo. Escríbele al cliente tu
+      propuesta desde el detalle.
+    </p>
+  </header>
+
+  <p-selectbutton
+    [options]="opcionesVista"
+    optionLabel="etiqueta"
+    optionValue="valor"
+    [allowEmpty]="false"
+    [ngModel]="vista()"
+    (ngModelChange)="cambiarVista($event)"
+    ariaLabelledBy="titulo-pedidos"
+    data-prueba="vista"
+  />
+
+  @if (vista() === 'pedidos') {
+    <div class="cs-pedidos__filtros">
+      <div class="cs-pedidos__filtro">
+        <label for="estado-pedidos" class="cs-pedidos__etiqueta">Estado</label>
+        <p-select
+          inputId="estado-pedidos"
+          [options]="opcionesEstado"
+          optionLabel="etiqueta"
+          optionValue="valor"
+          [formControl]="filtroEstado"
+          [fluid]="true"
+          appendTo="body"
+          data-prueba="filtro-estado"
+        />
+      </div>
+      <div class="cs-pedidos__interruptor">
+        <p-toggleswitch inputId="solo-revision" [formControl]="soloEnRevision" data-prueba="solo-revision" />
+        <label for="solo-revision" class="cs-pedidos__etiqueta">Solo en revisión</label>
+      </div>
+    </div>
+
+    @if (error(); as textoError) {
+      <p-message severity="error" icon="pi pi-times-circle" role="alert">
+        <span>{{ textoError }}</span>
+        <p-button label="Reintentar" icon="pi pi-refresh" [text]="true" size="small" (onClick)="cargar()" />
+      </p-message>
+    }
+
+    <p-table
+      [value]="$any(filas())"
+      dataKey="id"
+      [lazy]="true"
+      [paginator]="true"
+      [rows]="tamanio()"
+      [first]="primero()"
+      [totalRecords]="total()"
+      [loading]="cargando()"
+      [rowsPerPageOptions]="opcionesFilas"
+      [showCurrentPageReport]="true"
+      currentPageReportTemplate="{first} a {last} de {totalRecords} pedidos"
+      [tableStyle]="{ 'min-width': '48rem' }"
+      (onLazyLoad)="alCargarPagina($event)"
+      class="cs-tabla-tarjetas"
+    >
+      <ng-template #header>
+        <tr>
+          <th scope="col">Pedido</th>
+          <th scope="col">Cliente</th>
+          <th scope="col" class="cs-pedidos__numero">Unidades</th>
+          <th scope="col" class="cs-pedidos__numero">Total</th>
+          <th scope="col">Estado</th>
+          <th scope="col"><span class="cs-solo-lector">Acciones</span></th>
+        </tr>
+      </ng-template>
+
+      <ng-template #body let-fila>
+        <tr data-prueba="fila-pedido">
+          <td data-etiqueta="Pedido">
+            <span class="cs-pedidos__nombre">{{ fila.numero }}</span>
+            <span class="cs-pedidos__secundario">{{ fechaHora(fila.creadoEn) }}</span>
+          </td>
+          <td data-etiqueta="Cliente">{{ fila.cliente?.nombre ?? 'Cliente sin nombre' }}</td>
+          <td class="cs-pedidos__numero" data-etiqueta="Unidades">{{ unidades(fila) }}</td>
+          <td class="cs-pedidos__numero" data-etiqueta="Total" data-prueba="total">
+            <strong>{{ monto(fila.total) }}</strong>
+          </td>
+          <td data-etiqueta="Estado" data-prueba="estado">
+            <div class="cs-pedidos__etiquetas">
+              <p-tag [value]="etiquetaEstado(fila.estado)" [severity]="severidadEstado(fila.estado)" />
+              @if (fila.enRevision) {
+                <p-tag value="En revisión" severity="warn" icon="pi pi-exclamation-triangle" data-prueba="en-revision" />
+              }
+            </div>
+          </td>
+          <td class="cs-celda-acciones">
+            <p-button
+              label="Ver"
+              icon="pi pi-eye"
+              size="small"
+              [outlined]="true"
+              [ariaLabel]="'Ver el pedido ' + fila.numero"
+              data-prueba="ver"
+              (onClick)="verPedido(fila.id)"
+            />
+          </td>
+        </tr>
+      </ng-template>
+
+      <ng-template #emptymessage>
+        <tr>
+          <td colspan="6">
+            <div class="cs-pedidos__vacio" data-prueba="pedidos-vacio">
+              @if (hayFiltros()) {
+                <span>No hay pedidos con esos filtros.</span>
+                <p-button
+                  label="Limpiar filtros"
+                  icon="pi pi-filter-slash"
+                  severity="secondary"
+                  [outlined]="true"
+                  (onClick)="limpiarFiltros()"
+                />
+              } @else if (!error() && !cargando()) {
+                <span>Todavía no tienes pedidos. Aparecerán aquí cuando un cliente envíe uno desde la app.</span>
+              }
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  } @else {
+    <p class="cs-pedidos__descripcion">
+      Cada vez que al recibir o modificar un pedido falta stock, cambia un precio o un código ya
+      no está vigente, queda registrado aquí. Se marcan como resueltos cuando respondes la
+      revisión del pedido.
+    </p>
+    <div class="cs-pedidos__interruptor">
+      <p-toggleswitch
+        inputId="ver-resueltos"
+        [ngModel]="verResueltos()"
+        (ngModelChange)="cambiarResueltos($event)"
+        data-prueba="ver-resueltos"
+      />
+      <label for="ver-resueltos" class="cs-pedidos__etiqueta">Ver los resueltos</label>
+    </div>
+
+    @if (errorConflictos(); as textoError) {
+      <p-message severity="error" icon="pi pi-times-circle" role="alert">
+        <span>{{ textoError }}</span>
+        <p-button label="Reintentar" icon="pi pi-refresh" [text]="true" size="small" (onClick)="cargarConflictos()" />
+      </p-message>
+    }
+
+    <p-table
+      [value]="$any(conflictos())"
+      dataKey="id"
+      [lazy]="true"
+      [paginator]="totalConflictos() > tamanioConflictos"
+      [rows]="tamanioConflictos"
+      [first]="primeroConflictos()"
+      [totalRecords]="totalConflictos()"
+      [loading]="cargandoConflictos()"
+      [tableStyle]="{ 'min-width': '44rem' }"
+      (onLazyLoad)="alCargarConflictos($event)"
+      class="cs-tabla-tarjetas"
+    >
+      <ng-template #header>
+        <tr>
+          <th scope="col">Fecha</th>
+          <th scope="col">Pedido</th>
+          <th scope="col">Tipo</th>
+          <th scope="col">Qué pasó</th>
+          <th scope="col"><span class="cs-solo-lector">Acciones</span></th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-conflicto>
+        <tr data-prueba="fila-conflicto">
+          <td data-etiqueta="Fecha">{{ fechaHora(conflicto.creadoEn) }}</td>
+          <td data-etiqueta="Pedido"><span class="cs-pedidos__nombre">{{ conflicto.numero }}</span></td>
+          <td data-etiqueta="Tipo">
+            <p-tag [value]="etiquetaConflicto(conflicto.tipo)" [severity]="severidadConflicto(conflicto.tipo)" />
+          </td>
+          <td data-etiqueta="Qué pasó" data-prueba="descripcion">
+            {{ descripcionConflicto(conflicto) }}
+            @if (conflicto.resueltoEn) {
+              <span class="cs-pedidos__secundario">Resuelto el {{ fechaHora(conflicto.resueltoEn) }}</span>
+            }
+          </td>
+          <td class="cs-celda-acciones">
+            <p-button
+              label="Ver pedido"
+              icon="pi pi-eye"
+              size="small"
+              [outlined]="true"
+              [ariaLabel]="'Ver el pedido ' + conflicto.numero"
+              data-prueba="ver-pedido-conflicto"
+              (onClick)="verPedido(conflicto.pedidoId)"
+            />
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr>
+          <td colspan="5">
+            <div class="cs-pedidos__vacio" data-prueba="conflictos-vacio">
+              @if (!errorConflictos() && !cargandoConflictos()) {
+                <span>{{ verResueltos() ? 'Todavía no hay conflictos resueltos.' : 'No hay conflictos pendientes.' }}</span>
+              }
+            </div>
+          </td>
+        </tr>
+      </ng-template>
+    </p-table>
+  }
+</section>
+
+<app-dialogo-pedido [(visible)]="detalleVisible" [idPedido]="idSeleccionado()" (cambiado)="alCambiar()" />

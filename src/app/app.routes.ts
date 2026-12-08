@@ -9,6 +9,7 @@ import { proveerClientes } from './clientes/infraestructura/api-clientes.http';
 import { proveerInventario } from './inventario/infraestructura/api-inventario.http';
 import { proveerMarcas } from './marcas/infraestructura/api-marcas.http';
 import { negocioConfigurado, negocioSinConfigurar } from './marcas/presentacion/guardias-marcas';
+import { proveerPedidos } from './pedidos/infraestructura/api-pedidos.http';
 import { proveerProductos } from './productos/infraestructura/api-productos.http';
 import { soloSinSesion, soloVendedor } from './usuarios/presentacion/guardias';
 
@@ -117,6 +118,13 @@ export const routes: Routes = [
         providers: [proveerInventario()],
         loadComponent: () =>
           import('./inventario/presentacion/inventario/inventario').then((m) => m.Inventario),
+      },
+      {
+        // F6: pedidos, revisión y conflictos (RF-PED-02, RF-PED-05, RF-PED-08, RF-SIN-06).
+        path: 'pedidos',
+        title: 'Pedidos · CatálogoStock',
+        providers: [proveerPedidos()],
+        loadComponent: () => import('./pedidos/presentacion/pedidos/pedidos').then((m) => m.Pedidos),
       },
       {
         path: 'clientes',

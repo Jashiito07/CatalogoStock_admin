@@ -10,6 +10,8 @@ export type EstadoInventario = 'SIN_REGISTRAR' | Disponibilidad;
 
 /** Motivos de un ajuste (D-76). */
 export type MotivoAjuste = 'REPOSICION' | 'CORRECCION_CONTEO' | 'DANADO_VENCIDO' | 'OTRO';
+/** F6 / D-118: movimientos que deja un pedido (no se eligen a mano). */
+export type MotivoMovimiento = MotivoAjuste | 'RESERVA_PEDIDO' | 'LIBERACION_PEDIDO';
 
 export interface MarcaInventario {
   readonly id: string;
@@ -62,7 +64,7 @@ export interface Movimiento {
   readonly id: string;
   readonly cantidadAnterior: number | null;
   readonly cantidadNueva: number;
-  readonly motivo: MotivoAjuste;
+  readonly motivo: MotivoMovimiento;
   readonly nota: string | null;
   readonly usuario: { readonly id: string; readonly nombre: string };
   readonly creadoEn: string;
@@ -117,14 +119,16 @@ export const OPCIONES_MOTIVO: readonly Opcion<MotivoAjuste>[] = [
   { valor: 'OTRO', etiqueta: 'Otro (escribe una nota)' },
 ];
 
-const ETIQUETAS_MOTIVO: Readonly<Record<MotivoAjuste, string>> = {
+const ETIQUETAS_MOTIVO: Readonly<Record<MotivoMovimiento, string>> = {
   REPOSICION: 'Reposición',
   CORRECCION_CONTEO: 'Corrección de conteo',
   DANADO_VENCIDO: 'Dañado o vencido',
   OTRO: 'Otro',
+  RESERVA_PEDIDO: 'Reservado por un pedido',
+  LIBERACION_PEDIDO: 'Devuelto por un pedido',
 };
 
-export function etiquetaMotivo(motivo: MotivoAjuste): string {
+export function etiquetaMotivo(motivo: MotivoMovimiento): string {
   return ETIQUETAS_MOTIVO[motivo] ?? motivo;
 }
 

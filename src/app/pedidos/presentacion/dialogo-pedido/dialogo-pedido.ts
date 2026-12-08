@@ -1,0 +1,233 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  input,
+  model,
+  output,
+  signal,
+  untracked,
+} from '@angular/core';
+import { FormsModule } from '@angular/forms';
+import { MessageService } from 'primeng/api';
+import { ButtonModule } from 'primeng/button';
+import { DialogModule } from 'primeng/dialog';
+import { MessageModule } from 'primeng/message';
+import { ProgressSpinnerModule } from 'primeng/progressspinner';
+import { TagModule } from 'primeng/tag';
+import { TextareaModule } from 'primeng/textarea';
+
+import { fechaHoraEcuador } from '../../../compartido/dominio/fecha-ecuador';
+import { mensajeDeErrorDePedidos } from '../../aplicacion/mensajes-pedidos';
+import { ApiPedidos, GeneradorIdCambio } from '../../aplicacion/puertos';
+import {
+  descripcionLinea,
+  etiquetaEstado,
+  etiquetaSenal,
+  explicacionSenal,
+  formatearMonto,
+  huboPago,
+  LARGO_MAXIMO_TEXTO,
+  LARGO_MINIMO_NOTA_REVISION,
+  lineasDeTipo,
+  notaRevisionValida,
+  Pedido,
+  quienCancelo,
+  sePuedeCancelar,
+  severidadEstado,
+} from '../../dominio/pedido';
+
+type Accion = 'ninguna' | 'revision' | 'cancelar';
+
+/**
+ * Detalle de un pedido para el Vendedor (RF-PED-02, RF-PED-05, RF-PED-08): líneas por sección con
+ * sus señales (D-113, D-114), cliente, nota, propuesta de revisión y cancelación (PA-04, CA-22).
+ * Siempre consulta el pedido al servidor: lo oficial es lo que dice el servidor (RN-07).
+ */
+@Component({
+  selector: 'app-dialogo-pedido',
+  imports: [
+    FormsModule,
+    DialogModule,
+    ButtonModule,
+    TagModule,
+    MessageModule,
+    TextareaModule,
+    ProgressSpinnerModule,
+  ],
+  templateUrl: './dialogo-pedido.html',
+  styleUrl: './dialogo-pedido.scss',
+  changeDetection: ChangeDetectionStrategy.OnPush,
+})
+export class DialogoPedido {
+  private readonly api = inject(ApiPedidos);
+  private readonly ids = inject(GeneradorIdCambio);
+  private readonly avisos = inject(MessageService);
+
+  readonly visible = model(false);
+  readonly idPedido = input<string | null>(null);
+  /** Se emite después de cancelar o resolver la revisión, para actualizar la lista. */
+  readonly cambiado = output<Pedido>();
+
+  protected readonly etiquetaEstado = etiquetaEstado;
+  protected readonly severidadEstado = severidadEstado;
+  protected readonly etiquetaSenal = etiquetaSenal;
+  protected readonly explicacionSenal = explicacionSenal;
+  protected readonly descripcionLinea = descripcionLinea;
+  protected readonly monto = formatearMonto;
+  protected readonly fechaHora = fechaHoraEcuador;
+  protected readonly quienCancelo = quienCancelo;
+  protected readonly largoMaximo = LARGO_MAXIMO_TEXTO;
+  protected readonly largoMinimo = LARGO_MINIMO_NOTA_REVISION;
+
+  protected readonly pedido = signal<Pedido | null>(null);
+  protected readonly cargando = signal(false);
+  protected readonly error = signal<string | null>(null);
+  protected readonly accion = signal<Accion>('ninguna');
+  protected readonly enviando = signal(false);
+  protected readonly errorAccion = signal<string | null>(null);
+  protected readonly nota = signal('');
+  protected readonly motivo = signal('');
+  protected readonly intentoNota = signal(false);
+
+  protected readonly inmediatas = computed(() => {
+    const pedido = this.pedido();
+    return pedido ? lineasDeTipo(pedido, 'INMEDIATA') : [];
+  });
+  protected readonly encargos = computed(() => {
+    const pedido = this.pedido();
+    return pedido ? lineasDeTipo(pedido, 'ENCARGO') : [];
+  });
+  protected readonly puedeCancelar = computed(() => {
+    const pedido = this.pedido();
+    return pedido !== null && sePuedeCancelar(pedido);
+  });
+  protected readonly avisoPago = computed(() => {
+    const pedido = this.pedido();
+    return pedido !== null && huboPago(pedido);
+  });
+  protected readonly errorNota = computed(() =>
+    this.intentoNota() && !notaRevisionValida(this.nota())
+      ? `Escribe de ${LARGO_MINIMO_NOTA_REVISION} a ${LARGO_MAXIMO_TEXTO} caracteres.`
+      : null,
+  );
+  protected readonly titulo = computed(() => {
+    const pedido = this.pedido();
+    return pedido ? `Pedido ${pedido.numero}` : 'Pedido';
+  });
+
+  /** RNF-07: el mismo UUID en cada reintento de la misma cancelación. */
+  private idCambioCancelacion: string | null = null;
+  private consultaActual = 0;
+
+  constructor() {
+    effect(() => {
+      const visible = this.visible();
+      const id = this.idPedido();
+      if (!visible || id === null) {
+        return;
+      }
+      untracked(() => {
+        this.reiniciarAccion();
+        this.pedido.set(null);
+        void this.cargar(id);
+      });
+    });
+  }
+
+  async cargar(id = this.idPedido()): Promise<void> {
+    if (id === null) {
+      return;
+    }
+    const numero = ++this.consultaActual;
+    this.cargando.set(true);
+    this.error.set(null);
+    try {
+      const pedido = await this.api.obtener(id);
+      if (numero === this.consultaActual) {
+        this.pedido.set(pedido);
+      }
+    } catch (error) {
+      if (numero === this.consultaActual) {
+        this.error.set(mensajeDeErrorDePedidos(error));
+      }
+    } finally {
+      if (numero === this.consultaActual) {
+        this.cargando.set(false);
+      }
+    }
+  }
+
+  protected abrir(accion: Accion): void {
+    this.reiniciarAccion();
+    if (accion === 'cancelar') {
+      this.idCambioCancelacion = this.ids.generar();
+    }
+    this.accion.set(accion);
+  }
+
+  protected volver(): void {
+    this.reiniciarAccion();
+  }
+
+  protected async resolverRevision(): Promise<void> {
+    const pedido = this.pedido();
+    this.intentoNota.set(true);
+    if (pedido === null || !notaRevisionValida(this.nota()) || this.enviando()) {
+      return;
+    }
+    await this.ejecutar(
+      () => this.api.resolverRevision(pedido.id, this.nota().trim()),
+      'Revisión resuelta',
+      `${pedido.numero}: el cliente verá tu propuesta.`,
+    );
+  }
+
+  protected async cancelar(): Promise<void> {
+    const pedido = this.pedido();
+    if (pedido === null || this.enviando()) {
+      return;
+    }
+    const idCambio = this.idCambioCancelacion ?? this.ids.generar();
+    this.idCambioCancelacion = idCambio;
+    const motivo = this.motivo().trim();
+    await this.ejecutar(
+      () => this.api.cancelar(pedido.id, idCambio, motivo === '' ? null : motivo),
+      'Pedido cancelado',
+      `${pedido.numero}: se devolvieron al inventario las unidades reservadas.`,
+    );
+  }
+
+  private async ejecutar(
+    llamada: () => Promise<Pedido>,
+    resumen: string,
+    detalle: string,
+  ): Promise<void> {
+    this.enviando.set(true);
+    this.errorAccion.set(null);
+    try {
+      const respuesta = await llamada();
+      // Cancelar y resolver devuelven el pedido sin `cliente`; se conserva el que ya se mostraba.
+      const actualizado = { ...respuesta, cliente: respuesta.cliente ?? this.pedido()?.cliente };
+      this.pedido.set(actualizado);
+      this.reiniciarAccion();
+      this.avisos.add({ severity: 'success', summary: resumen, detail: detalle, life: 4000 });
+      this.cambiado.emit(actualizado);
+    } catch (error) {
+      this.errorAccion.set(mensajeDeErrorDePedidos(error));
+    } finally {
+      this.enviando.set(false);
+    }
+  }
+
+  private reiniciarAccion(): void {
+    this.accion.set('ninguna');
+    this.nota.set('');
+    this.motivo.set('');
+    this.intentoNota.set(false);
+    this.errorAccion.set(null);
+    this.idCambioCancelacion = null;
+  }
+}

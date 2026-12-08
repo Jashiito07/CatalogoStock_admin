@@ -5,13 +5,13 @@ import { MenuItem } from 'primeng/api';
  * encuentre rápido lo que busca:
  *
  * - **General:** Inicio (y «Configura tu negocio» mientras no haya marcas, D-48).
+ * - **Ventas:** Pedidos (F6), con su revisión y los conflictos.
  * - **Catálogo:** Productos, Inventario (F3), Fotos en lote, Catálogos PDF y Marcas.
  * - **Clientes:** Clientes.
  * - **Actividad:** Bitácora (RF-USU-04).
  *
- * Solo se muestran las secciones que ya funcionan. Pedidos, pagos y conflictos
- * se agregan cuando se implementen sus fases (ver docs/PLAN.md); mostrarlas desactivadas
- * hacía pensar que el panel estaba roto.
+ * Solo se muestran las secciones que ya funcionan. Los pagos se agregan cuando se implemente
+ * F7 (ver docs/PLAN.md); mostrarlos desactivados hacía pensar que el panel estaba roto.
  */
 export function crearSeccionesPanel(sinMarcas = false): MenuItem[] {
   return [
@@ -36,6 +36,17 @@ export function crearSeccionesPanel(sinMarcas = false): MenuItem[] {
               } satisfies MenuItem,
             ]
           : []),
+      ],
+    },
+    {
+      label: 'Ventas',
+      items: [
+        {
+          id: 'pedidos',
+          label: 'Pedidos',
+          icon: 'pi pi-shopping-bag',
+          routerLink: '/pedidos',
+        },
       ],
     },
     {
