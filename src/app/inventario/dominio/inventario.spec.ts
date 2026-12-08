@@ -41,6 +41,9 @@ describe('Inventario: estados y etiquetas (D-47, D-74)', () => {
     expect(severidadEstado('PENDIENTE_REPOSICION')).toBe('warn');
     expect(iconoEstado('DISPONIBLE')).toBe('pi pi-check-circle');
     expect(etiquetaMotivo('DANADO_VENCIDO')).toBe('Dañado o vencido');
+    // F6 / D-118: movimientos que deja un pedido.
+    expect(etiquetaMotivo('RESERVA_PEDIDO')).toBe('Reservado por un pedido');
+    expect(etiquetaMotivo('LIBERACION_PEDIDO')).toBe('Devuelto por un pedido');
   });
 });
 

@@ -1,0 +1,204 @@
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { MessageService } from 'primeng/api';
+
+import { ErrorApi } from '../../../compartido/aplicacion/error-api';
+import { MENSAJE_TRANSICION_NO_PERMITIDA } from '../../aplicacion/mensajes-pedidos';
+import { ApiPedidos, GeneradorIdCambio } from '../../aplicacion/puertos';
+import {
+  ApiPedidosFalsa,
+  crearApiPedidosFalsa,
+  crearGeneradorFalso,
+  ID_CAMBIO,
+  ID_PEDIDO,
+  lineaPrueba,
+  pedidoPrueba,
+} from '../../pruebas/dobles-pedidos';
+import { DialogoPedido } from './dialogo-pedido';
+
+describe('DialogoPedido (RF-PED-02, RF-PED-05, RF-PED-08)', () => {
+  let api: ApiPedidosFalsa;
+  let avisos: { add: ReturnType<typeof vi.fn> };
+  let fixture: ComponentFixture<DialogoPedido>;
+
+  const enRevision = pedidoPrueba({
+    enRevision: true,
+    nota: 'Lo recojo el viernes',
+    lineas: [
+      lineaPrueba({ senal: 'SIN_STOCK', cantidad: 3, cantidadReservada: 1, total: '37.50' }),
+      lineaPrueba({
+        id: 'l2',
+        tipo: 'ENCARGO',
+        productoId: null,
+        catalogoId: 'c1',
+        codigos: ['4683'],
+        nombre: 'Perfume Ccori',
+        precioUnitario: null,
+        total: '0.00',
+        cantidadReservada: null,
+        senal: 'CODIGO_NO_VIGENTE',
+      }),
+    ],
+  });
+
+  async function estable(): Promise<void> {
+    await fixture.whenStable();
+    await new Promise((resolver) => setTimeout(resolver, 0));
+    await fixture.whenStable();
+  }
+
+  async function abrir(pedido = enRevision): Promise<void> {
+    api.obtener.mockResolvedValue(pedido);
+    avisos = { add: vi.fn() };
+    await TestBed.configureTestingModule({
+      imports: [DialogoPedido],
+      providers: [
+        { provide: MessageService, useValue: avisos },
+        { provide: ApiPedidos, useValue: api },
+        { provide: GeneradorIdCambio, useValue: crearGeneradorFalso() },
+      ],
+    }).compileComponents();
+    fixture = TestBed.createComponent(DialogoPedido);
+    fixture.componentRef.setInput('idPedido', ID_PEDIDO);
+    fixture.componentRef.setInput('visible', true);
+    await estable();
+  }
+
+  beforeEach(() => {
+    api = crearApiPedidosFalsa();
+  });
+
+  afterEach(() => fixture.destroy());
+
+  const cuerpo = () => document.body;
+  const prueba = (id: string) => cuerpo().querySelector<HTMLElement>(`[data-prueba="${id}"]`);
+  const boton = (id: string) => cuerpo().querySelector<HTMLButtonElement>(`[data-prueba="${id}"] button`);
+  const campo = (id: string) => cuerpo().querySelector<HTMLTextAreaElement>(`[data-prueba="${id}"]`);
+
+  function escribir(id: string, texto: string): void {
+    const area = campo(id);
+    if (area === null) {
+      throw new Error(`No existe el campo ${id}`);
+    }
+    area.value = texto;
+    area.dispatchEvent(new Event('input'));
+  }
+
+  it('consulta el pedido al servidor y muestra líneas por sección con sus señales, cliente y nota', async () => {
+    await abrir();
+    expect(api.obtener).toHaveBeenCalledWith(ID_PEDIDO);
+    expect(cuerpo().textContent).toContain('Pedido P-000123');
+    expect(prueba('cliente')?.textContent).toContain('Ana Pérez');
+    expect(prueba('nota-cliente')?.textContent).toContain('Lo recojo el viernes');
+    expect(prueba('en-revision')).not.toBeNull();
+    expect(cuerpo().querySelectorAll('[data-prueba="linea"]')).toHaveLength(2);
+    const senales = Array.from(cuerpo().querySelectorAll('[data-prueba="senal"]')).map((e) => e.textContent);
+    expect(senales.join(' ')).toContain('Sin stock suficiente');
+    expect(senales.join(' ')).toContain('Código no vigente');
+    expect(cuerpo().textContent).toContain('Se reservaron 1 de 3; faltan 2.');
+    expect(cuerpo().textContent).toContain('Entrega inmediata');
+    expect(cuerpo().textContent).toContain('Por encargo');
+  });
+
+  it('RF-PED-08: exige la nota (3 a 300) y al enviarla quita la revisión con aviso', async () => {
+    await abrir();
+    api.resolverRevision.mockResolvedValue({ ...enRevision, enRevision: false, notaRevision: 'Te lo traigo el lunes' });
+    const cambiado = vi.fn();
+    fixture.componentInstance.cambiado.subscribe(cambiado);
+
+    boton('resolver-revision')?.click();
+    await estable();
+    boton('confirmar-revision')?.click();
+    await estable();
+    expect(prueba('error-nota')).not.toBeNull();
+    expect(api.resolverRevision).not.toHaveBeenCalled();
+
+    escribir('campo-nota-revision', '  Te lo traigo el lunes ');
+    await estable();
+    boton('confirmar-revision')?.click();
+    await estable();
+    expect(api.resolverRevision).toHaveBeenCalledWith(ID_PEDIDO, 'Te lo traigo el lunes');
+    expect(avisos.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'success', summary: 'Revisión resuelta' }));
+    expect(cambiado).toHaveBeenCalled();
+    expect(prueba('nota-revision')?.textContent).toContain('Te lo traigo el lunes');
+    expect(prueba('resolver-revision')).toBeNull();
+  });
+
+  it('PA-04 y CA-22: cancelar pide confirmación, envía idCambio y el motivo, y avisa', async () => {
+    await abrir(pedidoPrueba());
+    boton('cancelar')?.click();
+    await estable();
+    expect(prueba('panel-cancelar')?.textContent).toContain('no se puede deshacer');
+    expect(api.cancelar).not.toHaveBeenCalled();
+
+    escribir('campo-motivo', 'El cliente ya no lo quiere');
+    await estable();
+    boton('confirmar-cancelar')?.click();
+    await estable();
+    expect(api.cancelar).toHaveBeenCalledWith(ID_PEDIDO, ID_CAMBIO, 'El cliente ya no lo quiere');
+    expect(avisos.add).toHaveBeenCalledWith(expect.objectContaining({ summary: 'Pedido cancelado' }));
+    expect(prueba('estado-pedido')?.textContent).toContain('Cancelado');
+    expect(prueba('cancelar')).toBeNull();
+    // La respuesta de cancelar no trae `cliente`: se conserva el nombre que ya se veía.
+    expect(prueba('cliente')?.textContent).toContain('Ana Pérez');
+  });
+
+  it('RNF-07: un reintento de la misma cancelación reusa el idCambio; sin motivo envía null', async () => {
+    await abrir(pedidoPrueba());
+    api.cancelar
+      .mockRejectedValueOnce(new ErrorApi('SIN_CONEXION', 'Sin conexión', 0))
+      .mockResolvedValueOnce(pedidoPrueba({ estado: 'CANCELADO' }));
+    const generador = TestBed.inject(GeneradorIdCambio);
+
+    boton('cancelar')?.click();
+    await estable();
+    boton('confirmar-cancelar')?.click();
+    await estable();
+    expect(prueba('error-accion')?.textContent).toContain('Sin conexión');
+    boton('confirmar-cancelar')?.click();
+    await estable();
+    expect(api.cancelar).toHaveBeenCalledTimes(2);
+    expect(api.cancelar.mock.calls[1]).toEqual([ID_PEDIDO, ID_CAMBIO, null]);
+    expect(generador.generar).toHaveBeenCalledTimes(1);
+  });
+
+  it('con pago ya hecho avisa que la devolución es fuera de la app; un 409 se explica', async () => {
+    await abrir(pedidoPrueba({ estado: 'PAGO_CONFIRMADO' }));
+    api.cancelar.mockRejectedValue(new ErrorApi('TRANSICION_NO_PERMITIDA', 'x', 409));
+    boton('cancelar')?.click();
+    await estable();
+    expect(prueba('aviso-pago')).not.toBeNull();
+    boton('confirmar-cancelar')?.click();
+    await estable();
+    expect(prueba('error-accion')?.textContent).toContain(MENSAJE_TRANSICION_NO_PERMITIDA);
+  });
+
+  it('un pedido Entregado o Cancelado no ofrece cancelar; muestra quién canceló y el motivo', async () => {
+    await abrir(
+      pedidoPrueba({
+        estado: 'CANCELADO',
+        cancelacion: { por: 'CLIENTE', motivo: 'Me equivoqué', en: '2026-12-07T16:00:00.000Z' },
+      }),
+    );
+    expect(prueba('cancelar')).toBeNull();
+    expect(prueba('cancelacion')?.textContent).toContain('el cliente');
+    expect(prueba('cancelacion')?.textContent).toContain('Me equivoqué');
+  });
+
+  it('si no se puede cargar, lo dice con «Reintentar»', async () => {
+    api.obtener.mockRejectedValue(new ErrorApi('PEDIDO_NO_ENCONTRADO', 'x', 404));
+    avisos = { add: vi.fn() };
+    await TestBed.configureTestingModule({
+      imports: [DialogoPedido],
+      providers: [
+        { provide: MessageService, useValue: avisos },
+        { provide: ApiPedidos, useValue: api },
+        { provide: GeneradorIdCambio, useValue: crearGeneradorFalso() },
+      ],
+    }).compileComponents();
+    fixture = TestBed.createComponent(DialogoPedido);
+    fixture.componentRef.setInput('idPedido', ID_PEDIDO);
+    fixture.componentRef.setInput('visible', true);
+    await estable();
+    expect(prueba('error-pedido')?.textContent).toContain('No encontramos este pedido');
+  });
+});

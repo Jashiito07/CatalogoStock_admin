@@ -1,0 +1,297 @@
+/**
+ * Pedidos vistos por el Vendedor (F6: RF-PED-02, RF-PED-05, RF-PED-08, RF-SIN-06; D-113 a D-118).
+ * Forma de docs/contrato-api/pedidos.md. Capa de dominio: sin dependencias de frameworks.
+ */
+import { Dinero } from '../../compartido/dominio/dinero';
+
+/** Los diez estados del DERCA (sección 6). `PENDIENTE_SINCRONIZACION` solo existe en el celular. */
+export type EstadoPedido =
+  | 'PENDIENTE_SINCRONIZACION'
+  | 'RECIBIDO'
+  | 'PENDIENTE_PAGO'
+  | 'PAGO_EN_REVISION'
+  | 'PAGO_CONFIRMADO'
+  | 'PAGO_RECHAZADO'
+  | 'CONFIRMADO'
+  | 'PREPARADO'
+  | 'ENTREGADO'
+  | 'CANCELADO';
+
+export type TipoLinea = 'INMEDIATA' | 'ENCARGO';
+export type SenalLinea = 'SIN_STOCK' | 'CODIGO_NO_VIGENTE';
+export type TipoConflicto = 'STOCK' | 'PRECIO' | 'CODIGO';
+export type Severidad = 'success' | 'info' | 'warn' | 'danger' | 'secondary' | 'contrast';
+
+export interface LineaPedido {
+  readonly id: string;
+  readonly tipo: TipoLinea;
+  readonly productoId: string | null;
+  readonly catalogoId: string | null;
+  readonly codigos: readonly string[];
+  readonly nombre: string;
+  readonly precioUnitario: string | null;
+  readonly cantidad: number;
+  readonly total: string;
+  readonly cantidadReservada: number | null;
+  readonly senal: SenalLinea | null;
+  readonly precioAnterior: string | null;
+}
+
+export interface Cancelacion {
+  readonly por: string;
+  readonly motivo: string | null;
+  readonly en: string;
+}
+
+export interface Pedido {
+  readonly id: string;
+  readonly numero: string;
+  readonly estado: EstadoPedido;
+  readonly enRevision: boolean;
+  readonly nota: string | null;
+  readonly notaRevision: string | null;
+  readonly subtotalInmediata: string;
+  readonly subtotalEncargo: string;
+  readonly total: string;
+  readonly creadoEnDispositivo: string;
+  readonly creadoEn: string;
+  readonly actualizadoEn: string;
+  readonly cancelacion: Cancelacion | null;
+  readonly lineas: readonly LineaPedido[];
+  readonly cliente?: { readonly id: string; readonly nombre: string | null };
+}
+
+export interface PaginaPedidos {
+  readonly elementos: readonly Pedido[];
+  readonly pagina: number;
+  readonly tamanio: number;
+  readonly total: number;
+}
+
+export interface ConsultaPedidos {
+  readonly pagina: number;
+  readonly tamanio: number;
+  readonly estado?: EstadoPedido;
+  readonly enRevision?: true;
+}
+
+export interface Conflicto {
+  readonly id: string;
+  readonly pedidoId: string;
+  readonly numero: string;
+  readonly tipo: TipoConflicto;
+  readonly detalle: Readonly<Record<string, unknown>>;
+  readonly creadoEn: string;
+  readonly resueltoEn: string | null;
+}
+
+export interface PaginaConflictos {
+  readonly elementos: readonly Conflicto[];
+  readonly pagina: number;
+  readonly tamanio: number;
+  readonly total: number;
+}
+
+export const TAMANIO_PAGINA_PEDIDOS = 20;
+export const TAMANIO_PAGINA_CONFLICTOS = 20;
+/** Motivo de cancelación opcional y nota de revisión: hasta 300 caracteres (contrato). */
+export const LARGO_MAXIMO_TEXTO = 300;
+export const LARGO_MINIMO_NOTA_REVISION = 3;
+
+const ETIQUETAS_ESTADO: Readonly<Record<EstadoPedido, string>> = {
+  PENDIENTE_SINCRONIZACION: 'Pendiente de sincronización',
+  RECIBIDO: 'Recibido',
+  PENDIENTE_PAGO: 'Pendiente de pago',
+  PAGO_EN_REVISION: 'Pago en revisión',
+  PAGO_CONFIRMADO: 'Pago confirmado',
+  PAGO_RECHAZADO: 'Pago rechazado',
+  CONFIRMADO: 'Confirmado',
+  PREPARADO: 'Preparado',
+  ENTREGADO: 'Entregado',
+  CANCELADO: 'Cancelado',
+};
+
+const SEVERIDADES_ESTADO: Readonly<Record<EstadoPedido, Severidad>> = {
+  PENDIENTE_SINCRONIZACION: 'secondary',
+  RECIBIDO: 'info',
+  PENDIENTE_PAGO: 'warn',
+  PAGO_EN_REVISION: 'warn',
+  PAGO_CONFIRMADO: 'success',
+  PAGO_RECHAZADO: 'danger',
+  CONFIRMADO: 'success',
+  PREPARADO: 'info',
+  ENTREGADO: 'success',
+  CANCELADO: 'secondary',
+};
+
+export function etiquetaEstado(estado: EstadoPedido): string {
+  return ETIQUETAS_ESTADO[estado] ?? estado;
+}
+
+export function severidadEstado(estado: EstadoPedido): Severidad {
+  return SEVERIDADES_ESTADO[estado] ?? 'secondary';
+}
+
+/** Estados que el Vendedor puede usar como filtro (el servidor nunca guarda «Pendiente de sincronización»). */
+export const OPCIONES_ESTADO: readonly { readonly valor: EstadoPedido | 'TODOS'; readonly etiqueta: string }[] = [
+  { valor: 'TODOS', etiqueta: 'Todos' },
+  ...(Object.keys(ETIQUETAS_ESTADO) as EstadoPedido[])
+    .filter((estado) => estado !== 'PENDIENTE_SINCRONIZACION')
+    .map((valor) => ({ valor, etiqueta: ETIQUETAS_ESTADO[valor] })),
+];
+
+/** PA-04: se cancela desde cualquier estado excepto Entregado y Cancelado. */
+export function sePuedeCancelar(pedido: Pedido): boolean {
+  return pedido.estado !== 'ENTREGADO' && pedido.estado !== 'CANCELADO';
+}
+
+/** PA-04: si ya hubo pago, la devolución se gestiona fuera de la app. */
+export function huboPago(pedido: Pedido): boolean {
+  return (
+    pedido.estado === 'PAGO_CONFIRMADO' ||
+    pedido.estado === 'CONFIRMADO' ||
+    pedido.estado === 'PREPARADO'
+  );
+}
+
+export function etiquetaSenal(senal: SenalLinea): string {
+  return senal === 'SIN_STOCK' ? 'Sin stock suficiente' : 'Código no vigente';
+}
+
+/** Explica la señal de una línea para que el Vendedor sepa qué resolver. */
+export function explicacionSenal(linea: LineaPedido): string | null {
+  if (linea.senal === 'SIN_STOCK') {
+    const reservadas = linea.cantidadReservada ?? 0;
+    return reservadas > 0
+      ? `Se reservaron ${reservadas} de ${linea.cantidad}; faltan ${linea.cantidad - reservadas}.`
+      : `No hay unidades para reservar (pidió ${linea.cantidad}).`;
+  }
+  if (linea.senal === 'CODIGO_NO_VIGENTE') {
+    return 'El código ya no está en el catálogo vigente: no tiene precio ni suma al total.';
+  }
+  return null;
+}
+
+/** «Entrega inmediata» o «Por encargo» con los códigos del catálogo. */
+export function descripcionLinea(linea: LineaPedido): string {
+  if (linea.tipo === 'INMEDIATA') {
+    return 'Entrega inmediata';
+  }
+  return linea.codigos.length > 0 ? `Por encargo · Cód. ${linea.codigos.join(' + ')}` : 'Por encargo';
+}
+
+export function formatearMonto(texto: string | null): string {
+  if (texto === null) {
+    return '—';
+  }
+  return Dinero.esTextoValido(texto) ? Dinero.desdeTexto(texto).formatear() : texto;
+}
+
+export function lineasDeTipo(pedido: Pedido, tipo: TipoLinea): readonly LineaPedido[] {
+  return pedido.lineas.filter((linea) => linea.tipo === tipo);
+}
+
+/** Cuántas unidades suma el pedido (para la lista). */
+export function unidades(pedido: Pedido): number {
+  return pedido.lineas.reduce((suma, linea) => suma + linea.cantidad, 0);
+}
+
+export function quienCancelo(cancelacion: Cancelacion): string {
+  switch (cancelacion.por) {
+    case 'CLIENTE':
+      return 'el cliente';
+    case 'VENDEDOR':
+      return 'ti';
+    default:
+      return cancelacion.por;
+  }
+}
+
+const ETIQUETAS_CONFLICTO: Readonly<Record<TipoConflicto, string>> = {
+  STOCK: 'Stock',
+  PRECIO: 'Precio',
+  CODIGO: 'Código',
+};
+
+export function etiquetaConflicto(tipo: TipoConflicto): string {
+  return ETIQUETAS_CONFLICTO[tipo] ?? tipo;
+}
+
+export function severidadConflicto(tipo: TipoConflicto): Severidad {
+  return tipo === 'PRECIO' ? 'info' : 'warn';
+}
+
+function texto(valor: unknown): string | null {
+  if (typeof valor === 'string' && valor.trim() !== '') {
+    return valor;
+  }
+  if (typeof valor === 'number') {
+    return String(valor);
+  }
+  return null;
+}
+
+/** Describe el detalle del conflicto en palabras, sin mostrar JSON, empezando con mayúscula. */
+export function descripcionConflicto(conflicto: Conflicto): string {
+  const frase = describirConflicto(conflicto);
+  return frase.charAt(0).toUpperCase() + frase.slice(1);
+}
+
+function describirConflicto(conflicto: Conflicto): string {
+  const d = conflicto.detalle;
+  const nombre = texto(d['nombre']);
+  const prefijo = nombre ? `${nombre}: ` : '';
+  switch (conflicto.tipo) {
+    case 'STOCK': {
+      const pedida = texto(d['solicitada']);
+      const reservada = texto(d['reservada']);
+      if (pedida !== null && reservada !== null) {
+        return `${prefijo}pidió ${pedida} y solo se reservaron ${reservada}.`;
+      }
+      return `${prefijo}no alcanzó el stock.`;
+    }
+    case 'PRECIO': {
+      const visto = texto(d['precioVisto']);
+      const oficial = texto(d['precioServidor']);
+      if (visto !== null && oficial !== null) {
+        return `${prefijo}el cliente vio ${formatearMonto(visto)}; se cobra ${formatearMonto(oficial)}.`;
+      }
+      return `${prefijo}el precio cambió; prevalece el del servidor.`;
+    }
+    case 'CODIGO': {
+      const codigos = Array.isArray(d['codigos'])
+        ? (d['codigos'] as unknown[]).filter((c): c is string => typeof c === 'string')
+        : [];
+      return codigos.length > 0
+        ? `${prefijo}el código ${codigos.join(' + ')} ya no está en el catálogo vigente.`
+        : `${prefijo}el código ya no está en el catálogo vigente.`;
+    }
+    default:
+      return 'Conflicto registrado.';
+  }
+}
+
+export function paginaDesdeIndice(primero: number, tamanio: number): number {
+  return Math.floor(primero / tamanio) + 1;
+}
+
+/** Arma la consulta sin filtros vacíos. */
+export function construirConsultaPedidos(
+  pagina: number,
+  tamanio: number,
+  estado: EstadoPedido | 'TODOS',
+  soloEnRevision: boolean,
+): ConsultaPedidos {
+  return {
+    pagina,
+    tamanio,
+    ...(estado !== 'TODOS' ? { estado } : {}),
+    ...(soloEnRevision ? { enRevision: true as const } : {}),
+  };
+}
+
+/** Recorta y valida la nota de revisión (3 a 300 caracteres). */
+export function notaRevisionValida(nota: string): boolean {
+  const limpia = nota.trim();
+  return limpia.length >= LARGO_MINIMO_NOTA_REVISION && limpia.length <= LARGO_MAXIMO_TEXTO;
+}

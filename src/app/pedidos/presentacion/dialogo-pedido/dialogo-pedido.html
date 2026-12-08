@@ -1,0 +1,221 @@
+<p-dialog
+  [header]="titulo()"
+  [(visible)]="visible"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: '48rem', 'max-width': '96vw' }"
+  data-prueba="dialogo-pedido"
+>
+  @if (cargando() && !pedido()) {
+    <div class="cs-detalle__cargando">
+      <p-progressspinner strokeWidth="4" [style]="{ width: '2.5rem', height: '2.5rem' }" ariaLabel="Cargando pedido" />
+    </div>
+  }
+
+  @if (error(); as mensaje) {
+    <p-message severity="error" icon="pi pi-times-circle" role="alert" data-prueba="error-pedido">
+      <span>{{ mensaje }}</span>
+      <p-button label="Reintentar" icon="pi pi-refresh" [text]="true" size="small" (onClick)="cargar()" />
+    </p-message>
+  }
+
+  @if (pedido(); as p) {
+    <div class="cs-detalle">
+      <div class="cs-detalle__estado">
+        <p-tag [value]="etiquetaEstado(p.estado)" [severity]="severidadEstado(p.estado)" data-prueba="estado-pedido" />
+        @if (p.enRevision) {
+          <p-tag value="En revisión" severity="warn" icon="pi pi-exclamation-triangle" data-prueba="en-revision" />
+        }
+      </div>
+
+      <dl class="cs-detalle__datos">
+        <div>
+          <dt>Cliente</dt>
+          <dd data-prueba="cliente">{{ p.cliente?.nombre ?? 'Cliente sin nombre' }}</dd>
+        </div>
+        <div>
+          <dt>Recibido</dt>
+          <dd>{{ fechaHora(p.creadoEn) }}</dd>
+        </div>
+        <div>
+          <dt>Creado en el celular</dt>
+          <dd>{{ fechaHora(p.creadoEnDispositivo) }}</dd>
+        </div>
+      </dl>
+
+      @if (p.nota) {
+        <p class="cs-detalle__nota" data-prueba="nota-cliente">
+          <span class="cs-detalle__rotulo">Nota del cliente:</span> «{{ p.nota }}»
+        </p>
+      }
+
+      @if (p.cancelacion; as c) {
+        <p-message severity="secondary" icon="pi pi-ban" data-prueba="cancelacion">
+          Cancelado por {{ quienCancelo(c) }} el {{ fechaHora(c.en) }}.
+          @if (c.motivo) {
+            Motivo: «{{ c.motivo }}».
+          }
+        </p-message>
+      }
+
+      @if (p.notaRevision) {
+        <p-message severity="info" icon="pi pi-comment" data-prueba="nota-revision">
+          Tu propuesta al cliente: «{{ p.notaRevision }}»
+        </p-message>
+      }
+
+      @for (seccion of [{ titulo: 'Entrega inmediata', lineas: inmediatas() }, { titulo: 'Por encargo', lineas: encargos() }]; track seccion.titulo) {
+        @if (seccion.lineas.length > 0) {
+          <section class="cs-detalle__seccion" [attr.aria-label]="seccion.titulo">
+            <h3 class="cs-detalle__subtitulo">{{ seccion.titulo }}</h3>
+            <ul class="cs-detalle__lineas">
+              @for (linea of seccion.lineas; track linea.id) {
+                <li class="cs-detalle__linea" data-prueba="linea">
+                  <div class="cs-detalle__linea-principal">
+                    <span class="cs-detalle__nombre">{{ linea.nombre }}</span>
+                    <span class="cs-detalle__secundario">{{ descripcionLinea(linea) }}</span>
+                    @if (linea.senal) {
+                      <span class="cs-detalle__senal">
+                        <p-tag [value]="etiquetaSenal(linea.senal)" severity="warn" icon="pi pi-exclamation-triangle" data-prueba="senal" />
+                        <span class="cs-detalle__secundario">{{ explicacionSenal(linea) }}</span>
+                      </span>
+                    }
+                    @if (linea.precioAnterior) {
+                      <span class="cs-detalle__secundario" data-prueba="precio-anterior">
+                        El cliente vio {{ monto(linea.precioAnterior) }}; se cobra el precio actual.
+                      </span>
+                    }
+                  </div>
+                  <div class="cs-detalle__importe">
+                    <span class="cs-detalle__secundario">{{ linea.cantidad }} × {{ monto(linea.precioUnitario) }}</span>
+                    <strong>{{ monto(linea.total) }}</strong>
+                  </div>
+                </li>
+              }
+            </ul>
+          </section>
+        }
+      }
+
+      <dl class="cs-detalle__totales">
+        @if (inmediatas().length > 0 && encargos().length > 0) {
+          <div>
+            <dt>Entrega inmediata</dt>
+            <dd>{{ monto(p.subtotalInmediata) }}</dd>
+          </div>
+          <div>
+            <dt>Por encargo</dt>
+            <dd>{{ monto(p.subtotalEncargo) }}</dd>
+          </div>
+        }
+        <div class="cs-detalle__total">
+          <dt>Total</dt>
+          <dd data-prueba="total">{{ monto(p.total) }}</dd>
+        </div>
+      </dl>
+
+      @if (accion() === 'revision') {
+        <section class="cs-detalle__accion" aria-labelledby="titulo-revision" data-prueba="panel-revision">
+          <h3 id="titulo-revision" class="cs-detalle__subtitulo">Resolver la revisión</h3>
+          <p class="cs-detalle__ayuda">
+            Escribe al cliente la alternativa o la fecha que propones. Al enviarla, el pedido deja de
+            estar en revisión y sus conflictos quedan resueltos.
+          </p>
+          <label for="nota-revision" class="cs-detalle__rotulo">Propuesta para el cliente</label>
+          <textarea
+            pTextarea
+            id="nota-revision"
+            rows="3"
+            [ngModel]="nota()"
+            (ngModelChange)="nota.set($event)"
+            [maxlength]="largoMaximo"
+            [attr.aria-invalid]="errorNota() ? 'true' : null"
+            class="cs-detalle__entrada"
+            data-prueba="campo-nota-revision"
+          ></textarea>
+          @if (errorNota(); as mensaje) {
+            <small class="cs-detalle__error" role="alert" data-prueba="error-nota">{{ mensaje }}</small>
+          }
+        </section>
+      }
+
+      @if (accion() === 'cancelar') {
+        <section class="cs-detalle__accion" aria-labelledby="titulo-cancelar" data-prueba="panel-cancelar">
+          <h3 id="titulo-cancelar" class="cs-detalle__subtitulo">¿Cancelar el pedido {{ p.numero }}?</h3>
+          <p class="cs-detalle__ayuda">
+            Las unidades reservadas vuelven al inventario. Esta acción no se puede deshacer.
+          </p>
+          @if (avisoPago()) {
+            <p-message severity="warn" icon="pi pi-exclamation-triangle" data-prueba="aviso-pago">
+              Este pedido ya tiene un pago. La devolución del dinero la gestionas tú fuera de la app.
+            </p-message>
+          }
+          <label for="motivo-cancelacion" class="cs-detalle__rotulo">Motivo (opcional)</label>
+          <textarea
+            pTextarea
+            id="motivo-cancelacion"
+            rows="2"
+            [ngModel]="motivo()"
+            (ngModelChange)="motivo.set($event)"
+            [maxlength]="largoMaximo"
+            class="cs-detalle__entrada"
+            data-prueba="campo-motivo"
+          ></textarea>
+        </section>
+      }
+
+      @if (errorAccion(); as mensaje) {
+        <p-message severity="error" icon="pi pi-times-circle" role="alert" data-prueba="error-accion">{{ mensaje }}</p-message>
+      }
+    </div>
+  }
+
+  <ng-template #footer>
+    @if (pedido(); as p) {
+      @switch (accion()) {
+        @case ('revision') {
+          <p-button label="Volver" severity="secondary" [text]="true" (onClick)="volver()" [disabled]="enviando()" />
+          <p-button
+            label="Enviar propuesta"
+            icon="pi pi-send"
+            [loading]="enviando()"
+            (onClick)="resolverRevision()"
+            data-prueba="confirmar-revision"
+          />
+        }
+        @case ('cancelar') {
+          <p-button label="Volver" severity="secondary" [text]="true" (onClick)="volver()" [disabled]="enviando()" />
+          <p-button
+            label="Sí, cancelar pedido"
+            icon="pi pi-ban"
+            severity="danger"
+            [loading]="enviando()"
+            (onClick)="cancelar()"
+            data-prueba="confirmar-cancelar"
+          />
+        }
+        @default {
+          @if (puedeCancelar()) {
+            <p-button
+              label="Cancelar pedido"
+              icon="pi pi-ban"
+              severity="danger"
+              [outlined]="true"
+              (onClick)="abrir('cancelar')"
+              data-prueba="cancelar"
+            />
+          }
+          @if (p.enRevision) {
+            <p-button
+              label="Resolver revisión"
+              icon="pi pi-check-circle"
+              (onClick)="abrir('revision')"
+              data-prueba="resolver-revision"
+            />
+          }
+          <p-button label="Cerrar" severity="secondary" [text]="true" (onClick)="visible.set(false)" />
+        }
+      }
+    }
+  </ng-template>
+</p-dialog>
