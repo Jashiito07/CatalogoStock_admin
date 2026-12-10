@@ -1,3 +1,5 @@
+import { ApiPagos } from '../../../pagos/aplicacion/puertos';
+import { crearApiPagosFalsa } from '../../../pagos/pruebas/dobles-pagos';
 import { TestBed } from '@angular/core/testing';
 import { MessageService } from 'primeng/api';
 
@@ -36,7 +38,7 @@ describe('MiNegocio (RF-USU-08, T-1.4)', () => {
     api = { obtener: vi.fn().mockResolvedValue(VACIO), guardar: vi.fn().mockResolvedValue(COMPLETO) };
     await TestBed.configureTestingModule({
       imports: [MiNegocio],
-      providers: [MessageService, { provide: ApiPerfilComercial, useValue: api }],
+      providers: [MessageService, { provide: ApiPerfilComercial, useValue: api }, { provide: ApiPagos, useValue: crearApiPagosFalsa() }],
     }).compileComponents();
     avisos = TestBed.inject(MessageService);
   });

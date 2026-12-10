@@ -140,6 +140,54 @@ export const OPCIONES_ESTADO: readonly { readonly valor: EstadoPedido | 'TODOS';
     .map((valor) => ({ valor, etiqueta: ETIQUETAS_ESTADO[valor] })),
 ];
 
+/** RF-PED-06 / CA-21: a qué estado avanza el Vendedor el pedido, en orden. */
+export type EstadoAvance = 'CONFIRMADO' | 'PREPARADO' | 'ENTREGADO';
+
+export interface Avance {
+  readonly estado: EstadoAvance;
+  readonly etiqueta: string;
+  readonly icono: string;
+  readonly pregunta: string;
+  readonly ayuda: string;
+}
+
+const AVANCES: Partial<Record<EstadoPedido, Avance>> = {
+  PAGO_CONFIRMADO: {
+    estado: 'CONFIRMADO',
+    etiqueta: 'Confirmar pedido',
+    icono: 'pi pi-check',
+    pregunta: '¿Confirmar el pedido?',
+    ayuda: 'Confirma solo si ya verificaste que tienes todo disponible, también lo pedido por encargo (RN-17).',
+  },
+  CONFIRMADO: {
+    estado: 'PREPARADO',
+    etiqueta: 'Marcar como preparado',
+    icono: 'pi pi-box',
+    pregunta: '¿Marcar el pedido como preparado?',
+    ayuda: 'El cliente verá que su pedido está listo para la entrega.',
+  },
+  PREPARADO: {
+    estado: 'ENTREGADO',
+    etiqueta: 'Marcar como entregado',
+    icono: 'pi pi-flag',
+    pregunta: '¿Marcar el pedido como entregado?',
+    ayuda: 'Entregado es el último estado: después ya no se puede cancelar.',
+  },
+};
+
+/** El siguiente paso del Vendedor, o `null` si no le toca avanzar (CA-21: sin saltar estados). */
+export function siguienteAvance(pedido: Pedido): Avance | null {
+  const avance = AVANCES[pedido.estado] ?? null;
+  // RN-17: Confirmado exige la disponibilidad confirmada (sin revisión pendiente).
+  if (avance?.estado === 'CONFIRMADO' && pedido.enRevision) return null;
+  return avance;
+}
+
+/** Estados en los que el pedido tiene pagos para revisar o consultar. */
+export function tienePagos(pedido: Pedido): boolean {
+  return !['PENDIENTE_SINCRONIZACION', 'RECIBIDO'].includes(pedido.estado);
+}
+
 /** PA-04: se cancela desde cualquier estado excepto Entregado y Cancelado. */
 export function sePuedeCancelar(pedido: Pedido): boolean {
   return pedido.estado !== 'ENTREGADO' && pedido.estado !== 'CANCELADO';

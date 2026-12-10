@@ -76,6 +76,14 @@ describe('ApiPedidosHttp (contrato pedidos.md)', () => {
     await promesa;
   });
 
+  it('POST /pedidos/{id}/avanzar con el estado siguiente (RF-PED-06)', async () => {
+    const promesa = api.avanzar(ID_PEDIDO, 'PREPARADO');
+    const peticion = http.expectOne(`${BASE}/${ID_PEDIDO}/avanzar`);
+    expect(peticion.request.body).toEqual({ estado: 'PREPARADO' });
+    peticion.flush(pedidoPrueba({ estado: 'PREPARADO' }));
+    expect((await promesa).estado).toBe('PREPARADO');
+  });
+
   it('GET /pedidos/conflictos con resueltos y paginación', async () => {
     const promesa = api.conflictos(true, 1, 20);
     const peticion = http.expectOne((r) => r.url === `${BASE}/conflictos`);

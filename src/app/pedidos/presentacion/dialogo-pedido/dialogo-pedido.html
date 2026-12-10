@@ -114,6 +114,20 @@
         </div>
       </dl>
 
+      @if (conPagos()) {
+        <!-- F7: RF-PAG-06, RN-01, RN-02, CA-26 -->
+        <app-pagos-pedido [pedido]="p" (cambiado)="alCambiarPago($event)" />
+      }
+
+      @if (accion() === 'avanzar') {
+        @if (avance(); as siguiente) {
+          <section class="cs-detalle__accion" aria-labelledby="titulo-avanzar" data-prueba="panel-avanzar">
+            <h3 id="titulo-avanzar" class="cs-detalle__subtitulo">{{ siguiente.pregunta }}</h3>
+            <p class="cs-detalle__ayuda">{{ siguiente.ayuda }}</p>
+          </section>
+        }
+      }
+
       @if (accion() === 'revision') {
         <section class="cs-detalle__accion" aria-labelledby="titulo-revision" data-prueba="panel-revision">
           <h3 id="titulo-revision" class="cs-detalle__subtitulo">Resolver la revisión</h3>
@@ -183,6 +197,18 @@
             data-prueba="confirmar-revision"
           />
         }
+        @case ('avanzar') {
+          <p-button label="Volver" severity="secondary" [text]="true" (onClick)="volver()" [disabled]="enviando()" />
+          @if (avance(); as siguiente) {
+            <p-button
+              [label]="'Sí, ' + siguiente.etiqueta.toLowerCase()"
+              [icon]="siguiente.icono"
+              [loading]="enviando()"
+              (onClick)="avanzar()"
+              data-prueba="confirmar-avanzar"
+            />
+          }
+        }
         @case ('cancelar') {
           <p-button label="Volver" severity="secondary" [text]="true" (onClick)="volver()" [disabled]="enviando()" />
           <p-button
@@ -203,6 +229,14 @@
               [outlined]="true"
               (onClick)="abrir('cancelar')"
               data-prueba="cancelar"
+            />
+          }
+          @if (avance(); as siguiente) {
+            <p-button
+              [label]="siguiente.etiqueta"
+              [icon]="siguiente.icono"
+              (onClick)="abrir('avanzar')"
+              data-prueba="avanzar"
             />
           }
           @if (p.enRevision) {

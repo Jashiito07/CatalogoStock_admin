@@ -1,0 +1,147 @@
+<p-card class="cs-cuentas" data-prueba="cuentas-bancarias">
+  <ng-template #title>
+    <h2 class="cs-cuentas__titulo">Cuentas para transferencias</h2>
+  </ng-template>
+  <ng-template #subtitle>
+    Tus clientes verán estas cuentas cuando elijan pagar por transferencia. Puedes registrar hasta {{ maximo }}.
+  </ng-template>
+
+  @switch (estado()) {
+    @case ('cargando') {
+      <p role="status" aria-busy="true">Cargando tus cuentas…</p>
+    }
+    @case ('error') {
+      <p-message severity="error" icon="pi pi-times-circle" role="alert" data-prueba="error-cuentas">
+        No pudimos cargar tus cuentas.
+      </p-message>
+      <p-button label="Reintentar" icon="pi pi-refresh" severity="secondary" [outlined]="true" (onClick)="cargar()" />
+    }
+    @default {
+      @if (borradores().length === 0) {
+        <p-message severity="info" icon="pi pi-info-circle" data-prueba="sin-cuentas">
+          Todavía no registras cuentas: tus clientes no podrán pagar por transferencia.
+        </p-message>
+      }
+      @if (error(); as texto) {
+        <p-message severity="error" icon="pi pi-times-circle" role="alert" data-prueba="error-guardar-cuentas">{{ texto }}</p-message>
+      }
+
+      <div class="cs-cuentas__lista">
+        @for (cuenta of borradores(); track cuenta.clave; let i = $index) {
+          <fieldset class="cs-cuentas__cuenta" data-prueba="cuenta">
+            <legend class="cs-cuentas__leyenda">Cuenta {{ i + 1 }}</legend>
+            <div class="cs-cuentas__fila">
+              <div class="cs-campo">
+                <label [for]="'banco-' + cuenta.clave" class="cs-campo__etiqueta">Banco</label>
+                <input
+                  pInputText
+                  [id]="'banco-' + cuenta.clave"
+                  [ngModel]="cuenta.banco"
+                  (ngModelChange)="cambiar(i, 'banco', $event)"
+                  maxlength="60"
+                  placeholder="Ej.: Banco Pichincha"
+                  [invalid]="errorDe(i, 'banco') !== null"
+                  data-prueba="campo-banco"
+                />
+                @if (errorDe(i, 'banco'); as texto) {
+                  <p-message severity="error" variant="simple" size="small">{{ texto }}</p-message>
+                }
+              </div>
+              <div class="cs-campo">
+                <label [for]="'tipo-' + cuenta.clave" class="cs-campo__etiqueta">Tipo</label>
+                <p-select
+                  [inputId]="'tipo-' + cuenta.clave"
+                  [options]="tipos"
+                  optionLabel="etiqueta"
+                  optionValue="valor"
+                  [ngModel]="cuenta.tipo"
+                  (ngModelChange)="cambiar(i, 'tipo', $event)"
+                  appendTo="body"
+                  [fluid]="true"
+                />
+              </div>
+            </div>
+            <div class="cs-cuentas__fila">
+              <div class="cs-campo">
+                <label [for]="'numero-' + cuenta.clave" class="cs-campo__etiqueta">Número de cuenta</label>
+                <input
+                  pInputText
+                  [id]="'numero-' + cuenta.clave"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  [ngModel]="cuenta.numero"
+                  (ngModelChange)="cambiar(i, 'numero', $event)"
+                  maxlength="24"
+                  [invalid]="errorDe(i, 'numero') !== null"
+                  data-prueba="campo-numero"
+                />
+                @if (errorDe(i, 'numero'); as texto) {
+                  <p-message severity="error" variant="simple" size="small">{{ texto }}</p-message>
+                }
+              </div>
+              <div class="cs-campo">
+                <label [for]="'identificacion-' + cuenta.clave" class="cs-campo__etiqueta">Cédula o RUC del titular</label>
+                <input
+                  pInputText
+                  [id]="'identificacion-' + cuenta.clave"
+                  inputmode="numeric"
+                  autocomplete="off"
+                  [ngModel]="cuenta.identificacion"
+                  (ngModelChange)="cambiar(i, 'identificacion', $event)"
+                  maxlength="15"
+                  [invalid]="errorDe(i, 'identificacion') !== null"
+                  data-prueba="campo-identificacion"
+                />
+                @if (errorDe(i, 'identificacion'); as texto) {
+                  <p-message severity="error" variant="simple" size="small">{{ texto }}</p-message>
+                }
+              </div>
+            </div>
+            <div class="cs-campo">
+              <label [for]="'titular-' + cuenta.clave" class="cs-campo__etiqueta">Titular</label>
+              <input
+                pInputText
+                [id]="'titular-' + cuenta.clave"
+                [ngModel]="cuenta.titular"
+                (ngModelChange)="cambiar(i, 'titular', $event)"
+                maxlength="80"
+                [invalid]="errorDe(i, 'titular') !== null"
+                data-prueba="campo-titular"
+              />
+              @if (errorDe(i, 'titular'); as texto) {
+                <p-message severity="error" variant="simple" size="small">{{ texto }}</p-message>
+              }
+            </div>
+            <div class="cs-cuentas__quitar">
+              <p-button
+                label="Quitar"
+                icon="pi pi-trash"
+                severity="danger"
+                [text]="true"
+                size="small"
+                [ariaLabel]="'Quitar la cuenta ' + (i + 1)"
+                (onClick)="quitar(i)"
+                data-prueba="quitar-cuenta"
+              />
+            </div>
+          </fieldset>
+        }
+      </div>
+
+      <div class="cs-cuentas__acciones">
+        <p-button
+          label="Agregar cuenta"
+          icon="pi pi-plus"
+          severity="secondary"
+          [outlined]="true"
+          [disabled]="borradores().length >= maximo"
+          (onClick)="agregar()"
+          data-prueba="agregar-cuenta"
+        />
+        <p-button label="Guardar cuentas" icon="pi pi-save" [loading]="guardando()" (onClick)="guardar()" data-prueba="guardar-cuentas" />
+      </div>
+    }
+  }
+</p-card>
+
+<p-confirmdialog key="cuentas" />

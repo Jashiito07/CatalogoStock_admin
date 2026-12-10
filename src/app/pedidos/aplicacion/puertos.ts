@@ -1,4 +1,4 @@
-import { ConsultaPedidos, PaginaConflictos, PaginaPedidos, Pedido } from '../dominio/pedido';
+import { ConsultaPedidos, EstadoAvance, PaginaConflictos, PaginaPedidos, Pedido } from '../dominio/pedido';
 
 /**
  * Puerto hacia la API de pedidos (docs/contrato-api/pedidos.md), vista del Vendedor. Los errores
@@ -16,6 +16,9 @@ export abstract class ApiPedidos {
 
   /** POST /pedidos/{id}/revision (RF-PED-08): 409 `PEDIDO_SIN_REVISION`. */
   abstract resolverRevision(id: string, nota: string): Promise<Pedido>;
+
+  /** POST /pedidos/{id}/avanzar (RF-PED-06, CA-21): Confirmado → Preparado → Entregado. */
+  abstract avanzar(id: string, estado: EstadoAvance): Promise<Pedido>;
 
   /** GET /pedidos/conflictos (RF-SIN-06, RN-12). */
   abstract conflictos(resueltos: boolean, pagina: number, tamanio: number): Promise<PaginaConflictos>;
