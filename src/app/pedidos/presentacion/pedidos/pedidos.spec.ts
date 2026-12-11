@@ -1,3 +1,5 @@
+import { ApiPagos } from '../../../pagos/aplicacion/puertos';
+import { crearApiPagosFalsa } from '../../../pagos/pruebas/dobles-pagos';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MessageService } from 'primeng/api';
 
@@ -33,6 +35,7 @@ describe('Pedidos (RF-PED-02, RF-PED-08, RF-SIN-06)', () => {
         { provide: MessageService, useValue: { add: vi.fn() } },
         { provide: ApiPedidos, useValue: api },
         { provide: GeneradorIdCambio, useValue: crearGeneradorFalso() },
+        { provide: ApiPagos, useValue: crearApiPagosFalsa() },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(Pedidos);

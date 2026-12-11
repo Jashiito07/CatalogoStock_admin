@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { URL_API } from '../../compartido/infraestructura/http/url-api';
 import { ApiPedidos, GeneradorIdCambio } from '../aplicacion/puertos';
-import { ConsultaPedidos, PaginaConflictos, PaginaPedidos, Pedido } from '../dominio/pedido';
+import { ConsultaPedidos, EstadoAvance, PaginaConflictos, PaginaPedidos, Pedido } from '../dominio/pedido';
 import { GeneradorIdCambioCrypto } from './generar-uuid';
 
 export const RUTA_PEDIDOS = '/pedidos';
@@ -47,6 +47,10 @@ export class ApiPedidosHttp extends ApiPedidos {
 
   resolverRevision(id: string, nota: string): Promise<Pedido> {
     return firstValueFrom(this.http.post<Pedido>(`${this.ruta(id)}/revision`, { nota }));
+  }
+
+  avanzar(id: string, estado: EstadoAvance): Promise<Pedido> {
+    return firstValueFrom(this.http.post<Pedido>(`${this.ruta(id)}/avanzar`, { estado }));
   }
 
   conflictos(resueltos: boolean, pagina: number, tamanio: number): Promise<PaginaConflictos> {

@@ -4,6 +4,7 @@ import { ApiPedidos, GeneradorIdCambio } from '../aplicacion/puertos';
 import {
   Conflicto,
   ConsultaPedidos,
+  EstadoAvance,
   LineaPedido,
   PaginaConflictos,
   PaginaPedidos,
@@ -76,6 +77,7 @@ export interface ApiPedidosFalsa extends ApiPedidos {
   cancelar: Mock<(id: string, idCambio: string, motivo: string | null) => Promise<Pedido>>;
   resolverRevision: Mock<(id: string, nota: string) => Promise<Pedido>>;
   conflictos: Mock<(resueltos: boolean, pagina: number, tamanio: number) => Promise<PaginaConflictos>>;
+  avanzar: Mock<(id: string, estado: EstadoAvance) => Promise<Pedido>>;
 }
 
 export function crearApiPedidosFalsa(): ApiPedidosFalsa {
@@ -84,6 +86,7 @@ export function crearApiPedidosFalsa(): ApiPedidosFalsa {
     obtener: vi.fn().mockResolvedValue(pedidoPrueba()),
     cancelar: vi.fn().mockResolvedValue(pedidoPrueba({ estado: 'CANCELADO', cliente: undefined })),
     resolverRevision: vi.fn().mockResolvedValue(pedidoPrueba()),
+    avanzar: vi.fn().mockResolvedValue(pedidoPrueba({ estado: 'CONFIRMADO', cliente: undefined })),
     conflictos: vi.fn().mockResolvedValue({ elementos: [conflictoPrueba()], pagina: 1, tamanio: 20, total: 1 }),
   } as unknown as ApiPedidosFalsa;
 }

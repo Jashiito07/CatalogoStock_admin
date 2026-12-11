@@ -9,6 +9,7 @@ import { SelectModule } from 'primeng/select';
 
 import { ErrorApi } from '../../../compartido/aplicacion/error-api';
 import { MENSAJE_ERROR_DESCONOCIDO } from '../../../compartido/infraestructura/http/interceptor-errores';
+import { CuentasBancarias } from '../../../pagos/presentacion/cuentas-bancarias/cuentas-bancarias';
 import { ApiPerfilComercial } from '../../aplicacion/perfil-comercial.puerto';
 import {
   CampoPerfilComercial,
@@ -31,7 +32,15 @@ type Estado = 'cargando' | 'listo' | 'error';
  */
 @Component({
   selector: 'app-mi-negocio',
-  imports: [ReactiveFormsModule, CardModule, InputTextModule, SelectModule, ButtonModule, MessageModule],
+  imports: [
+    ReactiveFormsModule,
+    CardModule,
+    InputTextModule,
+    SelectModule,
+    ButtonModule,
+    MessageModule,
+    CuentasBancarias,
+  ],
   templateUrl: './mi-negocio.html',
   styleUrl: './mi-negocio.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,

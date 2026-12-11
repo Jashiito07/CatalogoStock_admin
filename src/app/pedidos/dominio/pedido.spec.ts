@@ -12,6 +12,8 @@ import {
   quienCancelo,
   sePuedeCancelar,
   severidadEstado,
+  siguienteAvance,
+  tienePagos,
   unidades,
 } from './pedido';
 import { conflictoPrueba, lineaPrueba, pedidoPrueba } from '../pruebas/dobles-pedidos';
@@ -31,6 +33,18 @@ describe('Pedido en el panel (F6)', () => {
     expect(sePuedeCancelar(pedidoPrueba({ estado: 'PREPARADO' }))).toBe(true);
     expect(sePuedeCancelar(pedidoPrueba({ estado: 'ENTREGADO' }))).toBe(false);
     expect(sePuedeCancelar(pedidoPrueba({ estado: 'CANCELADO' }))).toBe(false);
+  });
+
+  it('CA-21 / RN-17: el siguiente paso del Vendedor, sin saltar estados', () => {
+    expect(siguienteAvance(pedidoPrueba({ estado: 'PAGO_CONFIRMADO' }))?.estado).toBe('CONFIRMADO');
+    expect(siguienteAvance(pedidoPrueba({ estado: 'PAGO_CONFIRMADO', enRevision: true }))).toBeNull();
+    expect(siguienteAvance(pedidoPrueba({ estado: 'CONFIRMADO' }))?.estado).toBe('PREPARADO');
+    expect(siguienteAvance(pedidoPrueba({ estado: 'PREPARADO' }))?.estado).toBe('ENTREGADO');
+    for (const estado of ['RECIBIDO', 'PENDIENTE_PAGO', 'PAGO_EN_REVISION', 'ENTREGADO', 'CANCELADO'] as const) {
+      expect(siguienteAvance(pedidoPrueba({ estado }))).toBeNull();
+    }
+    expect(tienePagos(pedidoPrueba({ estado: 'RECIBIDO' }))).toBe(false);
+    expect(tienePagos(pedidoPrueba({ estado: 'PAGO_EN_REVISION' }))).toBe(true);
   });
 
   it('PA-04: avisa de la devolución cuando ya hubo pago', () => {

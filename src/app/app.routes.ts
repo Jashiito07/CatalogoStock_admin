@@ -9,6 +9,7 @@ import { proveerClientes } from './clientes/infraestructura/api-clientes.http';
 import { proveerInventario } from './inventario/infraestructura/api-inventario.http';
 import { proveerMarcas } from './marcas/infraestructura/api-marcas.http';
 import { negocioConfigurado, negocioSinConfigurar } from './marcas/presentacion/guardias-marcas';
+import { proveerPagos } from './pagos/infraestructura/api-pagos.http';
 import { proveerPedidos } from './pedidos/infraestructura/api-pedidos.http';
 import { proveerProductos } from './productos/infraestructura/api-productos.http';
 import { soloSinSesion, soloVendedor } from './usuarios/presentacion/guardias';
@@ -123,7 +124,7 @@ export const routes: Routes = [
         // F6: pedidos, revisión y conflictos (RF-PED-02, RF-PED-05, RF-PED-08, RF-SIN-06).
         path: 'pedidos',
         title: 'Pedidos · CatálogoStock',
-        providers: [proveerPedidos()],
+        providers: [proveerPedidos(), proveerPagos()],
         loadComponent: () => import('./pedidos/presentacion/pedidos/pedidos').then((m) => m.Pedidos),
       },
       {
@@ -145,7 +146,7 @@ export const routes: Routes = [
         // RF-USU-08, T-1.4: perfil comercial del Vendedor («Mi negocio» en el menú de cuenta).
         path: 'mi-negocio',
         title: 'Mi negocio · CatálogoStock',
-        providers: [{ provide: ApiPerfilComercial, useClass: ApiPerfilComercialHttp }],
+        providers: [{ provide: ApiPerfilComercial, useClass: ApiPerfilComercialHttp }, proveerPagos()],
         loadComponent: () =>
           import('./usuarios/presentacion/mi-negocio/mi-negocio').then((m) => m.MiNegocio),
       },

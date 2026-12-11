@@ -1,3 +1,5 @@
+import { ApiPagos } from '../../../pagos/aplicacion/puertos';
+import { crearApiPagosFalsa } from '../../../pagos/pruebas/dobles-pagos';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MessageService } from 'primeng/api';
 
@@ -55,6 +57,7 @@ describe('DialogoPedido (RF-PED-02, RF-PED-05, RF-PED-08)', () => {
         { provide: MessageService, useValue: avisos },
         { provide: ApiPedidos, useValue: api },
         { provide: GeneradorIdCambio, useValue: crearGeneradorFalso() },
+        { provide: ApiPagos, useValue: crearApiPagosFalsa() },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(DialogoPedido);
@@ -172,6 +175,32 @@ describe('DialogoPedido (RF-PED-02, RF-PED-05, RF-PED-08)', () => {
     expect(prueba('error-accion')?.textContent).toContain(MENSAJE_TRANSICION_NO_PERMITIDA);
   });
 
+  it('CA-21 / RN-17: avanza un paso con confirmación y muestra la sección de pagos', async () => {
+    await abrir(pedidoPrueba({ estado: 'PAGO_CONFIRMADO' }));
+    expect(prueba('pagos-pedido')).not.toBeNull();
+    expect(boton('avanzar')?.textContent).toContain('Confirmar pedido');
+    boton('avanzar')?.click();
+    await estable();
+    expect(prueba('panel-avanzar')?.textContent).toContain('¿Confirmar el pedido?');
+    expect(api.avanzar).not.toHaveBeenCalled();
+    boton('confirmar-avanzar')?.click();
+    await estable();
+    expect(api.avanzar).toHaveBeenCalledWith(ID_PEDIDO, 'CONFIRMADO');
+    expect(avisos.add).toHaveBeenCalledWith(expect.objectContaining({ summary: 'Pedido actualizado' }));
+    // La respuesta no trae `cliente`: se conserva el nombre.
+    expect(prueba('cliente')?.textContent).toContain('Ana Pérez');
+    expect(boton('avanzar')?.textContent).toContain('Marcar como preparado');
+  });
+
+  it('RN-17: con revisión pendiente no ofrece confirmar el pedido; en Recibido no hay pagos', async () => {
+    await abrir(pedidoPrueba({ estado: 'PAGO_CONFIRMADO', enRevision: true }));
+    expect(prueba('avanzar')).toBeNull();
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    await abrir(pedidoPrueba());
+    expect(prueba('pagos-pedido')).toBeNull();
+  });
+
   it('un pedido Entregado o Cancelado no ofrece cancelar; muestra quién canceló y el motivo', async () => {
     await abrir(
       pedidoPrueba({
@@ -193,6 +222,7 @@ describe('DialogoPedido (RF-PED-02, RF-PED-05, RF-PED-08)', () => {
         { provide: MessageService, useValue: avisos },
         { provide: ApiPedidos, useValue: api },
         { provide: GeneradorIdCambio, useValue: crearGeneradorFalso() },
+        { provide: ApiPagos, useValue: crearApiPagosFalsa() },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(DialogoPedido);

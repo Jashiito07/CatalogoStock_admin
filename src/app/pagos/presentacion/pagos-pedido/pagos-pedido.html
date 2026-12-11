@@ -1,0 +1,127 @@
+<section class="cs-pagos" aria-labelledby="titulo-pagos" data-prueba="pagos-pedido">
+  <h3 id="titulo-pagos" class="cs-pagos__titulo">Pagos</h3>
+
+  @if (error(); as texto) {
+    <p-message severity="error" icon="pi pi-times-circle" role="alert" data-prueba="error-pagos">
+      <span>{{ texto }}</span>
+      <p-button label="Reintentar" icon="pi pi-refresh" [text]="true" size="small" (onClick)="cargar()" />
+    </p-message>
+  }
+
+  @if (!cargando() && pagos().length === 0 && !error()) {
+    <p class="cs-pagos__ayuda" data-prueba="sin-pagos">El cliente todavía no registró una transferencia.</p>
+  }
+
+  <ul class="cs-pagos__lista">
+    @for (pago of pagos(); track pago.id) {
+      <li class="cs-pagos__pago" data-prueba="pago">
+        <div class="cs-pagos__cabecera">
+          <strong class="cs-pagos__monto">{{ monto(pago.monto) }}</strong>
+          <p-tag [value]="etiqueta(pago.estado)" [severity]="severidad(pago.estado)" />
+        </div>
+        <span class="cs-pagos__ayuda">Transferencia del {{ fecha(pago.fecha) }} · Ref. {{ pago.referencia }}</span>
+        @if (!pago.montoCoincide) {
+          <span class="cs-pagos__alerta" data-prueba="monto-distinto">
+            <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+            El monto no coincide con el total del pedido ({{ monto(pago.totalPedido) }}).
+          </span>
+        }
+        @if (pago.motivoRechazo) {
+          <span class="cs-pagos__ayuda">Motivo del rechazo: «{{ pago.motivoRechazo }}»</span>
+        }
+        <div>
+          <p-button
+            [label]="comprobante()?.idPago === pago.id ? 'Ocultar comprobante' : 'Ver comprobante'"
+            icon="pi pi-file"
+            severity="secondary"
+            [outlined]="true"
+            size="small"
+            [loading]="abriendo() === pago.id"
+            (onClick)="verComprobante(pago)"
+            data-prueba="ver-comprobante"
+          />
+        </div>
+        @if (comprobante(); as archivo) {
+          @if (archivo.idPago === pago.id) {
+            <div class="cs-pagos__comprobante" data-prueba="comprobante">
+              @if (archivo.pdf) {
+                <a [href]="archivo.url" target="_blank" rel="noopener">Abrir el PDF del comprobante en otra pestaña</a>
+              } @else {
+                <img [src]="archivo.url" alt="Comprobante de la transferencia" />
+              }
+            </div>
+          }
+        }
+      </li>
+    }
+  </ul>
+
+  @if (porRevisar(); as pago) {
+    <div class="cs-pagos__revision" data-prueba="revisar-pago">
+      @if (accion() === 'rechazar') {
+        <label for="motivo-rechazo" class="cs-pagos__etiqueta">Motivo del rechazo (lo verá el cliente)</label>
+        <textarea
+          pTextarea
+          id="motivo-rechazo"
+          rows="2"
+          [ngModel]="motivo()"
+          (ngModelChange)="motivo.set($event)"
+          [maxlength]="largoMaximo"
+          [attr.aria-invalid]="errorMotivo() ? 'true' : null"
+          class="cs-pagos__entrada"
+          data-prueba="campo-motivo-rechazo"
+        ></textarea>
+        @if (errorMotivo(); as texto) {
+          <small class="cs-pagos__error" role="alert" data-prueba="error-motivo">{{ texto }}</small>
+        }
+        <div class="cs-pagos__acciones">
+          <p-button label="Volver" severity="secondary" [text]="true" [disabled]="enviando()" (onClick)="volver()" />
+          <p-button
+            label="Rechazar pago"
+            icon="pi pi-times"
+            severity="danger"
+            [loading]="enviando()"
+            (onClick)="rechazar()"
+            data-prueba="confirmar-rechazo"
+          />
+        </div>
+      } @else {
+        <div class="cs-pagos__verificacion">
+          <p-checkbox
+            inputId="pago-verificado"
+            [binary]="true"
+            [ngModel]="verificado()"
+            (ngModelChange)="verificado.set($event)"
+            data-prueba="verificado"
+          />
+          <label for="pago-verificado">
+            Revisé en mi cuenta que llegó el dinero: el monto, la fecha y la referencia coinciden.
+          </label>
+        </div>
+        <div class="cs-pagos__acciones">
+          <p-button
+            label="Rechazar"
+            icon="pi pi-times"
+            severity="danger"
+            [outlined]="true"
+            [disabled]="enviando()"
+            (onClick)="abrirRechazo()"
+            data-prueba="rechazar-pago"
+          />
+          <p-button
+            label="Confirmar pago"
+            icon="pi pi-check"
+            [disabled]="!verificado()"
+            [loading]="enviando()"
+            (onClick)="confirmar()"
+            data-prueba="confirmar-pago"
+          />
+        </div>
+      }
+    </div>
+  }
+
+  @if (errorAccion(); as texto) {
+    <p-message severity="error" icon="pi pi-times-circle" role="alert" data-prueba="error-accion-pago">{{ texto }}</p-message>
+  }
+</section>

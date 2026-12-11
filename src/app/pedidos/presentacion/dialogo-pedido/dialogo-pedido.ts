@@ -20,6 +20,7 @@ import { TagModule } from 'primeng/tag';
 import { TextareaModule } from 'primeng/textarea';
 
 import { fechaHoraEcuador } from '../../../compartido/dominio/fecha-ecuador';
+import { PagosPedido } from '../../../pagos/presentacion/pagos-pedido/pagos-pedido';
 import { mensajeDeErrorDePedidos } from '../../aplicacion/mensajes-pedidos';
 import { ApiPedidos, GeneradorIdCambio } from '../../aplicacion/puertos';
 import {
@@ -37,9 +38,11 @@ import {
   quienCancelo,
   sePuedeCancelar,
   severidadEstado,
+  siguienteAvance,
+  tienePagos,
 } from '../../dominio/pedido';
 
-type Accion = 'ninguna' | 'revision' | 'cancelar';
+type Accion = 'ninguna' | 'revision' | 'cancelar' | 'avanzar';
 
 /**
  * Detalle de un pedido para el Vendedor (RF-PED-02, RF-PED-05, RF-PED-08): líneas por sección con
@@ -56,6 +59,7 @@ type Accion = 'ninguna' | 'revision' | 'cancelar';
     MessageModule,
     TextareaModule,
     ProgressSpinnerModule,
+    PagosPedido,
   ],
   templateUrl: './dialogo-pedido.html',
   styleUrl: './dialogo-pedido.scss',
@@ -103,6 +107,15 @@ export class DialogoPedido {
   protected readonly puedeCancelar = computed(() => {
     const pedido = this.pedido();
     return pedido !== null && sePuedeCancelar(pedido);
+  });
+  /** RF-PED-06 / CA-21: el siguiente estado al que el Vendedor puede llevar el pedido. */
+  protected readonly avance = computed(() => {
+    const pedido = this.pedido();
+    return pedido === null ? null : siguienteAvance(pedido);
+  });
+  protected readonly conPagos = computed(() => {
+    const pedido = this.pedido();
+    return pedido !== null && tienePagos(pedido);
   });
   protected readonly avisoPago = computed(() => {
     const pedido = this.pedido();
@@ -183,6 +196,26 @@ export class DialogoPedido {
       'Revisión resuelta',
       `${pedido.numero}: el cliente verá tu propuesta.`,
     );
+  }
+
+  /** RF-PED-06 / CA-21: Confirmado → Preparado → Entregado, sin saltar estados. */
+  protected async avanzar(): Promise<void> {
+    const pedido = this.pedido();
+    const avance = this.avance();
+    if (pedido === null || avance === null || this.enviando()) {
+      return;
+    }
+    await this.ejecutar(
+      () => this.api.avanzar(pedido.id, avance.estado),
+      'Pedido actualizado',
+      `${pedido.numero}: ${etiquetaEstado(avance.estado)}.`,
+    );
+  }
+
+  /** F7: el pago se confirmó o se rechazó en la sección «Pagos». */
+  protected alCambiarPago(actualizado: Pedido): void {
+    this.pedido.set({ ...actualizado, cliente: actualizado.cliente ?? this.pedido()?.cliente });
+    this.cambiado.emit(actualizado);
   }
 
   protected async cancelar(): Promise<void> {
