@@ -43,17 +43,16 @@
   font-size: 0.8125rem;
 }
 
-// Aviso de monto distinto: icono con el Acento y texto en el color de texto (RNF-11).
+// Aviso de monto distinto: texto e icono en el color de texto, con el borde del Acento
+// (el Acento nunca se usa como color de texto, RNF-11).
 .cs-pagos__alerta {
   display: flex;
   align-items: center;
   gap: 0.375rem;
+  padding-inline-start: 0.5rem;
+  border-inline-start: 3px solid var(--cs-acento);
   font-size: 0.875rem;
   font-weight: 600;
-
-  i {
-    color: var(--cs-acento);
-  }
 }
 
 .cs-pagos__comprobante img {
