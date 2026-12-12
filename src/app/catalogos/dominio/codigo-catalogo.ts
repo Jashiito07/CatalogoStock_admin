@@ -33,6 +33,16 @@ export interface CodigoCatalogo {
   readonly corregido: boolean;
   /** D-111: parte 1 o 2 de un SET de combinación; `null` si es un producto normal. */
   readonly combinacion?: { readonly grupo: string; readonly parte: 1 | 2 } | null;
+  /** D-119: dónde está impreso en su página, en % (botón «Pedir» de la revista); `null` sin zona. */
+  readonly zona?: ZonaCodigo | null;
+}
+
+/** Rectángulo en porcentaje de la página (0 a 100), con el origen arriba a la izquierda. */
+export interface ZonaCodigo {
+  readonly x: number;
+  readonly y: number;
+  readonly ancho: number;
+  readonly alto: number;
 }
 
 export interface IndiceCodigos {
