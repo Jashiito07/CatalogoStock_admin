@@ -77,7 +77,7 @@ export class CodigosCatalogo implements OnInit {
   protected readonly partesDelSet = partesDelSet;
   protected readonly nombreMaximo = NOMBRE_CODIGO_MAXIMO;
 
-  private readonly idCatalogo = signal<string>('');
+  protected readonly idCatalogo = signal<string>('');
   protected readonly catalogo = computed(
     () => this.catalogos.elementos().find((c) => c.id === this.idCatalogo()) ?? null,
   );

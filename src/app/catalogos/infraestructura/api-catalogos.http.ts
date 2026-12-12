@@ -5,6 +5,7 @@ import { filter, firstValueFrom, map, tap } from 'rxjs';
 import { URL_API } from '../../compartido/infraestructura/http/url-api';
 import { EstadoCatalogos } from '../aplicacion/estado-catalogos';
 import { ApiCatalogos, NuevoCatalogo, VisorPdf } from '../aplicacion/puertos';
+import { CambioZona, IndicePaginas } from '../dominio/botones-revista';
 import { Catalogo, porcentajeDeSubida } from '../dominio/catalogo';
 import { CambiosCodigo, CodigoCatalogo, IndiceCodigos } from '../dominio/codigo-catalogo';
 import { VisorPdfNavegador } from './visor-pdf.navegador';
@@ -13,6 +14,21 @@ export const RUTA_CATALOGOS = '/catalogos';
 
 interface ListaApi<T> {
   readonly elementos: readonly T[];
+}
+
+/**
+ * URL de una ruta del contrato (`/api/v1/...`) con la **misma base que `URL_API`** (relativa en la
+ * versión publicada, absoluta en desarrollo), para que el interceptor le ponga el token. Solo del
+ * mismo servidor y dentro de la API: la imagen lleva la sesión y no debe ir a otro lado (S-14).
+ */
+export function resolverRutaApi(urlApi: string, ruta: string): string {
+  const base = new URL(urlApi, 'http://panel.local');
+  const completa = new URL(ruta, base);
+  const prefijo = base.pathname.replace(/\/$/, '');
+  if (completa.origin !== base.origin || !completa.pathname.startsWith(`${prefijo}/`)) {
+    throw new Error('La imagen no es de la API.');
+  }
+  return `${urlApi.replace(/\/$/, '')}${completa.pathname.slice(prefijo.length)}${completa.search}`;
 }
 
 /**
@@ -82,6 +98,22 @@ export class ApiCatalogosHttp extends ApiCatalogos {
         `${this.ruta(idCatalogo)}/codigos/${encodeURIComponent(idCodigo)}`,
         cambios,
       ),
+    );
+  }
+
+  listarPaginas(idCatalogo: string): Promise<IndicePaginas> {
+    return firstValueFrom(this.http.get<IndicePaginas>(`${this.ruta(idCatalogo)}/paginas`));
+  }
+
+  async imagenPagina(url: string): Promise<Blob> {
+    return firstValueFrom(this.http.get(resolverRutaApi(this.urlApi, url), { responseType: 'blob' }));
+  }
+
+  ajustarZonas(idCatalogo: string, cambios: readonly CambioZona[]): Promise<readonly CodigoCatalogo[]> {
+    return firstValueFrom(
+      this.http
+        .patch<ListaApi<CodigoCatalogo>>(`${this.ruta(idCatalogo)}/zonas`, { cambios })
+        .pipe(map((r) => r.elementos)),
     );
   }
 }

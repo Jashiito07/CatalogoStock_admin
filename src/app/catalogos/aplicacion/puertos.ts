@@ -1,3 +1,4 @@
+import { CambioZona, IndicePaginas } from '../dominio/botones-revista';
 import { Catalogo } from '../dominio/catalogo';
 import { CambiosCodigo, CodigoCatalogo, IndiceCodigos } from '../dominio/codigo-catalogo';
 
@@ -44,6 +45,24 @@ export abstract class ApiCatalogos {
     idCodigo: string,
     cambios: CambiosCodigo,
   ): Promise<CodigoCatalogo>;
+
+  /** D-119: GET /catalogos/{id}/paginas, las páginas de la revista. */
+  abstract listarPaginas(idCatalogo: string): Promise<IndicePaginas>;
+
+  /**
+   * D-119: la imagen WebP de una página, con el token. `url` es la ruta del índice
+   * (`/api/v1/catalogos/<id>/paginas/<n>`); solo se pide al mismo servidor de la API.
+   */
+  abstract imagenPagina(url: string): Promise<Blob>;
+
+  /**
+   * D-119, parte F: PATCH /catalogos/{id}/zonas, mueve o quita botones «Pedir» (todo o nada).
+   * 400 `DATOS_INVALIDOS`, 404 `CATALOGO_NO_ENCONTRADO` o `CODIGO_NO_ENCONTRADO`.
+   */
+  abstract ajustarZonas(
+    idCatalogo: string,
+    cambios: readonly CambioZona[],
+  ): Promise<readonly CodigoCatalogo[]>;
 }
 
 /** Muestra un PDF descargado al Vendedor (en el navegador, en una pestaña nueva). */

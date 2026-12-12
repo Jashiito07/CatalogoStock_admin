@@ -1,6 +1,7 @@
 import { Mock } from 'vitest';
 
 import { ApiCatalogos, NuevoCatalogo, VisorPdf } from '../aplicacion/puertos';
+import { CambioZona, IndicePaginas } from '../dominio/botones-revista';
 import { Catalogo } from '../dominio/catalogo';
 import { CambiosCodigo, CodigoCatalogo, IndiceCodigos } from '../dominio/codigo-catalogo';
 
@@ -34,6 +35,25 @@ export interface ApiCatalogosFalsa extends ApiCatalogos {
   corregirCodigo: Mock<
     (idCatalogo: string, idCodigo: string, cambios: CambiosCodigo) => Promise<CodigoCatalogo>
   >;
+  listarPaginas: Mock<(idCatalogo: string) => Promise<IndicePaginas>>;
+  imagenPagina: Mock<(url: string) => Promise<Blob>>;
+  ajustarZonas: Mock<
+    (idCatalogo: string, cambios: readonly CambioZona[]) => Promise<readonly CodigoCatalogo[]>
+  >;
+}
+
+/** D-119: índice de páginas LISTA, como `GET /catalogos/{id}/paginas`. */
+export function indicePaginasPrueba(total: number): IndicePaginas {
+  const base = `/api/v1/catalogos/${ID_CATALOGO}/paginas`;
+  return {
+    estado: 'LISTA',
+    total,
+    paginas: Array.from({ length: total }, (_, i) => ({
+      numero: i + 1,
+      url: `${base}/${i + 1}`,
+      urlMiniatura: `${base}/${i + 1}?tamanio=miniatura`,
+    })),
+  };
 }
 
 export function codigoPrueba(parcial: Partial<CodigoCatalogo> = {}): CodigoCatalogo {
@@ -65,6 +85,9 @@ export function crearApiCatalogosFalsa(): ApiCatalogosFalsa {
     eliminar: vi.fn().mockResolvedValue(undefined),
     listarCodigos: vi.fn().mockResolvedValue(indicePrueba([])),
     corregirCodigo: vi.fn(),
+    listarPaginas: vi.fn().mockResolvedValue(indicePaginasPrueba(3)),
+    imagenPagina: vi.fn(async (url: string) => new Blob([url], { type: 'image/webp' })),
+    ajustarZonas: vi.fn(),
   } as unknown as ApiCatalogosFalsa;
 }
 

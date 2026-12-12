@@ -6,7 +6,7 @@ import { ErrorApi } from '../../compartido/aplicacion/error-api';
 import { interceptorErrores } from '../../compartido/infraestructura/http/interceptor-errores';
 import { URL_API } from '../../compartido/infraestructura/http/url-api';
 import { catalogoPrueba, ID_CATALOGO, pdfPrueba } from '../pruebas/dobles-catalogos';
-import { ApiCatalogosHttp } from './api-catalogos.http';
+import { ApiCatalogosHttp, resolverRutaApi } from './api-catalogos.http';
 
 const API = 'http://api.prueba/api/v1';
 const BASE = `${API}/catalogos`;
@@ -118,5 +118,39 @@ describe('ApiCatalogosHttp (contrato catalogos.md, «Endpoints»)', () => {
     expect(peticion.request.body).toEqual({ precio: '4.90', precioNormal: null });
     peticion.flush({ id: 'k1', codigo: '5054', nombre: 'Esmalte', precio: '4.90', precioNormal: null, pagina: 1, advertencias: [], corregido: true });
     expect((await promesa).corregido).toBe(true);
+  });
+  it('D-119: GET /catalogos/{id}/paginas y la imagen con ruta del mismo servidor', async () => {
+    const indice = api.listarPaginas(ID_CATALOGO);
+    http.expectOne(`${BASE}/${ID_CATALOGO}/paginas`).flush({ estado: 'LISTA', total: 1, paginas: [] });
+    expect((await indice).estado).toBe('LISTA');
+
+    const imagen = api.imagenPagina(`/api/v1/catalogos/${ID_CATALOGO}/paginas/3`);
+    const peticion = http.expectOne(`http://api.prueba/api/v1/catalogos/${ID_CATALOGO}/paginas/3`);
+    expect(peticion.request.responseType).toBe('blob');
+    peticion.flush(new Blob(['webp']));
+    expect(await imagen).toBeInstanceOf(Blob);
+
+    // S-14: la imagen lleva el token; nunca se pide a otro servidor.
+    await expect(api.imagenPagina('https://otro.host/x.webp')).rejects.toThrow();
+    expect(() => resolverRutaApi(API, '//otro.host/x')).toThrow();
+    expect(() => resolverRutaApi(API, '/otra/ruta')).toThrow();
+    // En la versión publicada la base es relativa: la ruta conserva esa forma y lleva el token.
+    expect(resolverRutaApi('/api/v1', '/api/v1/catalogos/c1/paginas/2?tamanio=miniatura')).toBe(
+      '/api/v1/catalogos/c1/paginas/2?tamanio=miniatura',
+    );
+    expect(() => resolverRutaApi('/api/v1', 'https://otro.host/api/v1/x')).toThrow();
+  });
+
+  it('D-119, parte F: PATCH /catalogos/{id}/zonas envía los cambios y devuelve los códigos', async () => {
+    const cambios = [
+      { idCodigo: 'k1', zona: { x: 1, y: 2, ancho: 3, alto: 4 } },
+      { idCodigo: 'k2', zona: null },
+    ];
+    const promesa = api.ajustarZonas(ID_CATALOGO, cambios);
+    const peticion = http.expectOne(`${BASE}/${ID_CATALOGO}/zonas`);
+    expect(peticion.request.method).toBe('PATCH');
+    expect(peticion.request.body).toEqual({ cambios });
+    peticion.flush({ elementos: [{ id: 'k1' }, { id: 'k2' }] });
+    expect((await promesa).map((c) => c.id)).toEqual(['k1', 'k2']);
   });
 });

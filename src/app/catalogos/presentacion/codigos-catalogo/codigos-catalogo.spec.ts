@@ -189,4 +189,11 @@ describe('Revisión de códigos del catálogo (D-91 a D-93)', () => {
     expect(partes).toEqual(['Ccori Parfum 50 ml', 'Loción Perfumada 200 ml', 'Desodorante Perfumado 50 g']);
     expect(elemento.querySelector('[data-prueba="nota"]')?.textContent).toContain('Precio compartido de la oferta');
   });
+  it('D-119, parte F: enlaza a «Ajustar botones de la revista»', async () => {
+    api.listarCodigos.mockResolvedValue(indicePrueba([ohm]));
+    await crear();
+    expect(elemento.querySelector('[data-prueba="ir-revista"]')?.getAttribute('href')).toBe(
+      `/catalogos/${ID_CATALOGO}/revista`,
+    );
+  });
 });

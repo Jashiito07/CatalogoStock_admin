@@ -94,6 +94,17 @@ export const routes: Routes = [
           ),
       },
       {
+        // D-119, parte F: mover o quitar los botones «Pedir» de la revista del Cliente.
+        path: 'catalogos/:id/revista',
+        title: 'Botones de la revista · CatálogoStock',
+        canActivate: [negocioConfigurado],
+        providers: [proveerCatalogos()],
+        loadComponent: () =>
+          import('./catalogos/presentacion/botones-revista/botones-revista').then(
+            (m) => m.BotonesRevista,
+          ),
+      },
+      {
         // Subida de fotos en lote, emparejadas por código (RF-PRO-01, D-62, DEC-07).
         path: 'productos/fotos',
         title: 'Subir fotos en lote · CatálogoStock',

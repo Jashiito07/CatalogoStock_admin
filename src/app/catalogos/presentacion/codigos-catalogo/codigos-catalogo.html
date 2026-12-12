@@ -19,6 +19,17 @@
       ven el nombre y el precio que aparecen aquí. Revisa los que quedaron con dudas y completa los
       que no tienen precio: sin precio, el código no se puede pedir.
     </p>
+    <a
+      pButton
+      [routerLink]="['/catalogos', idCatalogo(), 'revista']"
+      [outlined]="true"
+      size="small"
+      class="cs-codigos__revista"
+      data-prueba="ir-revista"
+    >
+      <i class="pi pi-book" aria-hidden="true"></i>
+      <span>Ajustar botones de la revista</span>
+    </a>
   </header>
 
   @if (estado.error(); as textoError) {

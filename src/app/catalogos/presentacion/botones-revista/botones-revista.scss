@@ -1,0 +1,128 @@
+.cs-revista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cs-espacio-4, 1rem);
+}
+
+.cs-revista__volver {
+  align-self: flex-start;
+}
+
+.cs-revista__titulo {
+  margin: 0;
+}
+
+.cs-revista__ayuda {
+  margin: var(--cs-espacio-2, 0.5rem) 0 0;
+  max-width: 60rem;
+}
+
+.cs-revista__barra {
+  display: flex;
+  align-items: center;
+  gap: var(--cs-espacio-2, 0.5rem);
+}
+
+.cs-revista__cuerpo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18rem;
+  gap: var(--cs-espacio-4, 1rem);
+  align-items: start;
+
+  @media (max-width: 900px) {
+    grid-template-columns: 1fr;
+  }
+}
+
+.cs-revista__hoja {
+  display: flex;
+  justify-content: center;
+}
+
+.cs-revista__lienzo {
+  position: relative;
+  width: fit-content;
+  touch-action: none;
+  user-select: none;
+}
+
+.cs-revista__imagen {
+  display: block;
+  max-width: 100%;
+  max-height: 78vh;
+  border-radius: 0.5rem;
+  box-shadow: var(--cs-sombra);
+}
+
+.cs-revista__pedir {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.6rem;
+  border: 2px solid var(--p-primary-contrast-color);
+  border-radius: 999px;
+  background: var(--p-primary-color);
+  color: var(--p-primary-contrast-color);
+  font: inherit;
+  font-size: 0.8rem;
+  font-weight: 600;
+  cursor: grab;
+
+  &:active {
+    cursor: grabbing;
+  }
+
+  &:focus-visible {
+    outline: 3px solid var(--cs-acento);
+    outline-offset: 2px;
+  }
+
+  &--elegido {
+    outline: 3px solid var(--cs-acento);
+    outline-offset: 2px;
+  }
+}
+
+.cs-revista__lista {
+  h3 {
+    margin: 0 0 var(--cs-espacio-2, 0.5rem);
+    font-size: 1rem;
+  }
+
+  ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  li {
+    display: flex;
+    align-items: center;
+    gap: var(--cs-espacio-2, 0.5rem);
+    border-radius: 0.5rem;
+  }
+}
+
+.cs-revista__fila--elegida {
+  background: var(--p-highlight-background);
+}
+
+.cs-revista__nombre {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 0.4rem 0.5rem;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cs-revista__vacio {
+  margin: var(--cs-espacio-2, 0.5rem) 0 0;
+  color: var(--p-text-muted-color);
+}
