@@ -9,6 +9,7 @@ import { SelectModule } from 'primeng/select';
 
 import { ErrorApi } from '../../../compartido/aplicacion/error-api';
 import { MENSAJE_ERROR_DESCONOCIDO } from '../../../compartido/infraestructura/http/interceptor-errores';
+import { ProgramaFidelidad } from '../../../fidelidad/presentacion/programa-fidelidad/programa-fidelidad';
 import { CuentasBancarias } from '../../../pagos/presentacion/cuentas-bancarias/cuentas-bancarias';
 import { ApiPerfilComercial } from '../../aplicacion/perfil-comercial.puerto';
 import {
@@ -40,6 +41,7 @@ type Estado = 'cargando' | 'listo' | 'error';
     ButtonModule,
     MessageModule,
     CuentasBancarias,
+    ProgramaFidelidad,
   ],
   templateUrl: './mi-negocio.html',
   styleUrl: './mi-negocio.scss',

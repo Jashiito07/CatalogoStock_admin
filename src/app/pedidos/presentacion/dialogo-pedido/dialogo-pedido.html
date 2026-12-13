@@ -108,6 +108,13 @@
             <dd>{{ monto(p.subtotalEncargo) }}</dd>
           </div>
         }
+        @if (p.premioFidelidad) {
+          <!-- FID (D-102): el Vendedor ve que se usó el premio y cuánto se descontó. -->
+          <div data-prueba="premio-fidelidad">
+            <dt><i class="pi pi-gift" aria-hidden="true"></i> Premio de fidelidad</dt>
+            <dd>−{{ monto(p.descuentoFidelidad ?? '0') }}</dd>
+          </div>
+        }
         <div class="cs-detalle__total">
           <dt>Total</dt>
           <dd data-prueba="total">{{ monto(p.total) }}</dd>

@@ -1,3 +1,5 @@
+import { ApiFidelidad } from '../../../fidelidad/aplicacion/puertos';
+import { crearApiFidelidadFalsa } from '../../../fidelidad/pruebas/dobles-fidelidad';
 import { ApiPagos } from '../../../pagos/aplicacion/puertos';
 import { crearApiPagosFalsa } from '../../../pagos/pruebas/dobles-pagos';
 import { TestBed } from '@angular/core/testing';
@@ -38,7 +40,7 @@ describe('MiNegocio (RF-USU-08, T-1.4)', () => {
     api = { obtener: vi.fn().mockResolvedValue(VACIO), guardar: vi.fn().mockResolvedValue(COMPLETO) };
     await TestBed.configureTestingModule({
       imports: [MiNegocio],
-      providers: [MessageService, { provide: ApiPerfilComercial, useValue: api }, { provide: ApiPagos, useValue: crearApiPagosFalsa() }],
+      providers: [MessageService, { provide: ApiPerfilComercial, useValue: api }, { provide: ApiPagos, useValue: crearApiPagosFalsa() }, { provide: ApiFidelidad, useValue: crearApiFidelidadFalsa() }],
     }).compileComponents();
     avisos = TestBed.inject(MessageService);
   });

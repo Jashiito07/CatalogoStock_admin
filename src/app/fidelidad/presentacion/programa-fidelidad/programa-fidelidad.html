@@ -1,0 +1,27 @@
+<p-card data-prueba="programa-fidelidad">
+  <ng-template #title>
+    <h2 class="cs-programa__titulo">Programa de fidelidad</h2>
+  </ng-template>
+  <p>
+    Cada pedido que marcas como <strong>Entregado</strong> le da una ficha a tu cliente. Con 5 fichas gana un premio:
+    35 % de descuento si lleva una sola unidad, o 50 % en una unidad del producto más económico si lleva 2 o más.
+    Ves el descuento en cada pedido.
+  </p>
+  @if (error(); as textoError) {
+    <p-message severity="error" icon="pi pi-times-circle" role="alert">{{ textoError }}</p-message>
+  } @else if (activo() !== null) {
+    <div class="cs-programa__interruptor">
+      <p-toggleswitch
+        [ngModel]="activo()"
+        (ngModelChange)="alCambiar($event)"
+        [disabled]="guardando()"
+        inputId="programa-fidelidad-activo"
+        data-prueba="interruptor"
+      />
+      <label for="programa-fidelidad-activo" data-prueba="estado-programa">
+        {{ activo() ? 'Encendido' : 'En pausa' }}
+      </label>
+    </div>
+  }
+</p-card>
+<p-confirmdialog />
