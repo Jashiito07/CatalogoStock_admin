@@ -9,6 +9,7 @@ import { proveerClientes } from './clientes/infraestructura/api-clientes.http';
 import { proveerInventario } from './inventario/infraestructura/api-inventario.http';
 import { proveerMarcas } from './marcas/infraestructura/api-marcas.http';
 import { negocioConfigurado, negocioSinConfigurar } from './marcas/presentacion/guardias-marcas';
+import { proveerFidelidad } from './fidelidad/infraestructura/api-fidelidad.http';
 import { proveerPagos } from './pagos/infraestructura/api-pagos.http';
 import { proveerPedidos } from './pedidos/infraestructura/api-pedidos.http';
 import { proveerProductos } from './productos/infraestructura/api-productos.http';
@@ -157,7 +158,7 @@ export const routes: Routes = [
         // RF-USU-08, T-1.4: perfil comercial del Vendedor («Mi negocio» en el menú de cuenta).
         path: 'mi-negocio',
         title: 'Mi negocio · CatálogoStock',
-        providers: [{ provide: ApiPerfilComercial, useClass: ApiPerfilComercialHttp }, proveerPagos()],
+        providers: [{ provide: ApiPerfilComercial, useClass: ApiPerfilComercialHttp }, proveerPagos(), proveerFidelidad()],
         loadComponent: () =>
           import('./usuarios/presentacion/mi-negocio/mi-negocio').then((m) => m.MiNegocio),
       },

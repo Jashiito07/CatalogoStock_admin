@@ -84,6 +84,9 @@
           <td class="cs-pedidos__numero" data-etiqueta="Unidades">{{ unidades(fila) }}</td>
           <td class="cs-pedidos__numero" data-etiqueta="Total" data-prueba="total">
             <strong>{{ monto(fila.total) }}</strong>
+            @if (fila.premioFidelidad) {
+              <p-tag value="Premio" icon="pi pi-gift" severity="warn" [rounded]="true" data-prueba="etiqueta-premio" />
+            }
           </td>
           <td data-etiqueta="Estado" data-prueba="estado">
             <div class="cs-pedidos__etiquetas">

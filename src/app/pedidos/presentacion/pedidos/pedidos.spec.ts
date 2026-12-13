@@ -73,6 +73,15 @@ describe('Pedidos (RF-PED-02, RF-PED-08, RF-SIN-06)', () => {
     expect(filas()[1]?.querySelector('[data-prueba="total"]')?.textContent).toContain('8,00');
   });
 
+  it('FID (D-102): marca con «Premio» los pedidos que usaron el premio de fidelidad', async () => {
+    api.listar.mockResolvedValue(
+      paginaPrueba([pedidoPrueba({ premioFidelidad: true, descuentoFidelidad: '6.25', total: '18.75' }), pedidoPrueba({ id: 'otro' })]),
+    );
+    await crear();
+    expect(filas()[0]?.querySelector('[data-prueba="etiqueta-premio"]')?.textContent).toContain('Premio');
+    expect(filas()[1]?.querySelector('[data-prueba="etiqueta-premio"]')).toBeNull();
+  });
+
   it('filtra por estado y por «solo en revisión», volviendo a la primera página', async () => {
     await crear();
     const componente = fixture.componentInstance as unknown as {

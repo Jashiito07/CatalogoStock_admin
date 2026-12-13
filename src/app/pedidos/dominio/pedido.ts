@@ -52,6 +52,11 @@ export interface Pedido {
   readonly notaRevision: string | null;
   readonly subtotalInmediata: string;
   readonly subtotalEncargo: string;
+  /** FID (D-102): el pedido usó el premio de fidelidad del Cliente. Opcional: servidor anterior. */
+  readonly premioFidelidad?: boolean;
+  /** FID (D-100): descuento del premio («0.00» si no hay). */
+  readonly descuentoFidelidad?: string;
+  /** Lo que paga el Cliente (ya con el descuento de fidelidad). */
   readonly total: string;
   readonly creadoEnDispositivo: string;
   readonly creadoEn: string;

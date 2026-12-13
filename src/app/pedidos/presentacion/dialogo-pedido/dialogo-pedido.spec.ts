@@ -102,6 +102,17 @@ describe('DialogoPedido (RF-PED-02, RF-PED-05, RF-PED-08)', () => {
     expect(cuerpo().textContent).toContain('Por encargo');
   });
 
+  it('FID (D-102): muestra el premio de fidelidad usado y cuánto se descontó', async () => {
+    await abrir({ ...enRevision, premioFidelidad: true, descuentoFidelidad: '6.25', total: '18.75' });
+    expect(prueba('premio-fidelidad')?.textContent).toContain('Premio de fidelidad');
+    expect(prueba('premio-fidelidad')?.textContent).toContain('6,25');
+    expect(prueba('total')?.textContent).toContain('18,75');
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    await abrir();
+    expect(prueba('premio-fidelidad')).toBeNull();
+  });
+
   it('RF-PED-08: exige la nota (3 a 300) y al enviarla quita la revisión con aviso', async () => {
     await abrir();
     api.resolverRevision.mockResolvedValue({ ...enRevision, enRevision: false, notaRevision: 'Te lo traigo el lunes' });
