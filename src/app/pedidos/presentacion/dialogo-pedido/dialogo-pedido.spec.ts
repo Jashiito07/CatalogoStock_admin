@@ -113,6 +113,16 @@ describe('DialogoPedido (RF-PED-02, RF-PED-05, RF-PED-08)', () => {
     expect(prueba('premio-fidelidad')).toBeNull();
   });
 
+  it('D-137: muestra el descuento por promociones; sin promoción no aparece', async () => {
+    await abrir({ ...enRevision, descuentoPromociones: '2.50', total: '22.50' });
+    expect(prueba('descuento-promociones')?.textContent).toContain('Desct. por promociones');
+    expect(prueba('descuento-promociones')?.textContent).toContain('2,50');
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    await abrir({ ...enRevision, descuentoPromociones: '0.00' });
+    expect(prueba('descuento-promociones')).toBeNull();
+  });
+
   it('RF-PED-08: exige la nota (3 a 300) y al enviarla quita la revisión con aviso', async () => {
     await abrir();
     api.resolverRevision.mockResolvedValue({ ...enRevision, enRevision: false, notaRevision: 'Te lo traigo el lunes' });
