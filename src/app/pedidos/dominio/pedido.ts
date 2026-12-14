@@ -56,7 +56,12 @@ export interface Pedido {
   readonly premioFidelidad?: boolean;
   /** FID (D-100): descuento del premio («0.00» si no hay). */
   readonly descuentoFidelidad?: string;
-  /** Lo que paga el Cliente (ya con el descuento de fidelidad). */
+  /**
+   * D-137: promoción por productos iguales (stock 20 %, revista 10 %, revista 2x1 o SET 5 %, en una de
+   * cada par de unidades). Opcional: servidor anterior.
+   */
+  readonly descuentoPromociones?: string;
+  /** Lo que paga el Cliente (ya con la promoción y el descuento de fidelidad). */
   readonly total: string;
   readonly creadoEnDispositivo: string;
   readonly creadoEn: string;

@@ -108,6 +108,13 @@
             <dd>{{ monto(p.subtotalEncargo) }}</dd>
           </div>
         }
+        @if (p.descuentoPromociones && p.descuentoPromociones !== '0.00') {
+          <!-- D-137: el Vendedor ve cuánto descontó la promoción por productos iguales. -->
+          <div data-prueba="descuento-promociones">
+            <dt><i class="pi pi-tag" aria-hidden="true"></i> Desct. por promociones</dt>
+            <dd>−{{ monto(p.descuentoPromociones) }}</dd>
+          </div>
+        }
         @if (p.premioFidelidad) {
           <!-- FID (D-102): el Vendedor ve que se usó el premio y cuánto se descontó. -->
           <div data-prueba="premio-fidelidad">
