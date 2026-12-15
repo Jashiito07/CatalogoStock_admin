@@ -112,21 +112,47 @@ export const OPCIONES_ESTADO: readonly Opcion<EstadoInventario | 'TODOS'>[] = [
   { valor: 'PENDIENTE_REPOSICION', etiqueta: 'Pendiente de reposición' },
 ];
 
-export const OPCIONES_MOTIVO: readonly Opcion<MotivoAjuste>[] = [
-  { valor: 'REPOSICION', etiqueta: 'Reposición (llegó mercadería)' },
-  { valor: 'CORRECCION_CONTEO', etiqueta: 'Corrección de conteo' },
-  { valor: 'DANADO_VENCIDO', etiqueta: 'Dañado o vencido' },
-  { valor: 'OTRO', etiqueta: 'Otro (escribe una nota)' },
+/** Opción del combo «Motivo» con una línea de ayuda en palabras simples (D-145). */
+export interface OpcionMotivo extends Opcion<MotivoAjuste> {
+  readonly ayuda: string;
+}
+
+export const OPCIONES_MOTIVO: readonly OpcionMotivo[] = [
+  {
+    valor: 'REPOSICION',
+    etiqueta: 'Llegó mercadería',
+    ayuda: 'Recibiste más unidades. Si estaba «Pendiente de reposición», se quita.',
+  },
+  {
+    valor: 'CORRECCION_CONTEO',
+    etiqueta: 'Conté y no cuadraba',
+    ayuda: 'Contaste lo que tienes y el número anterior estaba mal.',
+  },
+  {
+    valor: 'DANADO_VENCIDO',
+    etiqueta: 'Se dañó o venció',
+    ayuda: 'Sacas unidades que ya no se pueden vender.',
+  },
+  {
+    valor: 'OTRO',
+    etiqueta: 'Otro motivo',
+    ayuda: 'Cualquier otra razón. Escribe en la nota qué pasó.',
+  },
 ];
 
 const ETIQUETAS_MOTIVO: Readonly<Record<MotivoMovimiento, string>> = {
-  REPOSICION: 'Reposición',
-  CORRECCION_CONTEO: 'Corrección de conteo',
-  DANADO_VENCIDO: 'Dañado o vencido',
-  OTRO: 'Otro',
+  REPOSICION: 'Llegó mercadería',
+  CORRECCION_CONTEO: 'Conté y no cuadraba',
+  DANADO_VENCIDO: 'Se dañó o venció',
+  OTRO: 'Otro motivo',
   RESERVA_PEDIDO: 'Reservado por un pedido',
   LIBERACION_PEDIDO: 'Devuelto por un pedido',
 };
+
+/** Ayuda del motivo elegido, para mostrarla bajo el combo (D-145). */
+export function ayudaMotivo(motivo: MotivoAjuste): string {
+  return OPCIONES_MOTIVO.find((opcion) => opcion.valor === motivo)?.ayuda ?? '';
+}
 
 export function etiquetaMotivo(motivo: MotivoMovimiento): string {
   return ETIQUETAS_MOTIVO[motivo] ?? motivo;
@@ -222,7 +248,7 @@ export function validarCantidad(cantidad: number | null): string | null {
 export function validarNota(nota: string, motivo: MotivoAjuste): string | null {
   const limpia = nota.trim();
   if (limpia === '') {
-    return motivo === 'OTRO' ? 'Con el motivo «Otro», explica en una nota qué pasó.' : null;
+    return motivo === 'OTRO' ? 'Con «Otro motivo», explica en la nota qué pasó.' : null;
   }
   if (limpia.length < NOTA_MINIMA || limpia.length > NOTA_MAXIMA) {
     return `La nota debe tener de ${NOTA_MINIMA} a ${NOTA_MAXIMA} caracteres.`;

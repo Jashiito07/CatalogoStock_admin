@@ -236,7 +236,7 @@ export class Inventario implements OnInit {
       summary: this.modo() === 'stock' ? 'Stock guardado' : 'Reposición guardada',
       detail:
         this.modo() === 'stock'
-          ? `${existencia.producto.nombre}: ${existencia.cantidad} unidades · ${estado}.`
+          ? `${existencia.producto.nombre}: ${existencia.cantidad} unidades · ${estado}. Lo verás en «Historial».`
           : `${existencia.producto.nombre}: ${estado}.`,
       life: 4000,
     });

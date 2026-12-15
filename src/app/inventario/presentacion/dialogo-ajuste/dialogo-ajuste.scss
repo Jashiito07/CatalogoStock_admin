@@ -28,6 +28,19 @@
   font-weight: 600;
 }
 
+.cs-ajuste__opcional {
+  color: var(--cs-texto-secundario);
+  font-weight: 400;
+  font-size: 0.875rem;
+}
+
+// D-145: cada motivo con su línea de ayuda dentro del combo.
+.cs-ajuste__opcion {
+  display: grid;
+  gap: 0.125rem;
+  white-space: normal;
+}
+
 .cs-ajuste__entrada {
   width: 100%;
   box-sizing: border-box;

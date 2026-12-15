@@ -1,6 +1,7 @@
 import { existenciaPrueba } from '../pruebas/dobles-inventario';
 import {
   aTextoFecha,
+  ayudaMotivo,
   construirAjuste,
   construirConsultaInventario,
   desdeTextoFecha,
@@ -40,7 +41,11 @@ describe('Inventario: estados y etiquetas (D-47, D-74)', () => {
     expect(severidadEstado('AGOTADO')).toBe('danger');
     expect(severidadEstado('PENDIENTE_REPOSICION')).toBe('warn');
     expect(iconoEstado('DISPONIBLE')).toBe('pi pi-check-circle');
-    expect(etiquetaMotivo('DANADO_VENCIDO')).toBe('Dañado o vencido');
+    expect(etiquetaMotivo('DANADO_VENCIDO')).toBe('Se dañó o venció');
+    // D-145: cada motivo explica en simple cuándo usarlo.
+    expect(etiquetaMotivo('CORRECCION_CONTEO')).toBe('Conté y no cuadraba');
+    expect(ayudaMotivo('REPOSICION')).toContain('Recibiste más unidades');
+    expect(ayudaMotivo('OTRO')).toContain('nota');
     // F6 / D-118: movimientos que deja un pedido.
     expect(etiquetaMotivo('RESERVA_PEDIDO')).toBe('Reservado por un pedido');
     expect(etiquetaMotivo('LIBERACION_PEDIDO')).toBe('Devuelto por un pedido');

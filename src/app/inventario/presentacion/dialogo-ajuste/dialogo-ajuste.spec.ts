@@ -86,6 +86,16 @@ describe('DialogoAjuste (RF-INV-01, RF-INV-02, RF-INV-04, D-76)', () => {
     expect(api.ajustar).toHaveBeenCalledWith(ID_PRODUCTO, { cantidad: 4, motivo: 'CORRECCION_CONTEO' });
   });
 
+  it('D-145: explica el motivo elegido y para qué sirve la nota', async () => {
+    await abrir(existenciaPrueba({ cantidad: 3 }));
+    interno.motivo.set('CORRECCION_CONTEO');
+    fixture.detectChanges();
+    const ayuda = document.body.querySelector('[data-prueba="ayuda-motivo"]');
+    expect(ayuda?.textContent).toContain('Contaste lo que tienes');
+    const nota = document.body.querySelector('[data-prueba="ayuda-nota"]');
+    expect(nota?.textContent).toContain('Historial');
+  });
+
   it('RN-10: avisa que una reposición con stock quitará el pendiente', async () => {
     await abrir(existenciaPrueba({ cantidad: 0, pendienteReposicion: true, disponibilidad: 'PENDIENTE_REPOSICION' }));
     interno.cantidad.set(6);
