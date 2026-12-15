@@ -24,6 +24,7 @@ import { mensajeDeErrorDeInventario } from '../../aplicacion/mensajes-inventario
 import { ApiInventario } from '../../aplicacion/puertos';
 import {
   aTextoFecha,
+  ayudaMotivo,
   CANTIDAD_MAXIMA,
   construirAjuste,
   desdeTextoFecha,
@@ -86,6 +87,8 @@ export class DialogoAjuste {
   protected readonly tocado = signal(false);
   protected readonly guardando = signal(false);
   protected readonly errorGeneral = signal<string | null>(null);
+
+  protected readonly ayudaDelMotivo = computed(() => ayudaMotivo(this.motivo()));
 
   protected readonly esPrimerRegistro = computed(() => this.existencia()?.cantidad === null);
   protected readonly titulo = computed(() => {

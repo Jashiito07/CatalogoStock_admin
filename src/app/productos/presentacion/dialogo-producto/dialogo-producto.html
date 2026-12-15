@@ -138,9 +138,15 @@
     <fieldset class="cs-dialogo-producto__imagenes" data-prueba="imagenes">
       <legend class="cs-dialogo-producto__etiqueta">Imágenes ({{ items().length }} de {{ maxImagenes }})</legend>
       <p class="cs-dialogo-producto__ayuda">
-        JPG, PNG o WebP, hasta 2 MB cada una. La primera es la principal. Las imágenes nuevas y el
+        JPG, PNG o WebP. Si una pesa más de 2 MB, se reduce sola. La primera es la principal. Las imágenes nuevas y el
         orden se aplican al guardar; quitar una imagen ya guardada es inmediato.
       </p>
+
+      @if (preparandoImagenes()) {
+        <p class="cs-dialogo-producto__ayuda" role="status" data-prueba="preparando-imagenes">
+          <i class="pi pi-spin pi-spinner" aria-hidden="true"></i> Reduciendo imágenes pesadas…
+        </p>
+      }
 
       @for (aviso of erroresImagenes(); track aviso) {
         <p-message severity="error" icon="pi pi-times-circle" role="alert" data-prueba="error-imagen">{{
@@ -157,7 +163,7 @@
         [auto]="false"
         [showUploadButton]="false"
         [showCancelButton]="false"
-        [disabled]="cupoLleno() || guardando()"
+        [disabled]="cupoLleno() || guardando() || preparandoImagenes()"
         chooseLabel="Elegir imágenes"
         chooseIcon="pi pi-image"
         data-prueba="cargador"

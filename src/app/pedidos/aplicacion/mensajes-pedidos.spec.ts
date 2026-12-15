@@ -24,6 +24,9 @@ describe('mensajeDeErrorDePedidos', () => {
     expect(mensajeDeErrorDePedidos(new ErrorApi('DATOS_INVALIDOS', 'x', 400))).toBe(MENSAJE_DATOS_INVALIDOS);
     expect(mensajeDeErrorDePedidos(new ErrorApi('PROHIBIDO', 'x', 403))).toBe(MENSAJE_SIN_PERMISO);
     expect(mensajeDeErrorDePedidos(new ErrorApi('OTRO', 'Servidor ocupado', 500))).toBe('Servidor ocupado');
+    // D-147: el servidor explica qué falta apartar.
+    const faltaStock = 'Faltan 2 de «Musk». Súmalas en Inventario cuando lleguen y vuelve a intentarlo.';
+    expect(mensajeDeErrorDePedidos(new ErrorApi('FALTA_STOCK', faltaStock, 409))).toBe(faltaStock);
   });
 
   it('sin conexión usa el mensaje del interceptor; un error ajeno, el genérico', () => {

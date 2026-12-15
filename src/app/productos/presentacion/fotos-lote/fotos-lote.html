@@ -38,7 +38,7 @@
       [auto]="false"
       [showUploadButton]="false"
       [showCancelButton]="false"
-      [disabled]="estado.cargando()"
+      [disabled]="estado.cargando() || preparando()"
       chooseLabel="Elegir fotos"
       chooseIcon="pi pi-images"
       data-prueba="cargador"
@@ -49,7 +49,7 @@
           @if (estado.cargando()) {
             Cargando tus productos…
           } @else {
-            Arrastra las fotos aquí o usa «Elegir fotos». JPG, PNG o WebP de hasta 2 MB.
+            Arrastra las fotos aquí o usa «Elegir fotos». JPG, PNG o WebP. Las de más de 2 MB se reducen solas.
           }
         </p>
       </ng-template>

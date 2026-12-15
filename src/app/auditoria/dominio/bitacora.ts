@@ -295,11 +295,11 @@ const ETIQUETAS_VALOR_DETALLE: Readonly<Record<string, string>> = {
   RECUPERACION_CORREO: 'Recuperar la clave',
   VERIFICACION_CORREO: 'Verificar el correo',
   ELIMINACION_CUENTA: 'Eliminar la cuenta',
-  // Motivos de un ajuste de inventario (D-76).
-  REPOSICION: 'Reposición',
-  CORRECCION_CONTEO: 'Corrección de conteo',
-  DANADO_VENCIDO: 'Dañado o vencido',
-  OTRO: 'Otro',
+  // Motivos de un ajuste de inventario (D-76, nombres de D-145).
+  REPOSICION: 'Llegó mercadería',
+  CORRECCION_CONTEO: 'Conté y no cuadraba',
+  DANADO_VENCIDO: 'Se dañó o venció',
+  OTRO: 'Otro motivo',
 };
 
 export interface CampoDetalle {

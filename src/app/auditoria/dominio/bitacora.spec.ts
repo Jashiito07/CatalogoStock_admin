@@ -252,7 +252,7 @@ describe('F3: detalle de INVENTARIO_AJUSTADO', () => {
     ).toEqual([
       { etiqueta: 'Stock anterior', valor: '—' },
       { etiqueta: 'Stock nuevo', valor: '0' },
-      { etiqueta: 'Motivo', valor: 'Dañado o vencido' },
+      { etiqueta: 'Motivo', valor: 'Se dañó o venció' },
       { etiqueta: 'Disponibilidad', valor: 'Agotado' },
     ]);
   });

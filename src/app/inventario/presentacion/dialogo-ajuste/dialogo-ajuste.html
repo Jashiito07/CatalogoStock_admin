@@ -74,14 +74,24 @@
             appendTo="body"
             [fluid]="true"
             data-prueba="motivo"
-          />
+          >
+            <ng-template #item let-opcion>
+              <div class="cs-ajuste__opcion">
+                <span>{{ opcion.etiqueta }}</span>
+                <small class="cs-ajuste__ayuda">{{ opcion.ayuda }}</small>
+              </div>
+            </ng-template>
+          </p-select>
+          <small class="cs-ajuste__ayuda" data-prueba="ayuda-motivo">{{ ayudaDelMotivo() }}</small>
         </div>
 
         <div class="cs-ajuste__campo">
           <label for="nota-ajuste" class="cs-ajuste__etiqueta">
-            Nota
+            Nota para tu historial
             @if (motivo() === 'OTRO') {
               <span class="cs-obligatorio" aria-hidden="true">*</span>
+            } @else {
+              <span class="cs-ajuste__opcional">(opcional)</span>
             }
           </label>
           <textarea
@@ -93,9 +103,15 @@
             (ngModelChange)="nota.set($event)"
             [maxlength]="notaMaxima"
             [attr.aria-invalid]="errorNota() ? 'true' : null"
+            placeholder="Ej.: conteo del sábado"
+            aria-describedby="nota-ajuste-ayuda"
             class="cs-ajuste__entrada"
             data-prueba="nota"
           ></textarea>
+          <small id="nota-ajuste-ayuda" class="cs-ajuste__ayuda" data-prueba="ayuda-nota">
+            Es un recordatorio solo para ti. Al guardar, el formulario se limpia y la nota queda
+            en el botón «Historial» de este producto. El cliente no la ve.
+          </small>
           @if (errorNota(); as mensaje) {
             <small class="cs-ajuste__error" role="alert" data-prueba="error-nota">{{ mensaje }}</small>
           }

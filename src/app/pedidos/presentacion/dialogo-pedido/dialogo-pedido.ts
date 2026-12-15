@@ -219,7 +219,13 @@ export class DialogoPedido {
     await this.ejecutar(
       () => this.api.resolverRevision(pedido.id, this.nota().trim()),
       'Revisión resuelta',
-      `${pedido.numero}: el cliente verá tu propuesta.`,
+      // D-147: al resolver, el servidor aparta lo que ya hay; avisa si aún falta stock.
+      (resuelto) => {
+        const faltan = resuelto.lineas.filter((l) => l.senal === 'SIN_STOCK').map((l) => l.nombre);
+        return faltan.length === 0
+          ? `${pedido.numero}: el stock quedó apartado y el cliente verá tu propuesta.`
+          : `${pedido.numero}: aún no hay stock de ${faltan.join(', ')}. El cliente elegirá esperar o quitarlo.`;
+      },
     );
   }
 
@@ -261,7 +267,7 @@ export class DialogoPedido {
   private async ejecutar(
     llamada: () => Promise<Pedido>,
     resumen: string,
-    detalle: string,
+    detalle: string | ((pedido: Pedido) => string),
   ): Promise<void> {
     this.enviando.set(true);
     this.errorAccion.set(null);
@@ -271,7 +277,12 @@ export class DialogoPedido {
       const actualizado = { ...respuesta, cliente: respuesta.cliente ?? this.pedido()?.cliente };
       this.pedido.set(actualizado);
       this.reiniciarAccion();
-      this.avisos.add({ severity: 'success', summary: resumen, detail: detalle, life: 4000 });
+      this.avisos.add({
+        severity: 'success',
+        summary: resumen,
+        detail: typeof detalle === 'string' ? detalle : detalle(actualizado),
+        life: 5000,
+      });
       this.cambiado.emit(actualizado);
     } catch (error) {
       this.errorAccion.set(mensajeDeErrorDePedidos(error));

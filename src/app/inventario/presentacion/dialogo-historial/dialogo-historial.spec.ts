@@ -63,6 +63,6 @@ describe('DialogoHistorial (RF-INV-05, CA-08)', () => {
     expect(filas[0]?.textContent).toContain('«Regalo»');
     expect(filas[0]?.textContent).toContain('Jhon');
     expect(filas[1]?.textContent).toContain('—');
-    expect(filas[1]?.textContent).toContain('Reposición');
+    expect(filas[1]?.textContent).toContain('Llegó mercadería');
   });
 });
