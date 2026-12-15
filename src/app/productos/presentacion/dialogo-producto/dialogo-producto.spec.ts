@@ -5,6 +5,7 @@ import { ConfirmationService } from 'primeng/api';
 import { ConfirmDialogModule } from 'primeng/confirmdialog';
 
 import { ErrorApi } from '../../../compartido/aplicacion/error-api';
+import { REDUCTOR_IMAGEN } from '../../../compartido/aplicacion/reductor-imagen.puerto';
 import { EstadoMarcas } from '../../../marcas/aplicacion/estado-marcas';
 import { ApiMarcas } from '../../../marcas/aplicacion/puertos';
 import { EstadoProductos } from '../../aplicacion/estado-productos';
@@ -44,6 +45,14 @@ class Anfitrion {
 describe('DialogoProducto (RF-PRO-01, RF-PRO-02, RF-PRO-05, D-46)', () => {
   let api: ApiProductosFalsa;
   let fixture: ComponentFixture<Anfitrion>;
+  // D-146: el doble «reduce» toda foto de más de 2 MB a un WebP liviano.
+  const reductor = {
+    reducir: vi.fn((archivo: File, maxBytes: number) =>
+      Promise.resolve(
+        archivo.size > maxBytes ? archivoPrueba('grande.webp', 300_000, 'image/webp') : archivo,
+      ),
+    ),
+  };
 
   const yanbal = marcaPrueba('m1', 'Yanbal');
   const avon = marcaPrueba('m2', 'Avon', { orden: 1 });
@@ -106,6 +115,7 @@ describe('DialogoProducto (RF-PRO-01, RF-PRO-02, RF-PRO-05, D-46)', () => {
         EstadoProductos,
         { provide: ApiMarcas, useValue: { listar: vi.fn().mockResolvedValue([yanbal, avon, esika]) } },
         { provide: ApiProductos, useValue: api },
+        { provide: REDUCTOR_IMAGEN, useValue: reductor },
       ],
     }).compileComponents();
     await TestBed.inject(EstadoMarcas).cargar();
@@ -161,6 +171,20 @@ describe('DialogoProducto (RF-PRO-01, RF-PRO-02, RF-PRO-05, D-46)', () => {
         interno()['opcionesMarca'] as unknown as () => { nombre: string; inactiva: boolean }[]
       )();
       expect(opciones.at(-1)).toMatchObject({ nombre: 'Esika', inactiva: true });
+    });
+  });
+
+  describe('fotos pesadas (D-146)', () => {
+    it('una foto de más de 2 MB se reduce a WebP y se agrega sin error', async () => {
+      await abrir();
+      const pesada = archivoPrueba('grande.png', 5 * 1024 * 1024);
+      const alSeleccionar = interno()['alSeleccionar'] as unknown as (e: unknown) => Promise<void>;
+      await alSeleccionar.call(dialogo(), { currentFiles: [pesada], files: [pesada] });
+      await estable();
+      expect(reductor.reducir).toHaveBeenCalledWith(pesada, 2 * 1024 * 1024);
+      const items = (interno()['items'] as unknown as () => { nombre: string }[])();
+      expect(items.map((i) => i.nombre)).toEqual(['grande.webp']);
+      expect(document.body.querySelector('[data-prueba="error-imagen"]')).toBeNull();
     });
   });
 

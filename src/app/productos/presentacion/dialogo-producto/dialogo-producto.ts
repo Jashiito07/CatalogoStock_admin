@@ -23,6 +23,7 @@ import { SelectModule } from 'primeng/select';
 import { TagModule } from 'primeng/tag';
 import { TextareaModule } from 'primeng/textarea';
 
+import { REDUCTOR_IMAGEN } from '../../../compartido/aplicacion/reductor-imagen.puerto';
 import { EstadoMarcas } from '../../../marcas/aplicacion/estado-marcas';
 import { erroresPorCampo, ErroresPorCampo } from '../../../marcas/aplicacion/mensajes-marcas';
 import { Marca } from '../../../marcas/dominio/marca';
@@ -38,6 +39,7 @@ import {
   imagenesOrdenadas,
   LONGITUD_MAXIMA_DESCRIPCION,
   LONGITUD_MAXIMA_NOMBRE,
+  MAX_BYTES_IMAGEN,
   MAX_IMAGENES,
   mismoOrden,
   moverElemento,
@@ -115,6 +117,9 @@ export class DialogoProducto implements OnDestroy {
   readonly guardado = output<Producto>();
 
   private readonly cargador = viewChild<FileUpload>('cargador');
+  private readonly reductor = inject(REDUCTOR_IMAGEN);
+  /** D-146: mientras se reducen las fotos pesadas no se puede elegir otra tanda. */
+  protected readonly preparandoImagenes = signal(false);
 
   protected readonly longitudMaximaNombre = LONGITUD_MAXIMA_NOMBRE;
   protected readonly longitudMaximaDescripcion = LONGITUD_MAXIMA_DESCRIPCION;
@@ -255,9 +260,19 @@ export class DialogoProducto implements OnDestroy {
   // ── Imágenes ─────────────────────────────────────────────────────────────────────────
 
   /** `p-fileupload` entrega los archivos; se validan aquí y su lista interna se vacía. */
-  protected alSeleccionar(evento: FileSelectEvent): void {
-    this.agregarArchivos(Array.from(evento.currentFiles ?? evento.files ?? []));
+  protected async alSeleccionar(evento: FileSelectEvent): Promise<void> {
+    const elegidos = Array.from(evento.currentFiles ?? evento.files ?? []);
     this.cargador()?.clear();
+    this.preparandoImagenes.set(true);
+    try {
+      // D-146: una foto de más de 2 MB se reduce a WebP aquí mismo antes de validarla.
+      const listos = await Promise.all(
+        elegidos.map((archivo) => this.reductor.reducir(archivo, MAX_BYTES_IMAGEN)),
+      );
+      this.agregarArchivos(listos);
+    } finally {
+      this.preparandoImagenes.set(false);
+    }
   }
 
   /** Valida (tipo, peso, cupo) y agrega a la lista las imágenes elegidas. */

@@ -5,6 +5,7 @@ import {
   inject,
   OnDestroy,
   OnInit,
+  signal,
   viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
@@ -19,6 +20,7 @@ import { SelectModule } from 'primeng/select';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 
+import { REDUCTOR_IMAGEN } from '../../../compartido/aplicacion/reductor-imagen.puerto';
 import { EstadoFotosLote, ProgresoFoto } from '../../aplicacion/estado-fotos-lote';
 import {
   AvisoFoto,
@@ -27,7 +29,7 @@ import {
   SUBIDAS_POR_MINUTO,
   textoAviso,
 } from '../../dominio/fotos-lote';
-import { formatearTamano } from '../../dominio/producto';
+import { formatearTamano, MAX_BYTES_IMAGEN } from '../../dominio/producto';
 
 interface OpcionProducto {
   readonly id: string;
@@ -79,6 +81,9 @@ export class FotosLote implements OnInit, OnDestroy {
   private readonly confirmacion = inject(ConfirmationService);
   private readonly avisos = inject(MessageService);
   private readonly cargador = viewChild<FileUpload>('cargador');
+  private readonly reductor = inject(REDUCTOR_IMAGEN);
+  /** D-146: mientras se reducen las fotos pesadas no se puede elegir otra tanda. */
+  protected readonly preparando = signal(false);
   private readonly vistas = new Map<number, string>();
 
   protected readonly formatearTamano = formatearTamano;
@@ -116,9 +121,19 @@ export class FotosLote implements OnInit, OnDestroy {
     this.liberarVistas();
   }
 
-  protected alSeleccionar(evento: FileSelectEvent): void {
-    this.estado.agregar(Array.from(evento.currentFiles ?? evento.files ?? []));
+  protected async alSeleccionar(evento: FileSelectEvent): Promise<void> {
+    const elegidos = Array.from(evento.currentFiles ?? evento.files ?? []);
     this.cargador()?.clear();
+    this.preparando.set(true);
+    try {
+      // D-146: una foto de más de 2 MB se reduce a WebP aquí mismo antes de revisarla.
+      const listos = await Promise.all(
+        elegidos.map((archivo) => this.reductor.reducir(archivo, MAX_BYTES_IMAGEN)),
+      );
+      this.estado.agregar(listos);
+    } finally {
+      this.preparando.set(false);
+    }
   }
 
   /** Vista previa local de la foto (no sale del navegador hasta que se sube). */

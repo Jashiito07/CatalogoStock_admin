@@ -13,8 +13,10 @@ import { providePrimeNG } from 'primeng/config';
 
 import { LICENCIA_PRIMENG } from '../environments/licencia-primeng';
 import { routes } from './app.routes';
+import { REDUCTOR_IMAGEN } from './compartido/aplicacion/reductor-imagen.puerto';
 import { proveerHttp } from './compartido/infraestructura/http/proveer-http';
 import { PreferenciaTemaLocalStorage } from './compartido/infraestructura/preferencia-tema.local-storage';
+import { ReductorImagenCanvas } from './compartido/infraestructura/reductor-imagen.canvas';
 import {
   ALMACEN_PREFERENCIA_TEMA,
   CLASE_TEMA_OSCURO,
@@ -53,5 +55,7 @@ export const appConfig: ApplicationConfig = {
     // El tema se aplica antes de la primera pantalla (sin destello del tema equivocado).
     provideAppInitializer(() => inject(ServicioTema).iniciar()),
     { provide: LOCALE_ID, useValue: 'es-EC' },
+    // D-146: las fotos pesadas se reducen a WebP en el navegador antes de subirlas.
+    { provide: REDUCTOR_IMAGEN, useFactory: () => new ReductorImagenCanvas() },
   ],
 };
