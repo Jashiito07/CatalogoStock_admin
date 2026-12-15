@@ -31,7 +31,22 @@
       <dl class="cs-detalle__datos">
         <div>
           <dt>Cliente</dt>
-          <dd data-prueba="cliente">{{ p.cliente?.nombre ?? 'Cliente sin nombre' }}</dd>
+          <dd data-prueba="cliente">
+            {{ p.cliente?.nombre ?? 'Cliente sin nombre' }}
+            @if (puedeAvisar()) {
+              <!-- F9 (RF-WAP-04, D-144): avisos por WhatsApp; se envían a mano y no cambian estados (RN-24). -->
+              <p-button
+                id="pedido-avisar-whatsapp"
+                label="Avisar por WhatsApp"
+                icon="pi pi-whatsapp"
+                severity="success"
+                size="small"
+                [text]="true"
+                (onClick)="menuAvisos.toggle($event)"
+              />
+              <p-menu #menuAvisos [model]="opcionesAviso()" [popup]="true" appendTo="body" />
+            }
+          </dd>
         </div>
         <div>
           <dt>Recibido</dt>

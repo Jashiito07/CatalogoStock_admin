@@ -15,7 +15,7 @@ import {
   lineaPrueba,
   pedidoPrueba,
 } from '../../pruebas/dobles-pedidos';
-import { DialogoPedido } from './dialogo-pedido';
+import { ABRIR_ENLACE, DialogoPedido } from './dialogo-pedido';
 
 describe('DialogoPedido (RF-PED-02, RF-PED-05, RF-PED-08)', () => {
   let api: ApiPedidosFalsa;
@@ -48,8 +48,11 @@ describe('DialogoPedido (RF-PED-02, RF-PED-05, RF-PED-08)', () => {
     await fixture.whenStable();
   }
 
+  let abrirEnlace: ReturnType<typeof vi.fn>;
+
   async function abrir(pedido = enRevision): Promise<void> {
     api.obtener.mockResolvedValue(pedido);
+    abrirEnlace = vi.fn();
     avisos = { add: vi.fn() };
     await TestBed.configureTestingModule({
       imports: [DialogoPedido],
@@ -58,6 +61,7 @@ describe('DialogoPedido (RF-PED-02, RF-PED-05, RF-PED-08)', () => {
         { provide: ApiPedidos, useValue: api },
         { provide: GeneradorIdCambio, useValue: crearGeneradorFalso() },
         { provide: ApiPagos, useValue: crearApiPagosFalsa() },
+        { provide: ABRIR_ENLACE, useValue: abrirEnlace },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(DialogoPedido);
@@ -111,6 +115,24 @@ describe('DialogoPedido (RF-PED-02, RF-PED-05, RF-PED-08)', () => {
     TestBed.resetTestingModule();
     await abrir();
     expect(prueba('premio-fidelidad')).toBeNull();
+  });
+
+  it('F9 (RF-WAP-04, D-144): «Avisar por WhatsApp» abre el chat del cliente con el aviso; sin teléfono no aparece', async () => {
+    await abrir({ ...enRevision, cliente: { id: 'c1', nombre: 'Ana', telefono: '+593991234567' } });
+    (cuerpo().querySelector('#pedido-avisar-whatsapp button') as HTMLButtonElement | null)?.click();
+    await estable();
+    const opcion = Array.from(cuerpo().querySelectorAll<HTMLElement>('.p-menu-item-link, .p-menu-item-content')).find((e) =>
+      e.textContent?.includes('Pedido listo para entregar'),
+    );
+    opcion?.click();
+    await estable();
+    const url = String(abrirEnlace.mock.calls[0]?.[0]);
+    expect(url.startsWith('https://wa.me/593991234567?text=')).toBe(true);
+    expect(decodeURIComponent(url)).toContain('Hola Ana');
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    await abrir({ ...enRevision, cliente: { id: 'c1', nombre: 'Ana' } });
+    expect(cuerpo().querySelector('#pedido-avisar-whatsapp')).toBeNull();
   });
 
   it('D-137: muestra el descuento por promociones; sin promoción no aparece', async () => {
