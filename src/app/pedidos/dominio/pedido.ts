@@ -68,7 +68,8 @@ export interface Pedido {
   readonly actualizadoEn: string;
   readonly cancelacion: Cancelacion | null;
   readonly lineas: readonly LineaPedido[];
-  readonly cliente?: { readonly id: string; readonly nombre: string | null };
+  /** `telefono` (E.164) solo llega en el detalle (F9, D-144). */
+  readonly cliente?: { readonly id: string; readonly nombre: string | null; readonly telefono?: string | null };
 }
 
 export interface PaginaPedidos {

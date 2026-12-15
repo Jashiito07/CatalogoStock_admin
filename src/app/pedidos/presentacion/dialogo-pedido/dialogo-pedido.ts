@@ -4,6 +4,7 @@ import {
   computed,
   effect,
   inject,
+  InjectionToken,
   input,
   model,
   output,
@@ -11,7 +12,8 @@ import {
   untracked,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
-import { MessageService } from 'primeng/api';
+import { MenuItem, MessageService } from 'primeng/api';
+import { MenuModule } from 'primeng/menu';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
 import { MessageModule } from 'primeng/message';
@@ -22,6 +24,7 @@ import { TextareaModule } from 'primeng/textarea';
 import { fechaHoraEcuador } from '../../../compartido/dominio/fecha-ecuador';
 import { PagosPedido } from '../../../pagos/presentacion/pagos-pedido/pagos-pedido';
 import { mensajeDeErrorDePedidos } from '../../aplicacion/mensajes-pedidos';
+import { AVISOS, enlaceAviso, mensajeDeAviso } from '../../dominio/avisos-whatsapp';
 import { ApiPedidos, GeneradorIdCambio } from '../../aplicacion/puertos';
 import {
   descripcionLinea,
@@ -49,6 +52,12 @@ type Accion = 'ninguna' | 'revision' | 'cancelar' | 'avanzar';
  * sus señales (D-113, D-114), cliente, nota, propuesta de revisión y cancelación (PA-04, CA-22).
  * Siempre consulta el pedido al servidor: lo oficial es lo que dice el servidor (RN-07).
  */
+/** F9: abre un enlace en otra pestaña (WhatsApp Web o la app). Se reemplaza en las pruebas. */
+export const ABRIR_ENLACE = new InjectionToken<(url: string) => void>('ABRIR_ENLACE', {
+  providedIn: 'root',
+  factory: () => (url: string) => void window.open(url, '_blank', 'noopener'),
+});
+
 @Component({
   selector: 'app-dialogo-pedido',
   imports: [
@@ -60,6 +69,7 @@ type Accion = 'ninguna' | 'revision' | 'cancelar' | 'avanzar';
     TextareaModule,
     ProgressSpinnerModule,
     PagosPedido,
+    MenuModule,
   ],
   templateUrl: './dialogo-pedido.html',
   styleUrl: './dialogo-pedido.scss',
@@ -87,6 +97,21 @@ export class DialogoPedido {
   protected readonly largoMinimo = LARGO_MINIMO_NOTA_REVISION;
 
   protected readonly pedido = signal<Pedido | null>(null);
+  private readonly abrirEnlace = inject(ABRIR_ENLACE);
+  /** F9 (RF-WAP-04, D-144): avisos por WhatsApp con el mensaje ya redactado; no cambian estados (RN-24). */
+  protected readonly opcionesAviso = computed<MenuItem[]>(() => {
+    const p = this.pedido();
+    if (p === null) return [];
+    return AVISOS.map((aviso) => ({
+      label: aviso.etiqueta,
+      icon: 'pi pi-whatsapp',
+      command: () => {
+        const enlace = enlaceAviso(p.cliente?.telefono, mensajeDeAviso(aviso.tipo, p));
+        if (enlace) this.abrirEnlace(enlace);
+      },
+    }));
+  });
+  protected readonly puedeAvisar = computed(() => enlaceAviso(this.pedido()?.cliente?.telefono, '') !== null);
   protected readonly cargando = signal(false);
   protected readonly error = signal<string | null>(null);
   protected readonly accion = signal<Accion>('ninguna');
