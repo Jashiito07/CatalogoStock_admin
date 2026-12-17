@@ -1,0 +1,156 @@
+.cs-detalle {
+  display: grid;
+  gap: 1rem;
+}
+
+.cs-detalle__cargando {
+  display: flex;
+  justify-content: center;
+  padding: 2rem 0;
+}
+
+.cs-detalle__estado {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.cs-detalle__datos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+
+  dt {
+    font-size: 0.8125rem;
+    color: var(--cs-texto-secundario);
+  }
+
+  dd {
+    margin: 0.125rem 0 0;
+    font-weight: 600;
+  }
+}
+
+.cs-detalle__nota,
+.cs-detalle__ayuda {
+  margin: 0;
+}
+
+.cs-detalle__rotulo {
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.cs-detalle__subtitulo {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  color: var(--cs-primario);
+}
+
+.cs-detalle__lineas {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 0.5rem;
+}
+
+.cs-detalle__linea {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.625rem 0.75rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: var(--p-content-border-radius);
+}
+
+.cs-detalle__linea-principal {
+  display: grid;
+  gap: 0.25rem;
+  min-width: 0;
+}
+
+.cs-detalle__nombre {
+  font-weight: 600;
+}
+
+.cs-detalle__secundario {
+  color: var(--cs-texto-secundario);
+  font-size: 0.8125rem;
+}
+
+.cs-detalle__senal {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.cs-detalle__importe {
+  display: grid;
+  justify-items: end;
+  align-content: start;
+  gap: 0.25rem;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.cs-detalle__totales {
+  display: grid;
+  gap: 0.25rem;
+  margin: 0;
+  justify-self: end;
+  min-width: 16rem;
+
+  div {
+    display: flex;
+    justify-content: space-between;
+    gap: 2rem;
+  }
+
+  dd {
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.cs-detalle__total {
+  font-weight: 700;
+  font-size: 1.125rem;
+}
+
+.cs-detalle__accion {
+  display: grid;
+  gap: 0.5rem;
+  padding: 0.75rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: var(--p-content-border-radius);
+}
+
+.cs-detalle__entrada {
+  width: 100%;
+}
+
+.cs-detalle__error {
+  color: var(--p-red-700);
+}
+
+@media (max-width: 36rem) {
+  .cs-detalle__linea {
+    flex-direction: column;
+  }
+
+  .cs-detalle__importe {
+    justify-items: start;
+  }
+
+  .cs-detalle__totales {
+    justify-self: stretch;
+    min-width: 0;
+  }
+}
+
+:host-context(.app-oscuro) .cs-detalle__error {
+  color: var(--p-red-300);
+}

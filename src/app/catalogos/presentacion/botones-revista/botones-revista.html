@@ -1,0 +1,156 @@
+<section class="cs-revista" aria-labelledby="titulo-revista">
+  <a
+    pButton
+    [routerLink]="['/catalogos', idCatalogo(), 'codigos']"
+    [text]="true"
+    size="small"
+    class="cs-revista__volver"
+    data-prueba="volver"
+  >
+    <i class="pi pi-arrow-left" aria-hidden="true"></i>
+    <span>Códigos del catálogo</span>
+  </a>
+
+  <header>
+    <h2 id="titulo-revista" class="cs-revista__titulo">Botones de la revista</h2>
+    <p class="cs-revista__ayuda">
+      Así ven tus clientes cada página en la app. Si un botón «Pedir» quedó lejos de su producto,
+      arrástralo encima (o elígelo y usa las flechas del teclado). Si sobra, quítalo: ese producto se
+      podrá seguir pidiendo escribiendo su código.
+    </p>
+  </header>
+
+  @switch (estado.carga()) {
+    @case ('cargando') {
+      <p-skeleton width="100%" height="60vh" borderRadius="1rem" />
+    }
+    @case ('error') {
+      <p-message severity="error" icon="pi pi-times-circle" role="alert" data-prueba="error-revista">
+        <span>{{ estado.error() }}</span>
+        <p-button label="Reintentar" icon="pi pi-refresh" [text]="true" size="small" (onClick)="reintentar()" />
+      </p-message>
+    }
+    @case ('noLista') {
+      <p-message severity="info" icon="pi pi-clock" data-prueba="revista-no-lista">
+        Las páginas de este catálogo todavía se están preparando. Vuelve en unos minutos.
+      </p-message>
+    }
+    @case ('lista') {
+      <div class="cs-revista__barra" role="group" aria-label="Página de la revista">
+        <p-button
+          icon="pi pi-chevron-left"
+          [rounded]="true"
+          [text]="true"
+          ariaLabel="Página anterior"
+          [disabled]="estado.pagina() <= 1"
+          (onClick)="irA(estado.pagina() - 1)"
+          data-prueba="anterior"
+        />
+        <label for="pagina-revista">Página</label>
+        <p-inputnumber
+          inputId="pagina-revista"
+          [ngModel]="estado.pagina()"
+          (ngModelChange)="irA($event)"
+          [min]="1"
+          [max]="estado.total()"
+          [showButtons]="false"
+          size="small"
+          [inputStyle]="{ width: '5rem' }"
+        />
+        <span data-prueba="total">de {{ estado.total() }}</span>
+        <p-button
+          icon="pi pi-chevron-right"
+          [rounded]="true"
+          [text]="true"
+          ariaLabel="Página siguiente"
+          [disabled]="estado.pagina() >= estado.total()"
+          (onClick)="irA(estado.pagina() + 1)"
+          data-prueba="siguiente"
+        />
+      </div>
+
+      <div class="cs-revista__cuerpo">
+        <div class="cs-revista__hoja">
+          @if (imagen(); as src) {
+            <div class="cs-revista__lienzo">
+              <img [src]="src" [alt]="'Página ' + estado.pagina()" class="cs-revista__imagen" draggable="false" />
+              @for (boton of estado.botones(); track boton.id) {
+                @let c = centro(boton);
+                <button
+                  type="button"
+                  class="cs-revista__pedir"
+                  [class.cs-revista__pedir--elegido]="seleccionado() === boton.id"
+                  [style.left.%]="c.x"
+                  [style.top.%]="c.y"
+                  [attr.aria-label]="'Botón Pedir de ' + boton.nombre + '. Arrastra o usa las flechas para moverlo.'"
+                  [attr.aria-pressed]="seleccionado() === boton.id"
+                  [disabled]="estado.guardando()"
+                  (pointerdown)="tocar($event, boton)"
+                  (pointermove)="mover($event)"
+                  (pointerup)="soltar()"
+                  (pointercancel)="soltar()"
+                  (keydown)="teclado($event, boton)"
+                  data-prueba="boton-pedir"
+                >
+                  <i class="pi pi-shopping-bag" aria-hidden="true"></i> Pedir
+                </button>
+              }
+            </div>
+          } @else if (falloImagen()) {
+            <p-message severity="warn" icon="pi pi-image" data-prueba="imagen-fallida">
+              <span>No se pudo cargar esta página.</span>
+              <p-button
+                label="Reintentar"
+                icon="pi pi-refresh"
+                [text]="true"
+                size="small"
+                (onClick)="estado.pedirImagen(estado.pagina())"
+              />
+            </p-message>
+          } @else {
+            <p-skeleton width="min(100%, 32rem)" height="60vh" borderRadius="1rem" />
+          }
+        </div>
+
+        <aside class="cs-revista__lista" aria-label="Botones de esta página">
+          <h3>Botones en esta página ({{ estado.botones().length }})</h3>
+          @if (estado.botones().length === 0) {
+            <p class="cs-revista__vacio" data-prueba="sin-botones">Esta página no tiene botones «Pedir».</p>
+          }
+          <ul>
+            @for (boton of estado.botones(); track boton.id) {
+              <li [class.cs-revista__fila--elegida]="seleccionado() === boton.id" data-prueba="fila-boton">
+                <button type="button" class="cs-revista__nombre" (click)="seleccionado.set(boton.id)">
+                  <strong>{{ boton.nombre }}</strong>
+                  <small>{{ boton.codigos.length === 1 ? 'Código' : 'Códigos' }}
+                    @for (codigo of boton.codigos; track codigo.id; let ultimo = $last) {
+                      {{ codigo.codigo }}{{ ultimo ? '' : ', ' }}
+                    }
+                  </small>
+                </button>
+                <p-button
+                  icon="pi pi-trash"
+                  severity="danger"
+                  [text]="true"
+                  [rounded]="true"
+                  [ariaLabel]="'Quitar el botón de ' + boton.nombre"
+                  [disabled]="estado.guardando()"
+                  (onClick)="confirmarQuitar(boton)"
+                  data-prueba="quitar"
+                />
+              </li>
+            }
+          </ul>
+          @if (estado.sinBoton().length > 0) {
+            <p class="cs-revista__vacio" data-prueba="sin-boton">
+              Sin botón en esta página: {{ estado.sinBoton().length }}
+              {{ estado.sinBoton().length === 1 ? 'código' : 'códigos' }} (se piden escribiendo el código).
+            </p>
+          }
+        </aside>
+      </div>
+    }
+  }
+</section>
+
+<p-confirmdialog />
