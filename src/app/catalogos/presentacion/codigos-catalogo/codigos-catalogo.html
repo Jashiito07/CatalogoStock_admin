@@ -245,6 +245,31 @@
         }
       </div>
 
+      <!-- D-153: lo que ve el Cliente bajo el nombre en la revista (qué es y para qué sirve). -->
+      <div class="cs-codigos__campo">
+        <label for="descripcion-codigo">Descripción breve <span class="cs-codigos__opcional">(opcional)</span></label>
+        <textarea
+          pTextarea
+          id="descripcion-codigo"
+          name="descripcion"
+          rows="3"
+          [maxlength]="descripcionMaxima"
+          placeholder="Ej.: Perfume floral para el día, con notas de rosa y vainilla."
+          [ngModel]="descripcion()"
+          (ngModelChange)="descripcion.set($event)"
+          [attr.aria-invalid]="errorDescripcion() ? 'true' : null"
+          aria-describedby="ayuda-descripcion-codigo"
+          data-prueba="campo-descripcion"
+        ></textarea>
+        <small id="ayuda-descripcion-codigo" class="cs-codigos__ayuda">
+          La leímos del catálogo. Tus clientes la ven en la revista, bajo el nombre.
+          {{ descripcion().length }}/{{ descripcionMaxima }}
+        </small>
+        @if (errorDescripcion(); as mensaje) {
+          <small class="cs-codigos__error" role="alert">{{ mensaje }}</small>
+        }
+      </div>
+
       <div class="cs-codigos__fila">
         <div class="cs-codigos__campo">
           <label for="precio-codigo">Precio que paga tu cliente (USD)</label>
