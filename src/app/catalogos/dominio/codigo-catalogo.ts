@@ -23,6 +23,8 @@ export interface CodigoCatalogo {
   readonly id: string;
   readonly codigo: string;
   readonly nombre: string;
+  /** D-153: descripción breve que ve el Cliente (del catálogo o escrita por el Vendedor). */
+  readonly descripcion?: string | null;
   /** Precio que paga el Cliente (el de oferta si hay, D-93); `null` si no se pudo leer. */
   readonly precio: string | null;
   /** Precio normal, solo de referencia; `null` si no hay oferta. */
@@ -55,6 +57,8 @@ export interface CambiosCodigo {
   readonly nombre?: string;
   readonly precio?: string;
   readonly precioNormal?: string | null;
+  /** D-153: `null` la quita. */
+  readonly descripcion?: string | null;
 }
 
 // ── Lectura ─────────────────────────────────────────────────────────────────────────────
@@ -243,12 +247,39 @@ export function precioCodigoParaApi(texto: string): string {
   return Dinero.desdeTexto(normalizarPrecioCodigo(texto)).aTexto();
 }
 
+/** D-153: largo máximo de la descripción breve (igual que en el servidor). */
+export const DESCRIPCION_CODIGO_MAXIMA = 300;
+
+/** D-153: la descripción no puede pasar de 300 caracteres; vacía está bien (se quita). */
+export function validarDescripcionCodigo(texto: string): string | null {
+  return [...texto.trim()].length > DESCRIPCION_CODIGO_MAXIMA
+    ? `La descripción debe tener como máximo ${DESCRIPCION_CODIGO_MAXIMA} caracteres.`
+    : null;
+}
+
 /** Solo los campos que cambiaron; un cuerpo vacío marca el código como revisado. */
 export function cambiosDeCodigo(
   actual: CodigoCatalogo,
-  formulario: { readonly nombre: string; readonly precio: string; readonly precioNormal: string },
+  formulario: {
+    readonly nombre: string;
+    readonly precio: string;
+    readonly precioNormal: string;
+    readonly descripcion?: string;
+  },
 ): CambiosCodigo {
-  const cambios: { nombre?: string; precio?: string; precioNormal?: string | null } = {};
+  const cambios: {
+    nombre?: string;
+    precio?: string;
+    precioNormal?: string | null;
+    descripcion?: string | null;
+  } = {};
+  if (formulario.descripcion !== undefined) {
+    const texto = formulario.descripcion.trim().replace(/\s+/g, ' ');
+    const descripcion = texto === '' ? null : texto;
+    if (descripcion !== (actual.descripcion ?? null)) {
+      cambios.descripcion = descripcion;
+    }
+  }
   const nombre = formulario.nombre.trim().replace(/\s+/g, ' ');
   if (nombre !== actual.nombre) {
     cambios.nombre = nombre;
