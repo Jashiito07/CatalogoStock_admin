@@ -18,6 +18,7 @@ import { MessageModule } from 'primeng/message';
 import { SelectButtonModule } from 'primeng/selectbutton';
 import { TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
+import { TextareaModule } from 'primeng/textarea';
 
 import { EstadoCatalogos } from '../../aplicacion/estado-catalogos';
 import { EstadoCodigos } from '../../aplicacion/estado-codigos';
@@ -25,6 +26,8 @@ import { mensajeDeErrorDeCatalogo } from '../../aplicacion/mensajes-catalogos';
 import {
   avisosDe,
   cambiosDeCodigo,
+  DESCRIPCION_CODIGO_MAXIMA,
+  validarDescripcionCodigo,
   CodigoCatalogo,
   FiltroCodigos,
   formatearPrecioCodigo,
@@ -57,6 +60,7 @@ import {
     SelectButtonModule,
     TableModule,
     TagModule,
+    TextareaModule,
   ],
   providers: [EstadoCodigos],
   templateUrl: './codigos-catalogo.html',
@@ -90,6 +94,9 @@ export class CodigosCatalogo implements OnInit {
   protected readonly nombre = signal('');
   protected readonly precio = signal('');
   protected readonly precioNormal = signal('');
+  /** D-153: descripción breve que ve el Cliente en la revista. */
+  protected readonly descripcion = signal('');
+  protected readonly descripcionMaxima = DESCRIPCION_CODIGO_MAXIMA;
   protected readonly guardando = signal(false);
   protected readonly errorGuardar = signal<string | null>(null);
 
@@ -98,8 +105,13 @@ export class CodigosCatalogo implements OnInit {
   protected readonly errorPrecioNormal = computed(() =>
     validarPrecioNormal(this.precioNormal(), this.precio()),
   );
+  protected readonly errorDescripcion = computed(() => validarDescripcionCodigo(this.descripcion()));
   protected readonly formularioValido = computed(
-    () => this.errorNombre() === null && this.errorPrecio() === null && this.errorPrecioNormal() === null,
+    () =>
+      this.errorNombre() === null &&
+      this.errorPrecio() === null &&
+      this.errorPrecioNormal() === null &&
+      this.errorDescripcion() === null,
   );
   /** Sin cambios, «Guardar» solo marca el código como revisado. */
   protected readonly sinCambios = computed(() => {
@@ -112,6 +124,7 @@ export class CodigosCatalogo implements OnInit {
           nombre: this.nombre(),
           precio: this.precio(),
           precioNormal: this.precioNormal(),
+          descripcion: this.descripcion(),
         }),
       ).length === 0
     );
@@ -141,6 +154,7 @@ export class CodigosCatalogo implements OnInit {
     this.nombre.set(codigo.nombre);
     this.precio.set(codigo.precio ?? '');
     this.precioNormal.set(codigo.precioNormal ?? '');
+    this.descripcion.set(codigo.descripcion ?? '');
     this.errorGuardar.set(null);
     this.dialogoVisible.set(true);
   }
@@ -161,6 +175,7 @@ export class CodigosCatalogo implements OnInit {
         nombre: this.nombre(),
         precio: this.precio(),
         precioNormal: this.precioNormal(),
+        descripcion: this.descripcion(),
       });
       const corregido = await this.estado.corregir(actual.id, cambios);
       this.dialogoVisible.set(false);

@@ -42,7 +42,8 @@
 .cs-revista__lienzo {
   position: relative;
   width: fit-content;
-  touch-action: none;
+  /* D-153: la página se puede deslizar con el dedo; solo los botones capturan el arrastre. */
+  touch-action: pan-y pinch-zoom;
   user-select: none;
 }
 
@@ -57,6 +58,8 @@
 .cs-revista__pedir {
   position: absolute;
   transform: translate(-50%, -50%);
+  /* Solo el botón se arrastra: aquí el dedo no desplaza la página. */
+  touch-action: none;
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;

@@ -108,6 +108,11 @@
   font-size: 0.875rem;
 }
 
+.cs-codigos__opcional {
+  font-weight: 400;
+  color: var(--p-text-muted-color);
+}
+
 // La etiqueta «Sin precio» no se parte en dos líneas dentro de la columna de precio.
 :host ::ng-deep .cs-codigos__etiqueta .p-tag-label {
   white-space: nowrap;

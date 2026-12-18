@@ -2,6 +2,7 @@ import { codigoPrueba } from '../pruebas/dobles-catalogos';
 import {
   avisosDe,
   cambiosDeCodigo,
+  validarDescripcionCodigo,
   filtrarCodigos,
   formatearPrecioCodigo,
   notasDe,
@@ -92,6 +93,19 @@ describe('Códigos del PDF para el pedido por encargo (D-91 a D-93)', () => {
     expect(cambiosDeCodigo(sinPrecio, { nombre: sinPrecio.nombre, precio: '4,9', precioNormal: '' })).toEqual({
       precio: '4.90',
     });
+  });
+
+  it('D-153: la descripción se envía solo si cambió; vacía la quita y no pasa de 300', () => {
+    const base = { nombre: 'Ohm Now Parfum', precio: '39', precioNormal: '78.00' };
+    expect(cambiosDeCodigo(ohm, { ...base, descripcion: '' })).toEqual({});
+    expect(cambiosDeCodigo(ohm, { ...base, descripcion: ' Perfume  floral. ' })).toEqual({
+      descripcion: 'Perfume floral.',
+    });
+    const conDescripcion = { ...ohm, descripcion: 'Perfume floral.' };
+    expect(cambiosDeCodigo(conDescripcion, { ...base, descripcion: 'Perfume floral.' })).toEqual({});
+    expect(cambiosDeCodigo(conDescripcion, { ...base, descripcion: '  ' })).toEqual({ descripcion: null });
+    expect(validarDescripcionCodigo('x'.repeat(300))).toBeNull();
+    expect(validarDescripcionCodigo('x'.repeat(301))).toContain('300');
   });
 
   it('D-105: el precio compartido de la oferta es una nota visible, no un pendiente', () => {
