@@ -41,6 +41,8 @@ export interface CodigoCatalogo {
   readonly recorte?: ZonaCodigo | null;
   /** D-138: otras páginas donde aparece, con su zona y recorte (la app pone botón en todas). */
   readonly ubicaciones?: readonly UbicacionCodigo[];
+  /** D-167: el Vendedor movió el botón a mano: se queda donde lo dejó. */
+  readonly botonFijo?: boolean;
 }
 
 /** D-138: otra página donde aparece un código. */
