@@ -20,11 +20,11 @@ import { EstadoBotonesRevista } from '../../aplicacion/estado-botones-revista';
 import { mensajeDeErrorDeCatalogo } from '../../aplicacion/mensajes-catalogos';
 import {
   BotonRevista,
-  cajaDelBoton,
   cambiosParaMover,
   cambiosParaQuitar,
   colocarBotones,
-  desplazamientoPermitido,
+  destinoDelBoton,
+  puntoDelBoton,
 } from '../../dominio/botones-revista';
 
 /** Debajo de este movimiento (en % de la página) se toma como un toque, no como arrastre. */
@@ -154,8 +154,10 @@ export class BotonesRevista implements OnInit {
       dx: ((evento.clientX - a.inicioX) / a.ancho) * 100,
       dy: ((evento.clientY - a.inicioY) / a.alto) * 100,
     };
-    const { dx, dy } = desplazamientoPermitido(cajaDelBoton(a.boton), pedido.dx, pedido.dy);
-    this.desplazamiento.set({ id: a.boton.id, dx, dy });
+    // D-163: el botón va a cualquier lugar de la página; solo no se sale del margen.
+    const base = puntoDelBoton(a.boton);
+    const destino = destinoDelBoton(a.boton, pedido.dx, pedido.dy);
+    this.desplazamiento.set({ id: a.boton.id, dx: destino.x - base.x, dy: destino.y - base.y });
   }
 
   protected async soltar(): Promise<void> {

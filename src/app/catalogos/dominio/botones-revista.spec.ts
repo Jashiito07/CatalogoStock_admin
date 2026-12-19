@@ -7,6 +7,7 @@ import {
   cambiosParaQuitar,
   codigosSinBoton,
   colocarBotones,
+  destinoDelBoton,
   puntoDelBoton,
   desplazamientoPermitido,
   esZonaCodigo,
@@ -48,11 +49,12 @@ describe('Botones de la revista en el panel (D-119, parte F)', () => {
       { idCodigo: 'a2', zona: { x: 15, y: 50, ancho: 8, alto: 2.5 } },
       { idCodigo: 'a1', zona: { x: 35, y: 50, ancho: 8, alto: 2.5 } },
     ]);
-    // A la derecha solo cabe hasta que el botón toca el borde (x 10 + 28 de ancho → 72 % más).
+    // A la derecha solo cabe hasta que el botón toca el borde (x 10 + 28 de ancho → 72 % más); abajo,
+    // hasta el margen del botón (D-163: el centro no baja de 97 %).
     const tope = cambiosParaMover(base, 500, 500);
     expect(tope.map((c) => c.zona)).toEqual([
-      { x: 72, y: 97.5, ancho: 8, alto: 2.5 },
-      { x: 92, y: 97.5, ancho: 8, alto: 2.5 },
+      { x: 72, y: 95.75, ancho: 8, alto: 2.5 },
+      { x: 92, y: 95.75, ancho: 8, alto: 2.5 },
     ]);
     expect(desplazamientoPermitido(base.zona, Number.NaN, -1000)).toEqual({ dx: 0, dy: -90 });
   });
@@ -100,10 +102,37 @@ describe('Botones de la revista en el panel (D-119, parte F)', () => {
     expect(cambiosParaMover(boton, -5, 2)).toEqual([{ idCodigo: 'a3', recorte: zona(35, 12, 20, 30) }]);
   });
 
+  it('D-163: el botón se mueve a cualquier lugar de la página aunque su foto sea grande o toque un borde', () => {
+    // Foto ancha pegada al borde izquierdo (C13 p. 2): antes no se podía mover de lado.
+    const pegada = codigoPrueba({ ...perfume, recorte: zona(0, 0, 60, 40) });
+    const [boton] = botonesDePagina([pegada], 5);
+    const base = puntoDelBoton(boton);
+    const [cambio] = cambiosParaMover(boton, 50 - base.x + 30, 60);
+    const destino = destinoDelBoton(boton, 50 - base.x + 30, 60);
+    expect(destino.x).toBeCloseTo(80, 5);
+    // La foto se achica junto al borde para que el botón quede donde se soltó, sin salirse de la página.
+    const nueva = cambio.recorte!;
+    expect(nueva.x + nueva.ancho).toBeLessThanOrEqual(100);
+    expect(nueva.y + nueva.alto).toBeLessThanOrEqual(100);
+    const [movido] = botonesDePagina([codigoPrueba({ ...pegada, recorte: nueva })], 5);
+    expect(puntoDelBoton(movido).x).toBeCloseTo(destino.x, 1);
+    expect(puntoDelBoton(movido).y).toBeCloseTo(destino.y, 1);
+  });
+
   it('D-160: dos botones nunca quedan uno encima del otro', () => {
     const a = codigoPrueba({ ...perfume, id: 'd1', codigo: '1', nombre: 'Uno', recorte: zona(40, 40, 20, 20) });
     const b = codigoPrueba({ ...perfume, id: 'd2', codigo: '2', nombre: 'Otro distinto', recorte: zona(41, 40, 20, 20) });
     const [p, q] = colocarBotones(botonesDePagina([a, b], 5));
     expect(Math.abs(p.x - q.x) >= ANCHO_PILDORA || Math.abs(p.y - q.y) >= ALTO_PILDORA).toBe(true);
+  });
+
+  it('D-164: productos distintos llevan cada uno su botón aunque su nombre se parezca (Te Deseo)', () => {
+    const felicidad = codigoPrueba({ ...perfume, id: 'e1', codigo: '907', nombre: 'Te Deseo Felicidad', precio: '11.50' });
+    const ilusion = codigoPrueba({ ...perfume, id: 'e2', codigo: '905', nombre: 'Te Deseo Ilusión', precio: '11.50', zona: zona(70, 40) });
+    const botones = botonesDePagina([felicidad, ilusion], 5);
+    expect(botones.map((b) => [b.nombre, b.codigos.length])).toEqual([
+      ['Te Deseo Felicidad', 1],
+      ['Te Deseo Ilusión', 1],
+    ]);
   });
 });
