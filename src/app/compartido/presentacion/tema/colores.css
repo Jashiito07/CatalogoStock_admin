@@ -58,6 +58,11 @@
 
   --cs-velo: rgba(15, 23, 42, 0.55); /* Detrás del cajón y de la hoja inferior */
 
+  /* D-160: botón «Pedir» de la revista, igual que en la app (círculo oscuro, texto blanco 10:1). */
+  --cs-pedir: rgba(15, 23, 42, 0.82);
+  --cs-sobre-pedir: #ffffff;
+  --cs-borde-pedir: rgba(255, 255, 255, 0.35);
+
   /* ---- Forma, sombra, tipografía y movimiento ---- */
   --cs-radio-control: 0.75rem;
   --cs-radio-tarjeta: 1.625rem; /* 26 px */
