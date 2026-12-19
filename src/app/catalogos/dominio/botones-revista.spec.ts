@@ -7,6 +7,7 @@ import {
   cambiosParaQuitar,
   codigosSinBoton,
   colocarBotones,
+  esBotonFijo,
   destinoDelBoton,
   puntoDelBoton,
   desplazamientoPermitido,
@@ -134,5 +135,17 @@ describe('Botones de la revista en el panel (D-119, parte F)', () => {
       ['Te Deseo Felicidad', 1],
       ['Te Deseo Ilusión', 1],
     ]);
+  });
+
+  it('D-167: el botón fijo se queda donde lo dejó el Vendedor y el otro lo esquiva', () => {
+    const aretes = codigoPrueba({ ...perfume, id: 'f1', codigo: '1', nombre: 'Aretes Brilia', precio: '20.00', zona: zona(46, 80) });
+    const collar = codigoPrueba({ ...perfume, id: 'f2', codigo: '2', nombre: 'Collar Brilia', precio: '38.00', zona: zona(47, 81), botonFijo: true });
+    const botones = botonesDePagina([aretes, collar], 5);
+    const colocados = colocarBotones(botones);
+    const fijo = colocados.find((c) => c.boton.nombre === 'Collar Brilia')!;
+    const libre = colocados.find((c) => c.boton.nombre === 'Aretes Brilia')!;
+    expect({ x: fijo.x, y: fijo.y }).toEqual(puntoDelBoton(fijo.boton));
+    expect({ x: libre.x, y: libre.y }).not.toEqual(puntoDelBoton(libre.boton));
+    expect(esBotonFijo(fijo.boton)).toBe(true);
   });
 });
