@@ -98,6 +98,15 @@ describe('Botones de la revista (D-119, parte F)', () => {
     expect(elemento.querySelector('[data-prueba="total"]')?.textContent).toContain('de 3');
   });
 
+  it('D-160: muestra el «Pedir» de la app (manito) y el botón pequeño de WhatsApp, que alterna de lado', async () => {
+    await crear();
+    expect(botones()[0].querySelector('.cs-revista__manito')).not.toBeNull();
+    const whatsapp = elemento.querySelector<HTMLButtonElement>('[data-prueba="compartir"]');
+    expect(whatsapp?.getAttribute('aria-label')).toBe('Enviar la página 1 por WhatsApp');
+    // Página 1 (impar): a la derecha, como en la app.
+    expect(whatsapp?.classList.contains('cs-revista__compartir--izquierda')).toBe(false);
+  });
+
   it('cambia de página con las flechas y pide su imagen', async () => {
     await crear();
     (elemento.querySelector('[data-prueba="siguiente"] button') as HTMLButtonElement).click();
