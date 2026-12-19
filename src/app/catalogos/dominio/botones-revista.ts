@@ -120,46 +120,6 @@ interface Grupo {
   codigos: CodigoCatalogo[];
 }
 
-const PALABRAS_FAMILIA = 2;
-const SIN_NOMBRE = /^sin nombre\b/i;
-
-function prefijoComun(a: readonly string[], b: readonly string[]): number {
-  let n = 0;
-  while (n < a.length && n < b.length && a[n].toLocaleLowerCase('es') === b[n].toLocaleLowerCase('es')) n++;
-  return n;
-}
-
-function esUnible(grupo: Grupo): boolean {
-  return grupo.codigos.every(
-    (c) =>
-      partesDelNombre(c.nombre).opcion === null &&
-      !c.combinacion &&
-      !c.advertencias.includes('OFERTA_DOS_POR_UNO') &&
-      !SIN_NOMBRE.test(c.nombre),
-  );
-}
-
-/** Igual que la app: productos de la página con el mismo precio y nombre que empieza igual van juntos. */
-function unirFamilias(grupos: readonly Grupo[]): Grupo[] {
-  const resultado: Grupo[] = [];
-  for (const grupo of grupos) {
-    const familia = esUnible(grupo)
-      ? resultado.find((f) => {
-          if (!esUnible(f) || f.codigos[0].precio !== grupo.codigos[0].precio) return false;
-          return prefijoComun(f.nombre.split(/\s+/), grupo.nombre.split(/\s+/)) >= PALABRAS_FAMILIA;
-        })
-      : undefined;
-    if (familia) {
-      const palabras = familia.nombre.split(/\s+/);
-      familia.nombre = palabras.slice(0, prefijoComun(palabras, grupo.nombre.split(/\s+/))).join(' ');
-      familia.codigos.push(...grupo.codigos);
-    } else {
-      resultado.push({ nombre: grupo.nombre, codigos: [...grupo.codigos] });
-    }
-  }
-  return resultado;
-}
-
 /** Los botones de una página, de arriba abajo y de izquierda a derecha. */
 export function botonesDePagina(codigos: readonly CodigoCatalogo[], pagina: number): BotonRevista[] {
   const grupos = new Map<string, Grupo>();
@@ -172,7 +132,8 @@ export function botonesDePagina(codigos: readonly CodigoCatalogo[], pagina: numb
     if (grupo) grupo.codigos.push(codigo);
     else grupos.set(clave, { nombre: nombreDelProducto(codigo.nombre), codigos: [codigo] });
   }
-  return unirFamilias([...grupos.values()])
+  // D-164: un botón por producto distinto; solo los tonos, colores y tallas van juntos (D-156).
+  return [...grupos.values()]
     .map((grupo): BotonRevista => {
       const ordenados = [...grupo.codigos].sort((a, b) => {
         const za = zonaDe(a) as ZonaCodigo;
@@ -298,16 +259,50 @@ function moverZona(zona: ZonaCodigo, dx: number, dy: number): ZonaCodigo {
   return { x, y, ancho: Math.min(zona.ancho, redondear(100 - x)), alto: Math.min(zona.alto, redondear(100 - y)) };
 }
 
+/** Lado mínimo (en %) del recuadro de la foto cuando se achica junto a un borde. */
+const LADO_MINIMO_FOTO = 8;
+
 /**
- * D-160: cambios para mover el botón. Como la app lo pone sobre la foto, se mueve la foto (el
- * recorte) de cada código; si un código no tiene foto, su zona. Todos se desplazan lo mismo.
+ * D-163: hasta dónde llega el centro del botón al arrastrarlo: a cualquier lugar de la página
+ * (sin salirse del margen), sin que lo frene el tamaño de la foto.
+ */
+export function destinoDelBoton(boton: BotonRevista, dx: number, dy: number): { readonly x: number; readonly y: number } {
+  const seguro = (valor: number) => (Number.isFinite(valor) ? valor : 0);
+  const base = puntoDelBoton(boton);
+  return {
+    x: limitar(base.x + seguro(dx), MARGEN_X, 100 - MARGEN_X),
+    y: limitar(base.y + seguro(dy), MARGEN_Y, 100 - MARGEN_Y),
+  };
+}
+
+/**
+ * D-163: la foto que deja el botón justo en `destino`: del mismo tamaño si cabe; junto a un borde se
+ * achica lo necesario (nunca se sale de la página). El botón va al centro y a 42 % del alto.
+ */
+export function fotoParaPunto(foto: ZonaCodigo, destino: { x: number; y: number }): ZonaCodigo {
+  const ancho = Math.max(LADO_MINIMO_FOTO, Math.min(foto.ancho, 2 * destino.x, 2 * (100 - destino.x)));
+  const alto = Math.max(
+    LADO_MINIMO_FOTO,
+    Math.min(foto.alto, destino.y / ALTURA_EN_FOTO, (100 - destino.y) / (1 - ALTURA_EN_FOTO)),
+  );
+  const x = limitar(destino.x - ancho / 2, 0, 100 - ancho);
+  const y = limitar(destino.y - alto * ALTURA_EN_FOTO, 0, 100 - alto);
+  return { x: redondear(x), y: redondear(y), ancho: redondear(ancho), alto: redondear(alto) };
+}
+
+/**
+ * D-160/D-163: cambios para mover el botón a donde lo soltó el Vendedor. Como la app lo pone sobre
+ * la foto, se mueve la foto (el recorte) de cada código para que el botón quede ahí; si un código no
+ * tiene foto, se desplaza su zona.
  */
 export function cambiosParaMover(boton: BotonRevista, dx: number, dy: number): CambioZona[] {
   if (!boton.editable) return [];
-  const permitido = desplazamientoPermitido(cajaDelBoton(boton), dx, dy);
+  const base = puntoDelBoton(boton);
+  const destino = destinoDelBoton(boton, dx, dy);
+  const permitido = desplazamientoPermitido(boton.zona, destino.x - base.x, destino.y - base.y);
   return boton.codigos.map((codigo) => {
     const recorte = recorteDe(codigo);
-    if (recorte) return { idCodigo: codigo.id, recorte: moverZona(recorte, permitido.dx, permitido.dy) };
+    if (recorte) return { idCodigo: codigo.id, recorte: fotoParaPunto(recorte, destino) };
     return { idCodigo: codigo.id, zona: moverZona(zonaDe(codigo) as ZonaCodigo, permitido.dx, permitido.dy) };
   });
 }
