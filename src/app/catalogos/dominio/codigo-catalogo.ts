@@ -96,7 +96,7 @@ const ETIQUETAS_ADVERTENCIA: Readonly<Record<string, string>> = {
   SET_COMBINACION: 'Parte de un SET de combinación: se pide junto con la otra parte',
   NOMBRE_DUDOSO: 'Nombre dudoso',
   CODIGO_REPETIDO: 'Código repetido en el PDF',
-  VARIAS_REFERENCIAS: 'Varias referencias',
+  VARIAS_REFERENCIAS: 'Varias referencias (van en la descripción)',
 };
 
 /**
@@ -107,6 +107,8 @@ const ETIQUETAS_ADVERTENCIA: Readonly<Record<string, string>> = {
 const INFORMATIVAS: ReadonlySet<string> = new Set([
   'PRECIO_EN_OFERTA',
   'CODIGO_REPETIDO',
+  // D-159: igual que en el backend, solo avisa que el producto tiene varias referencias (Leonisa).
+  'VARIAS_REFERENCIAS',
   'PRECIO_COMPARTIDO',
   'OFERTA_DOS_POR_UNO',
   'SET_COMBINACION',
@@ -114,6 +116,7 @@ const INFORMATIVAS: ReadonlySet<string> = new Set([
 
 /** Avisos informativos que igual se muestran en la tabla, para que el Vendedor los vea. */
 const VISIBLES: ReadonlySet<string> = new Set([
+  'VARIAS_REFERENCIAS',
   'PRECIO_COMPARTIDO',
   'OFERTA_DOS_POR_UNO',
   'SET_COMBINACION',

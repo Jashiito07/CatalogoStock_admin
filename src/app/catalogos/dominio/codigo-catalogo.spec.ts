@@ -58,6 +58,13 @@ describe('Códigos del PDF para el pedido por encargo (D-91 a D-93)', () => {
     expect(porRevisar(codigoPrueba({ precio: null, precioNormal: null, corregido: true }))).toBe(true);
   });
 
+  it('D-159: «varias referencias» (Leonisa) es informativo: se ve como nota, no pide revisión', () => {
+    const conReferencias = codigoPrueba({ advertencias: ['VARIAS_REFERENCIAS'] });
+    expect(porRevisar(conReferencias)).toBe(false);
+    expect(avisosDe(conReferencias)).toEqual([]);
+    expect(notasDe(conReferencias)).toEqual(['Varias referencias (van en la descripción)']);
+  });
+
   it('filtra por revisar, sin precio o todos, y busca por código o nombre sin tildes', () => {
     const todos = [ohm, sinPrecio, dudoso, revisado];
     expect(filtrarCodigos(todos, 'POR_REVISAR', '').map((c) => c.codigo)).toEqual(['51234', '777']);
