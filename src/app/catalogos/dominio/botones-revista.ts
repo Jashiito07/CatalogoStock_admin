@@ -90,7 +90,8 @@ const recorteDe = (codigo: CodigoCatalogo): ZonaCodigo | null => (esZonaCodigo(c
 export function codigoEnPagina(codigo: CodigoCatalogo, pagina: number): CodigoCatalogo | null {
   if (codigo.pagina === pagina) return codigo;
   const otra = codigo.ubicaciones?.find((u) => u.pagina === pagina);
-  return otra ? { ...codigo, zona: otra.zona, recorte: otra.recorte } : null;
+  // D-167: el botón fijo es el de su página principal; en las otras se acomoda solo.
+  return otra ? { ...codigo, zona: otra.zona, recorte: otra.recorte, botonFijo: false } : null;
 }
 
 /**
@@ -194,23 +195,27 @@ export function puntoDelBoton(boton: BotonRevista, dx = 0, dy = 0): { readonly x
 const chocan = (a: { x: number; y: number }, b: { x: number; y: number }) =>
   Math.abs(a.x - b.x) < ANCHO_PILDORA && Math.abs(a.y - b.y) < ALTO_PILDORA;
 
+/** D-167: el Vendedor dejó este botón a mano. */
+export const esBotonFijo = (boton: BotonRevista): boolean => boton.codigos.some((c) => c.botonFijo === true);
+
 /**
  * Igual que la app: cada botón empieza sobre su foto y, si choca con uno ya puesto, prueba más
- * abajo, más arriba y a los lados hasta encontrar un sitio libre.
+ * abajo, más arriba y a los lados hasta encontrar un sitio libre. D-167: los botones fijos (y el que
+ * se está arrastrando) van primero, justo en su punto; los demás los esquivan.
  */
 export function colocarBotones(
   botones: readonly BotonRevista[],
   arrastre: { readonly id: string; readonly dx: number; readonly dy: number } | null = null,
 ): BotonColocado[] {
   const puestos: BotonColocado[] = [];
-  for (const boton of botones) {
-    const movido = arrastre !== null && arrastre.id === boton.id;
-    const base = movido ? puntoDelBoton(boton, arrastre.dx, arrastre.dy) : puntoDelBoton(boton);
+  const movido = (boton: BotonRevista) => arrastre !== null && arrastre.id === boton.id;
+  for (const boton of botones.filter((b) => movido(b) || esBotonFijo(b))) {
     // El que se está arrastrando va justo donde está el puntero.
-    if (movido) {
-      puestos.push({ boton, ...base });
-      continue;
-    }
+    const punto = movido(boton) && arrastre !== null ? puntoDelBoton(boton, arrastre.dx, arrastre.dy) : puntoDelBoton(boton);
+    puestos.push({ boton, ...punto });
+  }
+  for (const boton of botones.filter((b) => !movido(b) && !esBotonFijo(b))) {
+    const base = puntoDelBoton(boton);
     const intentos: { x: number; y: number }[] = [base];
     for (let paso = 1; paso <= 12; paso++) {
       const dyPaso = paso * ALTO_PILDORA;
@@ -231,7 +236,8 @@ export function colocarBotones(
         .find((p) => puestos.every((q) => !chocan(p, q))) ?? base;
     puestos.push({ boton, ...libre });
   }
-  return puestos;
+  // En el orden de la página, como antes.
+  return botones.map((boton) => puestos.find((p) => p.boton === boton) as BotonColocado);
 }
 
 const redondear = (valor: number) => Math.round(valor * 100) / 100;
