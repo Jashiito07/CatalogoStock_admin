@@ -20,9 +20,10 @@ import { EstadoBotonesRevista } from '../../aplicacion/estado-botones-revista';
 import { mensajeDeErrorDeCatalogo } from '../../aplicacion/mensajes-catalogos';
 import {
   BotonRevista,
+  cajaDelBoton,
   cambiosParaMover,
   cambiosParaQuitar,
-  centroDelBoton,
+  colocarBotones,
   desplazamientoPermitido,
 } from '../../dominio/botones-revista';
 
@@ -74,6 +75,8 @@ export class BotonesRevista implements OnInit {
   private arrastre: Arrastre | null = null;
 
   protected readonly imagen = computed(() => this.estado.imagen(this.estado.pagina()));
+  /** D-160: dónde dibuja la app cada botón (sobre su foto, sin taparse), con el arrastre en curso. */
+  protected readonly colocados = computed(() => colocarBotones(this.estado.botones(), this.desplazamiento()));
   protected readonly falloImagen = computed(() => this.estado.fallo(this.estado.pagina()));
 
   constructor() {
@@ -92,23 +95,50 @@ export class BotonesRevista implements OnInit {
     void this.estado.cargar(this.idCatalogo());
   }
 
-  protected irA(numero: number | null): void {
-    if (numero === null) return;
+  protected irA(numero: number | null | undefined): void {
+    if (numero === null || numero === undefined) return;
     this.seleccionado.set(null);
     this.estado.irA(numero);
   }
 
-  /** Centro del botón en %, con el arrastre en curso aplicado. */
-  protected centro(boton: BotonRevista): { x: number; y: number } {
-    const d = this.desplazamiento();
-    const zona =
-      d && d.id === boton.id ? { ...boton.zona, x: boton.zona.x + d.dx, y: boton.zona.y + d.dy } : boton.zona;
-    return centroDelBoton(zona);
+  protected etiquetaBoton(boton: BotonRevista): string {
+    return boton.editable
+      ? `Botón Pedir de ${boton.nombre}. Arrastra o usa las flechas para moverlo.`
+      : `Botón Pedir de ${boton.nombre}. Se ajusta en la página ${boton.paginaPrincipal}.`;
+  }
+
+  /**
+   * D-160: enviar la página por WhatsApp, como el Cliente en la app (D-140): con la imagen si el
+   * navegador puede compartir archivos; si no, abre WhatsApp con el texto. No crea pedidos (RN-05).
+   */
+  protected async compartir(): Promise<void> {
+    const numero = this.estado.pagina();
+    const codigos = this.estado
+      .botones()
+      .flatMap((b) => b.codigos.map((c) => c.codigo))
+      .join(', ');
+    const texto = `Mira la página ${numero} de mi catálogo.${codigos ? ` Códigos: ${codigos}.` : ''} Pídeme por aquí.`;
+    const url = this.imagen();
+    try {
+      if (url && typeof navigator.canShare === 'function') {
+        const blob = await (await fetch(url)).blob();
+        const archivo = new File([blob], `pagina-${numero}.webp`, { type: blob.type || 'image/webp' });
+        if (navigator.canShare({ files: [archivo] })) {
+          await navigator.share({ files: [archivo], text: texto });
+          return;
+        }
+      }
+    } catch (error) {
+      // El Vendedor cerró el menú de compartir: no es un error.
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+    }
+    window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank', 'noopener');
   }
 
   protected tocar(evento: PointerEvent, boton: BotonRevista): void {
     const lienzo = (evento.currentTarget as HTMLElement).closest('.cs-revista__lienzo');
-    if (!lienzo || this.estado.guardando()) return;
+    this.seleccionado.set(boton.id);
+    if (!lienzo || this.estado.guardando() || !boton.editable) return;
     const caja = lienzo.getBoundingClientRect();
     if (caja.width === 0 || caja.height === 0) return;
     evento.preventDefault();
@@ -124,7 +154,7 @@ export class BotonesRevista implements OnInit {
       dx: ((evento.clientX - a.inicioX) / a.ancho) * 100,
       dy: ((evento.clientY - a.inicioY) / a.alto) * 100,
     };
-    const { dx, dy } = desplazamientoPermitido(a.boton.zona, pedido.dx, pedido.dy);
+    const { dx, dy } = desplazamientoPermitido(cajaDelBoton(a.boton), pedido.dx, pedido.dy);
     this.desplazamiento.set({ id: a.boton.id, dx, dy });
   }
 
@@ -149,6 +179,7 @@ export class BotonesRevista implements OnInit {
       ArrowDown: [0, paso],
     };
     const direccion = direcciones[evento.key];
+    if (!boton.editable) return;
     if (direccion) {
       evento.preventDefault();
       if (this.estado.guardando()) return;

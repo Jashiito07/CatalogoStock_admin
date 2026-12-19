@@ -1,9 +1,13 @@
 import { codigoPrueba } from '../pruebas/dobles-catalogos';
 import {
+  ALTO_PILDORA,
+  ANCHO_PILDORA,
   botonesDePagina,
   cambiosParaMover,
   cambiosParaQuitar,
   codigosSinBoton,
+  colocarBotones,
+  puntoDelBoton,
   desplazamientoPermitido,
   esZonaCodigo,
   nombreDelProducto,
@@ -68,5 +72,38 @@ describe('Botones de la revista en el panel (D-119, parte F)', () => {
     expect(esZonaCodigo(zona(95, 1))).toBe(false);
     expect(esZonaCodigo({ x: '1', y: 1, ancho: 1, alto: 1 })).toBe(false);
     expect(esZonaCodigo(null)).toBe(false);
+  });
+
+  it('D-160: un código que también sale en esta página (D-138) tiene su botón, pero se ajusta en la suya', () => {
+    const caja = codigoPrueba({
+      id: 'c1',
+      codigo: '60124',
+      nombre: 'Caja Especial para 3 Jabones',
+      precio: '1.00',
+      precioNormal: null,
+      pagina: 29,
+      zona: zona(60, 40),
+      ubicaciones: [{ pagina: 3, zona: zona(55, 60), recorte: zona(50, 50, 20, 20) }],
+    });
+    const [boton] = botonesDePagina([caja], 3);
+    expect(boton).toMatchObject({ nombre: 'Caja Especial para 3 Jabones', editable: false, paginaPrincipal: 29 });
+    expect(boton.codigos[0].zona).toEqual(zona(55, 60));
+    expect(cambiosParaMover(boton, 5, 5)).toEqual([]);
+    expect(cambiosParaQuitar(boton)).toEqual([]);
+    expect(botonesDePagina([caja], 29)[0].editable).toBe(true);
+  });
+
+  it('D-160: el botón va sobre la foto del producto (como la app) y al moverlo se mueve la foto', () => {
+    const conFoto = codigoPrueba({ ...perfume, recorte: zona(40, 10, 20, 30) });
+    const [boton] = botonesDePagina([conFoto], 5);
+    expect(puntoDelBoton(boton)).toEqual({ x: 50, y: 10 + 30 * 0.42 });
+    expect(cambiosParaMover(boton, -5, 2)).toEqual([{ idCodigo: 'a3', recorte: zona(35, 12, 20, 30) }]);
+  });
+
+  it('D-160: dos botones nunca quedan uno encima del otro', () => {
+    const a = codigoPrueba({ ...perfume, id: 'd1', codigo: '1', nombre: 'Uno', recorte: zona(40, 40, 20, 20) });
+    const b = codigoPrueba({ ...perfume, id: 'd2', codigo: '2', nombre: 'Otro distinto', recorte: zona(41, 40, 20, 20) });
+    const [p, q] = colocarBotones(botonesDePagina([a, b], 5));
+    expect(Math.abs(p.x - q.x) >= ANCHO_PILDORA || Math.abs(p.y - q.y) >= ALTO_PILDORA).toBe(true);
   });
 });

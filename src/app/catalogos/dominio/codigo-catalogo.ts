@@ -37,6 +37,17 @@ export interface CodigoCatalogo {
   readonly combinacion?: { readonly grupo: string; readonly parte: 1 | 2 } | null;
   /** D-119: dónde está impreso en su página, en % (botón «Pedir» de la revista); `null` sin zona. */
   readonly zona?: ZonaCodigo | null;
+  /** D-139: el recuadro de la foto del producto en su página; ahí pone la app el botón «Pedir». */
+  readonly recorte?: ZonaCodigo | null;
+  /** D-138: otras páginas donde aparece, con su zona y recorte (la app pone botón en todas). */
+  readonly ubicaciones?: readonly UbicacionCodigo[];
+}
+
+/** D-138: otra página donde aparece un código. */
+export interface UbicacionCodigo {
+  readonly pagina: number;
+  readonly zona: ZonaCodigo | null;
+  readonly recorte: ZonaCodigo | null;
 }
 
 /** Rectángulo en porcentaje de la página (0 a 100), con el origen arriba a la izquierda. */

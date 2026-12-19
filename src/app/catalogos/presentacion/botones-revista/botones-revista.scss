@@ -55,37 +55,169 @@
   box-shadow: var(--cs-sombra);
 }
 
+/*
+ * D-160: el mismo «Pedir» de la app (D-153): círculo oscuro con la manito; la palabra «Pedir» se abre
+ * al pasar el cursor, o se abre y se recoge sola en pantallas táctiles. Aquí además se arrastra.
+ */
 .cs-revista__pedir {
   position: absolute;
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.9rem;
+  padding: 0.15rem;
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--cs-sobre-pedir);
+  white-space: nowrap;
+  cursor: grab;
+  background: var(--cs-pedir);
+  border: 0;
+  border-radius: var(--cs-radio-pildora);
+  box-shadow: var(--cs-sombra);
   transform: translate(-50%, -50%);
   /* Solo el botón se arrastra: aquí el dedo no desplaza la página. */
   touch-action: none;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.25rem 0.6rem;
-  border: 2px solid var(--p-primary-contrast-color);
-  border-radius: 999px;
-  background: var(--p-primary-color);
-  color: var(--p-primary-contrast-color);
-  font: inherit;
-  font-size: 0.8rem;
-  font-weight: 600;
-  cursor: grab;
+  animation: cs-revista-entrar 600ms ease var(--retraso, 0ms) backwards;
+
+  /* Zona táctil más grande que el dibujo (RNF-11). */
+  &::before {
+    position: absolute;
+    inset: -0.45rem;
+    content: '';
+  }
 
   &:active {
     cursor: grabbing;
   }
 
-  &:focus-visible {
-    outline: 3px solid var(--cs-acento);
-    outline-offset: 2px;
-  }
-
+  &:focus-visible,
   &--elegido {
     outline: 3px solid var(--cs-acento);
     outline-offset: 2px;
   }
+
+  &:hover .cs-revista__texto-pedir,
+  &:focus-visible .cs-revista__texto-pedir,
+  &--elegido .cs-revista__texto-pedir {
+    max-width: 3.5rem;
+    padding: 0 0.55rem 0 0.35rem;
+    opacity: 1;
+  }
+}
+
+/* Un código de otra página (resumen de ofertas): se ve, pero se ajusta en su página principal. */
+.cs-revista__pedir--ajeno {
+  cursor: not-allowed;
+  opacity: 0.75;
+}
+
+@keyframes cs-revista-entrar {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.7);
+  }
+
+  100% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(1);
+  }
+}
+
+.cs-revista__manito {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 1.6rem;
+  height: 1.6rem;
+  background: var(--cs-borde-pedir);
+  border-radius: 50%;
+
+  svg {
+    width: 0.95rem;
+    height: 0.95rem;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.7;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+}
+
+.cs-revista__texto-pedir {
+  max-width: 0;
+  padding: 0;
+  overflow: hidden;
+  opacity: 0;
+  transition:
+    max-width 260ms ease,
+    padding 260ms ease,
+    opacity 200ms ease;
+}
+
+@media (hover: none), (pointer: coarse) {
+  .cs-revista__texto-pedir {
+    animation: cs-revista-respirar 3s ease-in-out calc(var(--retraso, 0ms) + 300ms) infinite;
+  }
+}
+
+@keyframes cs-revista-respirar {
+  0%,
+  100% {
+    max-width: 0;
+    padding: 0;
+    opacity: 0;
+  }
+
+  22%,
+  60% {
+    max-width: 3.5rem;
+    padding: 0 0.55rem 0 0.35rem;
+    opacity: 1;
+  }
+
+  80% {
+    max-width: 0;
+    padding: 0;
+    opacity: 0;
+  }
+}
+
+/* Con «reducir movimiento»: «Pedir» abierto y quieto. */
+@media (prefers-reduced-motion: reduce) {
+  .cs-revista__pedir {
+    animation: none;
+  }
+
+  .cs-revista__texto-pedir {
+    max-width: 3.5rem;
+    padding: 0 0.55rem 0 0.35rem;
+    opacity: 1;
+    transition: none;
+    animation: none;
+  }
+}
+
+/* D-160: WhatsApp pequeño (solo el ícono), abajo; alterna de lado en cada página (como la app). */
+.cs-revista__compartir {
+  position: absolute;
+  right: 0.5rem;
+  bottom: 0.5rem;
+  z-index: 2;
+  width: 2.25rem;
+  height: 2.25rem;
+  padding: 0;
+  justify-content: center;
+}
+
+.cs-revista__compartir--izquierda {
+  right: auto;
+  left: 0.5rem;
+}
+
+.cs-revista__ajeno {
+  color: var(--p-text-muted-color);
 }
 
 .cs-revista__lista {
