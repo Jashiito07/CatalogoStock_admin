@@ -32,6 +32,8 @@
     </a>
   </header>
 
+  <app-estado-replica [guardando]="guardando()" />
+
   @if (estado.error(); as textoError) {
     <p-message severity="error" icon="pi pi-times-circle" role="alert" data-prueba="error-codigos">
       <span>{{ textoError }}</span>

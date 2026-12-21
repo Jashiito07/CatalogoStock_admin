@@ -27,6 +27,8 @@ import {
   puntoDelBoton,
 } from '../../dominio/botones-revista';
 
+import { EstadoReplicaCatalogos } from '../estado-replica/estado-replica';
+
 /** Debajo de este movimiento (en % de la página) se toma como un toque, no como arrastre. */
 const MOVIMIENTO_MINIMO = 0.3;
 /** Flechas del teclado: 1 % por toque, 5 % con Mayúsculas. */
@@ -53,6 +55,7 @@ interface Arrastre {
     RouterLink,
     ButtonModule,
     ConfirmDialogModule,
+    EstadoReplicaCatalogos,
     InputNumberModule,
     MessageModule,
     SkeletonModule,

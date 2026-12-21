@@ -4,7 +4,7 @@ import { filter, firstValueFrom, map, tap } from 'rxjs';
 
 import { URL_API } from '../../compartido/infraestructura/http/url-api';
 import { EstadoCatalogos } from '../aplicacion/estado-catalogos';
-import { ApiCatalogos, NuevoCatalogo, VisorPdf } from '../aplicacion/puertos';
+import { ApiCatalogos, EstadoReplica, NuevoCatalogo, VisorPdf } from '../aplicacion/puertos';
 import { CambioZona, IndicePaginas } from '../dominio/botones-revista';
 import { Catalogo, porcentajeDeSubida } from '../dominio/catalogo';
 import { CambiosCodigo, CodigoCatalogo, IndiceCodigos } from '../dominio/codigo-catalogo';
@@ -115,6 +115,10 @@ export class ApiCatalogosHttp extends ApiCatalogos {
         .patch<ListaApi<CodigoCatalogo>>(`${this.ruta(idCatalogo)}/zonas`, { cambios })
         .pipe(map((r) => r.elementos)),
     );
+  }
+
+  estadoReplica(): Promise<EstadoReplica> {
+    return firstValueFrom(this.http.get<EstadoReplica>(`${this.base}/replica`));
   }
 }
 
