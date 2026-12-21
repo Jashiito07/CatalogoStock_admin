@@ -50,6 +50,8 @@ export interface UbicacionCodigo {
   readonly pagina: number;
   readonly zona: ZonaCodigo | null;
   readonly recorte: ZonaCodigo | null;
+  /** D-169: el Vendedor movió el botón en esta página; ausente si no. */
+  readonly botonFijo?: boolean;
 }
 
 /** Rectángulo en porcentaje de la página (0 a 100), con el origen arriba a la izquierda. */

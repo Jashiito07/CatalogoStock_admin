@@ -96,12 +96,10 @@
                   type="button"
                   class="cs-revista__pedir"
                   [class.cs-revista__pedir--elegido]="seleccionado() === boton.id"
-                  [class.cs-revista__pedir--ajeno]="!boton.editable"
                   [style.left.%]="puesto.x"
                   [style.top.%]="puesto.y"
                   [style.--retraso]="$index * 60 + 'ms'"
                   [attr.aria-label]="etiquetaBoton(boton)"
-                  [attr.title]="boton.editable ? null : 'Se ajusta en su página principal, la ' + boton.paginaPrincipal"
                   [attr.aria-pressed]="seleccionado() === boton.id"
                   [disabled]="estado.guardando()"
                   (pointerdown)="tocar($event, boton)"
@@ -154,33 +152,17 @@
                       {{ codigo.codigo }}{{ ultimo ? '' : ', ' }}
                     }
                   </small>
-                  @if (!boton.editable) {
-                    <small class="cs-revista__ajeno" data-prueba="otra-pagina">
-                      Se ajusta en la pág. {{ boton.paginaPrincipal }}
-                    </small>
-                  }
                 </button>
-                @if (boton.editable) {
-                  <p-button
-                    icon="pi pi-trash"
-                    severity="danger"
-                    [text]="true"
-                    [rounded]="true"
-                    [ariaLabel]="'Quitar el botón de ' + boton.nombre"
-                    [disabled]="estado.guardando()"
-                    (onClick)="confirmarQuitar(boton)"
-                    data-prueba="quitar"
-                  />
-                } @else {
-                  <p-button
-                    icon="pi pi-arrow-right"
-                    [text]="true"
-                    [rounded]="true"
-                    [ariaLabel]="'Ir a la página ' + boton.paginaPrincipal"
-                    (onClick)="irA(boton.paginaPrincipal)"
-                    data-prueba="ir-principal"
-                  />
-                }
+                <p-button
+                  icon="pi pi-trash"
+                  severity="danger"
+                  [text]="true"
+                  [rounded]="true"
+                  [ariaLabel]="'Quitar el botón de ' + boton.nombre"
+                  [disabled]="estado.guardando()"
+                  (onClick)="confirmarQuitar(boton)"
+                  data-prueba="quitar"
+                />
               </li>
             }
           </ul>

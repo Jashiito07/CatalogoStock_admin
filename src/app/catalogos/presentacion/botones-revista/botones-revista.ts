@@ -102,9 +102,7 @@ export class BotonesRevista implements OnInit {
   }
 
   protected etiquetaBoton(boton: BotonRevista): string {
-    return boton.editable
-      ? `Botón Pedir de ${boton.nombre}. Arrastra o usa las flechas para moverlo.`
-      : `Botón Pedir de ${boton.nombre}. Se ajusta en la página ${boton.paginaPrincipal}.`;
+    return `Botón Pedir de ${boton.nombre}. Arrastra o usa las flechas para moverlo.`;
   }
 
   /**
@@ -138,7 +136,7 @@ export class BotonesRevista implements OnInit {
   protected tocar(evento: PointerEvent, boton: BotonRevista): void {
     const lienzo = (evento.currentTarget as HTMLElement).closest('.cs-revista__lienzo');
     this.seleccionado.set(boton.id);
-    if (!lienzo || this.estado.guardando() || !boton.editable) return;
+    if (!lienzo || this.estado.guardando()) return;
     const caja = lienzo.getBoundingClientRect();
     if (caja.width === 0 || caja.height === 0) return;
     evento.preventDefault();
@@ -181,7 +179,6 @@ export class BotonesRevista implements OnInit {
       ArrowDown: [0, paso],
     };
     const direccion = direcciones[evento.key];
-    if (!boton.editable) return;
     if (direccion) {
       evento.preventDefault();
       if (this.estado.guardando()) return;

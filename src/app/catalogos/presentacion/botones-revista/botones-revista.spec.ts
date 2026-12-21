@@ -131,8 +131,8 @@ describe('Botones de la revista (D-119, parte F)', () => {
     await estable();
 
     expect(api.ajustarZonas).toHaveBeenCalledWith(ID_CATALOGO, [
-      { idCodigo: 'a1', zona: { x: 20, y: 40, ancho: 10, alto: 4 } },
-      { idCodigo: 'a2', zona: { x: 40, y: 40, ancho: 10, alto: 4 } },
+      { idCodigo: 'a1', pagina: 1, zona: { x: 20, y: 40, ancho: 10, alto: 4 } },
+      { idCodigo: 'a2', pagina: 1, zona: { x: 40, y: 40, ancho: 10, alto: 4 } },
     ]);
     expect(avisos.add).toHaveBeenCalledWith(expect.objectContaining({ severity: 'success', summary: 'Botón movido' }));
     expect(botones()[0].style.top).toBe('42%');
@@ -154,8 +154,8 @@ describe('Botones de la revista (D-119, parte F)', () => {
     boton.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowDown', bubbles: true }));
     await estable();
     expect(api.ajustarZonas).toHaveBeenCalledWith(ID_CATALOGO, [
-      { idCodigo: 'a1', zona: { x: 10, y: 51, ancho: 10, alto: 4 } },
-      { idCodigo: 'a2', zona: { x: 30, y: 51, ancho: 10, alto: 4 } },
+      { idCodigo: 'a1', pagina: 1, zona: { x: 10, y: 51, ancho: 10, alto: 4 } },
+      { idCodigo: 'a2', pagina: 1, zona: { x: 30, y: 51, ancho: 10, alto: 4 } },
     ]);
   });
 
@@ -171,8 +171,8 @@ describe('Botones de la revista (D-119, parte F)', () => {
     await estable();
 
     expect(api.ajustarZonas).toHaveBeenCalledWith(ID_CATALOGO, [
-      { idCodigo: 'a1', zona: null },
-      { idCodigo: 'a2', zona: null },
+      { idCodigo: 'a1', pagina: 1, zona: null },
+      { idCodigo: 'a2', pagina: 1, zona: null },
     ]);
     expect(botones()).toHaveLength(0);
     expect(elemento.querySelector('[data-prueba="sin-botones"]')).not.toBeNull();
