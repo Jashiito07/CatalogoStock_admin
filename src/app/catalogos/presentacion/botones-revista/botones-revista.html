@@ -20,6 +20,8 @@
     </p>
   </header>
 
+  <app-estado-replica [guardando]="estado.guardando()" />
+
   @switch (estado.carga()) {
     @case ('cargando') {
       <p-skeleton width="100%" height="60vh" borderRadius="1rem" />

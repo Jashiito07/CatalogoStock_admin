@@ -63,6 +63,20 @@ export abstract class ApiCatalogos {
     idCatalogo: string,
     cambios: readonly CambioZona[],
   ): Promise<readonly CodigoCatalogo[]>;
+
+  /** D-174: GET /catalogos/replica, si los ajustes ya llegaron a producción. */
+  abstract estadoReplica(): Promise<EstadoReplica>;
+}
+
+/** D-174: el envío de los ajustes de la revista de Pruebas a producción. */
+export interface EstadoReplica {
+  /** `false` en producción: allí no se envía nada. */
+  readonly activa: boolean;
+  /** Códigos ajustados que todavía no llegan. */
+  readonly pendientes: number;
+  readonly ultimoEnvio: string | null;
+  /** Por qué no llega, listo para mostrar; `null` si todo va bien. */
+  readonly problema: string | null;
 }
 
 /** Muestra un PDF descargado al Vendedor (en el navegador, en una pestaña nueva). */
