@@ -143,8 +143,8 @@ describe('ApiCatalogosHttp (contrato catalogos.md, «Endpoints»)', () => {
 
   it('D-119, parte F: PATCH /catalogos/{id}/zonas envía los cambios y devuelve los códigos', async () => {
     const cambios = [
-      { idCodigo: 'k1', zona: { x: 1, y: 2, ancho: 3, alto: 4 } },
-      { idCodigo: 'k2', zona: null },
+      { idCodigo: 'k1', pagina: 3, zona: { x: 1, y: 2, ancho: 3, alto: 4 } },
+      { idCodigo: 'k2', pagina: 3, zona: null },
     ];
     const promesa = api.ajustarZonas(ID_CATALOGO, cambios);
     const peticion = http.expectOne(`${BASE}/${ID_CATALOGO}/zonas`);

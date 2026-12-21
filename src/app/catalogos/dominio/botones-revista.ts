@@ -31,15 +31,11 @@ export interface BotonRevista {
   readonly zona: ZonaCodigo;
   /** Nombre del producto sin el tono («Base en Polvo» de «Base en Polvo – Tono 1»). */
   readonly nombre: string;
-  /** Los códigos de esta página, con la zona y el recorte de esta página. */
-  readonly codigos: readonly CodigoCatalogo[];
   /**
-   * D-160: se puede mover o quitar desde aquí: todos sus códigos tienen esta página como principal.
-   * Un código que también sale en otra página (resumen de ofertas, D-138) se ajusta en la suya.
+   * Los códigos de esta página, con la zona y el recorte de esta página. D-169: también los que se
+   * repiten aquí (su página principal es otra): su botón se mueve y se fija en cada página.
    */
-  readonly editable: boolean;
-  /** Si no es editable, la página principal donde se ajusta. */
-  readonly paginaPrincipal: number | null;
+  readonly codigos: readonly CodigoCatalogo[];
 }
 
 /** Un botón con el lugar (centro, en % de la página) donde lo dibuja la app. */
@@ -52,6 +48,8 @@ export interface BotonColocado {
 /** Un cambio de `PATCH /catalogos/{id}/zonas`: `zona: null` quita el botón; `recorte` mueve la foto. */
 export interface CambioZona {
   readonly idCodigo: string;
+  /** D-169: la página del botón (la principal del código u otra donde se repite). */
+  readonly pagina: number;
   readonly zona?: ZonaCodigo | null;
   readonly recorte?: ZonaCodigo;
 }
@@ -90,8 +88,8 @@ const recorteDe = (codigo: CodigoCatalogo): ZonaCodigo | null => (esZonaCodigo(c
 export function codigoEnPagina(codigo: CodigoCatalogo, pagina: number): CodigoCatalogo | null {
   if (codigo.pagina === pagina) return codigo;
   const otra = codigo.ubicaciones?.find((u) => u.pagina === pagina);
-  // D-167: el botón fijo es el de su página principal; en las otras se acomoda solo.
-  return otra ? { ...codigo, zona: otra.zona, recorte: otra.recorte, botonFijo: false } : null;
+  // D-169: en cada página el botón tiene su propio lugar y queda fijo si el Vendedor lo movió allí.
+  return otra ? { ...codigo, zona: otra.zona, recorte: otra.recorte, botonFijo: otra.botonFijo === true } : null;
 }
 
 /**
@@ -141,15 +139,12 @@ export function botonesDePagina(codigos: readonly CodigoCatalogo[], pagina: numb
         const zb = zonaDe(b) as ZonaCodigo;
         return za.y - zb.y || za.x - zb.x || a.codigo.localeCompare(b.codigo);
       });
-      const ajena = ordenados.find((c) => c.pagina !== pagina);
       return {
         id: `${pagina}:${ordenados[0].codigo}`,
         pagina,
         zona: unirZonas(ordenados.map((c) => zonaDe(c) as ZonaCodigo)),
         nombre: grupo.nombre,
         codigos: ordenados,
-        editable: ajena === undefined,
-        paginaPrincipal: ajena?.pagina ?? null,
       };
     })
     .sort((a, b) => a.zona.y - b.zona.y || a.zona.x - b.zona.x);
@@ -302,19 +297,18 @@ export function fotoParaPunto(foto: ZonaCodigo, destino: { x: number; y: number 
  * tiene foto, se desplaza su zona.
  */
 export function cambiosParaMover(boton: BotonRevista, dx: number, dy: number): CambioZona[] {
-  if (!boton.editable) return [];
   const base = puntoDelBoton(boton);
   const destino = destinoDelBoton(boton, dx, dy);
   const permitido = desplazamientoPermitido(boton.zona, destino.x - base.x, destino.y - base.y);
   return boton.codigos.map((codigo) => {
     const recorte = recorteDe(codigo);
-    if (recorte) return { idCodigo: codigo.id, recorte: fotoParaPunto(recorte, destino) };
-    return { idCodigo: codigo.id, zona: moverZona(zonaDe(codigo) as ZonaCodigo, permitido.dx, permitido.dy) };
+    const pagina = boton.pagina;
+    if (recorte) return { idCodigo: codigo.id, pagina, recorte: fotoParaPunto(recorte, destino) };
+    return { idCodigo: codigo.id, pagina, zona: moverZona(zonaDe(codigo) as ZonaCodigo, permitido.dx, permitido.dy) };
   });
 }
 
 /** Cambios para quitar el botón: sus códigos se quedan sin zona. */
 export function cambiosParaQuitar(boton: BotonRevista): CambioZona[] {
-  if (!boton.editable) return [];
-  return boton.codigos.map((codigo) => ({ idCodigo: codigo.id, zona: null }));
+  return boton.codigos.map((codigo) => ({ idCodigo: codigo.id, pagina: boton.pagina, zona: null }));
 }

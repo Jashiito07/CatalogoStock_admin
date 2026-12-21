@@ -47,8 +47,8 @@ describe('Botones de la revista en el panel (D-119, parte F)', () => {
   it('mover desplaza todos los códigos del botón lo mismo, sin salir de la página', () => {
     const [, base] = botonesDePagina(CODIGOS, 5);
     expect(cambiosParaMover(base, 5, -40)).toEqual([
-      { idCodigo: 'a2', zona: { x: 15, y: 50, ancho: 8, alto: 2.5 } },
-      { idCodigo: 'a1', zona: { x: 35, y: 50, ancho: 8, alto: 2.5 } },
+      { idCodigo: 'a2', pagina: 5, zona: { x: 15, y: 50, ancho: 8, alto: 2.5 } },
+      { idCodigo: 'a1', pagina: 5, zona: { x: 35, y: 50, ancho: 8, alto: 2.5 } },
     ]);
     // A la derecha solo cabe hasta que el botón toca el borde (x 10 + 28 de ancho → 72 % más); abajo,
     // hasta el margen del botón (D-163: el centro no baja de 97 %).
@@ -63,8 +63,8 @@ describe('Botones de la revista en el panel (D-119, parte F)', () => {
   it('quitar deja sin zona a todos los códigos del botón', () => {
     const [, base] = botonesDePagina(CODIGOS, 5);
     expect(cambiosParaQuitar(base)).toEqual([
-      { idCodigo: 'a2', zona: null },
-      { idCodigo: 'a1', zona: null },
+      { idCodigo: 'a2', pagina: 5, zona: null },
+      { idCodigo: 'a1', pagina: 5, zona: null },
     ]);
   });
 
@@ -77,7 +77,7 @@ describe('Botones de la revista en el panel (D-119, parte F)', () => {
     expect(esZonaCodigo(null)).toBe(false);
   });
 
-  it('D-160: un código que también sale en esta página (D-138) tiene su botón, pero se ajusta en la suya', () => {
+  it('D-169: un código que se repite en esta página (D-138) tiene su botón y se mueve y se fija aquí', () => {
     const caja = codigoPrueba({
       id: 'c1',
       codigo: '60124',
@@ -86,21 +86,25 @@ describe('Botones de la revista en el panel (D-119, parte F)', () => {
       precioNormal: null,
       pagina: 29,
       zona: zona(60, 40),
-      ubicaciones: [{ pagina: 3, zona: zona(55, 60), recorte: zona(50, 50, 20, 20) }],
+      botonFijo: true,
+      ubicaciones: [{ pagina: 3, zona: zona(55, 60), recorte: null }],
     });
     const [boton] = botonesDePagina([caja], 3);
-    expect(boton).toMatchObject({ nombre: 'Caja Especial para 3 Jabones', editable: false, paginaPrincipal: 29 });
+    expect(boton.nombre).toBe('Caja Especial para 3 Jabones');
     expect(boton.codigos[0].zona).toEqual(zona(55, 60));
-    expect(cambiosParaMover(boton, 5, 5)).toEqual([]);
-    expect(cambiosParaQuitar(boton)).toEqual([]);
-    expect(botonesDePagina([caja], 29)[0].editable).toBe(true);
+    // El fijo de la página principal no cuenta en esta: aquí aún se acomoda solo.
+    expect(esBotonFijo(boton)).toBe(false);
+    expect(cambiosParaMover(boton, 5, 5)).toEqual([{ idCodigo: 'c1', pagina: 3, zona: zona(60, 65) }]);
+    expect(cambiosParaQuitar(boton)).toEqual([{ idCodigo: 'c1', pagina: 3, zona: null }]);
+    const fijada = codigoPrueba({ ...caja, ubicaciones: [{ pagina: 3, zona: zona(55, 60), recorte: null, botonFijo: true }] });
+    expect(esBotonFijo(botonesDePagina([fijada], 3)[0])).toBe(true);
   });
 
   it('D-160: el botón va sobre la foto del producto (como la app) y al moverlo se mueve la foto', () => {
     const conFoto = codigoPrueba({ ...perfume, recorte: zona(40, 10, 20, 30) });
     const [boton] = botonesDePagina([conFoto], 5);
     expect(puntoDelBoton(boton)).toEqual({ x: 50, y: 10 + 30 * 0.42 });
-    expect(cambiosParaMover(boton, -5, 2)).toEqual([{ idCodigo: 'a3', recorte: zona(35, 12, 20, 30) }]);
+    expect(cambiosParaMover(boton, -5, 2)).toEqual([{ idCodigo: 'a3', pagina: 5, recorte: zona(35, 12, 20, 30) }]);
   });
 
   it('D-163: el botón se mueve a cualquier lugar de la página aunque su foto sea grande o toque un borde', () => {
