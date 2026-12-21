@@ -1,6 +1,6 @@
 import { Mock } from 'vitest';
 
-import { ApiCatalogos, NuevoCatalogo, VisorPdf } from '../aplicacion/puertos';
+import { ApiCatalogos, EstadoReplica, NuevoCatalogo, VisorPdf } from '../aplicacion/puertos';
 import { CambioZona, IndicePaginas } from '../dominio/botones-revista';
 import { Catalogo } from '../dominio/catalogo';
 import { CambiosCodigo, CodigoCatalogo, IndiceCodigos } from '../dominio/codigo-catalogo';
@@ -40,6 +40,7 @@ export interface ApiCatalogosFalsa extends ApiCatalogos {
   ajustarZonas: Mock<
     (idCatalogo: string, cambios: readonly CambioZona[]) => Promise<readonly CodigoCatalogo[]>
   >;
+  estadoReplica: Mock<() => Promise<EstadoReplica>>;
 }
 
 /** D-119: índice de páginas LISTA, como `GET /catalogos/{id}/paginas`. */
@@ -88,6 +89,7 @@ export function crearApiCatalogosFalsa(): ApiCatalogosFalsa {
     listarPaginas: vi.fn().mockResolvedValue(indicePaginasPrueba(3)),
     imagenPagina: vi.fn(async (url: string) => new Blob([url], { type: 'image/webp' })),
     ajustarZonas: vi.fn(),
+    estadoReplica: vi.fn().mockResolvedValue({ activa: false, pendientes: 0, ultimoEnvio: null, problema: null }),
   } as unknown as ApiCatalogosFalsa;
 }
 

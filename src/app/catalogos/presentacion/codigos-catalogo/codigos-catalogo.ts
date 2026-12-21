@@ -40,6 +40,8 @@ import {
   validarPrecioNormal,
 } from '../../dominio/codigo-catalogo';
 
+import { EstadoReplicaCatalogos } from '../estado-replica/estado-replica';
+
 /**
  * Revisión de los códigos leídos del PDF de una campaña (D-91 a D-93). El Vendedor ve qué
  * códigos quedaron sin precio o con dudas y los corrige; un código sin precio no se puede pedir
@@ -53,6 +55,7 @@ import {
     RouterLink,
     ButtonModule,
     DialogModule,
+    EstadoReplicaCatalogos,
     IconFieldModule,
     InputIconModule,
     InputTextModule,
