@@ -22,9 +22,12 @@ import {
   BotonRevista,
   cambiosParaMover,
   cambiosParaQuitar,
+  cambiosParaRepetir,
   colocarBotones,
   destinoDelBoton,
+  paginaDeEnfrente,
   puntoDelBoton,
+  tieneBotonEn,
 } from '../../dominio/botones-revista';
 
 import { EstadoReplicaCatalogos } from '../estado-replica/estado-replica';
@@ -81,6 +84,18 @@ export class BotonesRevista implements OnInit {
   /** D-160: dónde dibuja la app cada botón (sobre su foto, sin taparse), con el arrastre en curso. */
   protected readonly colocados = computed(() => colocarBotones(this.estado.botones(), this.desplazamiento()));
   protected readonly falloImagen = computed(() => this.estado.fallo(this.estado.pagina()));
+
+  /**
+   * D-181: la otra página de la revista abierta, donde se puede llevar el botón elegido; `null` si esta
+   * va sola o si el producto ya tiene botón allá (repetirlo lo sacaría de su sitio).
+   */
+  protected readonly enfrente = computed(() => {
+    const elegido = this.estado.botones().find((b) => b.id === this.seleccionado());
+    const otra = paginaDeEnfrente(this.estado.pagina(), this.estado.total());
+    if (!elegido || otra === null) return null;
+    const ids = new Set(elegido.codigos.map((c) => c.id));
+    return tieneBotonEn(this.estado.codigos().filter((c) => ids.has(c.id)), otra) ? null : otra;
+  });
 
   constructor() {
     effect(() => {
@@ -198,7 +213,7 @@ export class BotonesRevista implements OnInit {
     this.confirmacion.confirm({
       header: '¿Quitar este botón?',
       message:
-        `«${boton.nombre}» ya no tendrá botón «Pedir» en la revista. Tus clientes podrán seguir ` +
+        `«${boton.nombre}» ya no tendrá botón «Pedir» en esta página. Tus clientes podrán seguir ` +
         'pidiéndolo escribiendo su código.',
       icon: 'pi pi-trash',
       acceptLabel: 'Quitar',
@@ -207,6 +222,30 @@ export class BotonesRevista implements OnInit {
       rejectButtonProps: { severity: 'secondary', outlined: true },
       accept: () => void this.quitar(boton),
     });
+  }
+
+  /**
+   * D-181: pone el botón en la página de enfrente (donde está su producto) y va allí para
+   * arrastrarlo. `quitarDeAqui`: el producto solo está allá; si no, quedan los dos botones.
+   */
+  protected async llevarEnfrente(boton: BotonRevista, pagina: number, quitarDeAqui: boolean): Promise<void> {
+    try {
+      // Primero se pone allá: si algo falla, el producto nunca se queda sin botón.
+      await this.estado.aplicar(cambiosParaRepetir(boton, pagina));
+      if (quitarDeAqui) await this.estado.aplicar(cambiosParaQuitar(boton));
+      this.irA(pagina);
+      const codigos = new Set(boton.codigos.map((c) => c.id));
+      const puesto = this.estado.botones().find((b) => b.codigos.some((c) => codigos.has(c.id)));
+      this.seleccionado.set(puesto?.id ?? null);
+      this.avisos.add({
+        severity: 'success',
+        summary: `Botón puesto en la página ${pagina}`,
+        detail: 'Arrástralo sobre su producto.',
+        life: 4000,
+      });
+    } catch (error) {
+      this.avisarError(error);
+    }
   }
 
   private async quitar(boton: BotonRevista): Promise<void> {
