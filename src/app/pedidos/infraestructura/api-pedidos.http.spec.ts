@@ -76,6 +76,29 @@ describe('ApiPedidosHttp (contrato pedidos.md)', () => {
     await promesa;
   });
 
+  it('D-185: consulta, cambia y quita un producto sin precio', async () => {
+    const linea = `${BASE}/${ID_PEDIDO}/lineas/l2`;
+    const consulta = api.consultarCambioLinea(ID_PEDIDO, 'l2', ['100']);
+    const pregunta = http.expectOne(`${linea}/consulta`);
+    expect(pregunta.request.method).toBe('POST');
+    expect(pregunta.request.body).toEqual({ codigos: ['100'] });
+    pregunta.flush(pedidoPrueba().lineas[0]);
+    await consulta;
+
+    const cambio = api.cambiarLinea(ID_PEDIDO, 'l2', ['100', '200']);
+    const peticion = http.expectOne(linea);
+    expect(peticion.request.method).toBe('PUT');
+    expect(peticion.request.body).toEqual({ codigos: ['100', '200'] });
+    peticion.flush(pedidoPrueba());
+    await cambio;
+
+    const quitar = api.quitarLinea(ID_PEDIDO, 'l2');
+    const borrado = http.expectOne(linea);
+    expect(borrado.request.method).toBe('DELETE');
+    borrado.flush(pedidoPrueba());
+    await quitar;
+  });
+
   it('POST /pedidos/{id}/avanzar con el estado siguiente (RF-PED-06)', async () => {
     const promesa = api.avanzar(ID_PEDIDO, 'PREPARADO');
     const peticion = http.expectOne(`${BASE}/${ID_PEDIDO}/avanzar`);

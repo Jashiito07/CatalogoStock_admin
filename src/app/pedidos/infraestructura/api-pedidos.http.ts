@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { URL_API } from '../../compartido/infraestructura/http/url-api';
 import { ApiPedidos, GeneradorIdCambio } from '../aplicacion/puertos';
-import { ConsultaPedidos, EstadoAvance, PaginaConflictos, PaginaPedidos, Pedido } from '../dominio/pedido';
+import { ConsultaPedidos, EstadoAvance, PaginaConflictos, LineaPedido, PaginaPedidos, Pedido } from '../dominio/pedido';
 import { GeneradorIdCambioCrypto } from './generar-uuid';
 
 export const RUTA_PEDIDOS = '/pedidos';
@@ -51,6 +51,22 @@ export class ApiPedidosHttp extends ApiPedidos {
 
   avanzar(id: string, estado: EstadoAvance): Promise<Pedido> {
     return firstValueFrom(this.http.post<Pedido>(`${this.ruta(id)}/avanzar`, { estado }));
+  }
+
+  private rutaLinea(id: string, idLinea: string): string {
+    return `${this.ruta(id)}/lineas/${encodeURIComponent(idLinea)}`;
+  }
+
+  consultarCambioLinea(id: string, idLinea: string, codigos: readonly string[]): Promise<LineaPedido> {
+    return firstValueFrom(this.http.post<LineaPedido>(`${this.rutaLinea(id, idLinea)}/consulta`, { codigos }));
+  }
+
+  cambiarLinea(id: string, idLinea: string, codigos: readonly string[]): Promise<Pedido> {
+    return firstValueFrom(this.http.put<Pedido>(this.rutaLinea(id, idLinea), { codigos }));
+  }
+
+  quitarLinea(id: string, idLinea: string): Promise<Pedido> {
+    return firstValueFrom(this.http.delete<Pedido>(this.rutaLinea(id, idLinea)));
   }
 
   conflictos(resueltos: boolean, pagina: number, tamanio: number): Promise<PaginaConflictos> {
