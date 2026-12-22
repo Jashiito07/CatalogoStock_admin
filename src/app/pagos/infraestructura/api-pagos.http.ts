@@ -47,6 +47,14 @@ export class ApiPagosHttp extends ApiPagos {
     return firstValueFrom(this.http.post<PedidoConPago>(`${this.ruta('pagos', idPago)}/rechazar`, { motivo }));
   }
 
+  aceptarEfectivo(idPago: string): Promise<PedidoConPago> {
+    return firstValueFrom(this.http.post<PedidoConPago>(`${this.ruta('pagos', idPago)}/aceptar-efectivo`, {}));
+  }
+
+  cobrarEfectivo(idPago: string): Promise<PedidoConPago> {
+    return firstValueFrom(this.http.post<PedidoConPago>(`${this.ruta('pagos', idPago)}/cobrar-efectivo`, {}));
+  }
+
   async devoluciones(): Promise<readonly DevolucionPendiente[]> {
     const cuerpo = await firstValueFrom(
       this.http.get<{ elementos: DevolucionPendiente[] }>(`${this.urlApi}/vendedor/devoluciones`),

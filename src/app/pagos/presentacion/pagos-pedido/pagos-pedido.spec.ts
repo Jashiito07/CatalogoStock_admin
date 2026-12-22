@@ -6,7 +6,7 @@ import { Pedido } from '../../../pedidos/dominio/pedido';
 import { pedidoPrueba } from '../../../pedidos/pruebas/dobles-pedidos';
 import { MENSAJE_PAGO_YA_REVISADO } from '../../aplicacion/mensajes-pagos';
 import { ApiPagos } from '../../aplicacion/puertos';
-import { ApiPagosFalsa, crearApiPagosFalsa, pagoPrueba } from '../../pruebas/dobles-pagos';
+import { ApiPagosFalsa, crearApiPagosFalsa, efectivoPrueba, pagoPrueba } from '../../pruebas/dobles-pagos';
 import { PagosPedido } from './pagos-pedido';
 
 describe('PagosPedido (RF-PAG-06, RN-01, RN-02, CA-26)', () => {
@@ -105,6 +105,58 @@ describe('PagosPedido (RF-PAG-06, RN-01, RN-02, CA-26)', () => {
     await crear(pedidoPrueba({ estado: 'CANCELADO' }));
     expect(boton('sin-dinero')).toBeNull();
     expect(boton('dinero-devuelto')).not.toBeNull();
+  });
+
+  it('D-191: acepta el efectivo, y lo cobra con confirmación', async () => {
+    api.pagosDelPedido.mockResolvedValue([efectivoPrueba()]);
+    await crear();
+    expect(prueba('ver-comprobante')).toBeNull();
+    expect(prueba('confirmar-pago')).toBeNull();
+    boton('aceptar-efectivo')?.click();
+    await estable();
+    expect(api.aceptarEfectivo).toHaveBeenCalledWith('pago-1');
+    expect(cambiados[0]?.estado).toBe('CONFIRMADO');
+    expect(prueba('pago')?.textContent).toContain('Por cobrar');
+    boton('recibi-efectivo')?.click();
+    await estable();
+    expect(api.cobrarEfectivo).not.toHaveBeenCalled();
+    boton('confirmar-cobro')?.click();
+    await estable();
+    expect(api.cobrarEfectivo).toHaveBeenCalledWith('pago-1');
+    expect(prueba('pago')?.textContent).toContain('Cobrado');
+    expect(prueba('cobrar-efectivo')).toBeNull();
+  });
+
+  it('D-191: «Pedir transferencia» trae el mensaje ya escrito', async () => {
+    api.pagosDelPedido.mockResolvedValue([efectivoPrueba()]);
+    await crear();
+    boton('pedir-transferencia')?.click();
+    await estable();
+    boton('confirmar-rechazo')?.click();
+    await estable();
+    expect(api.rechazar).toHaveBeenCalledWith('pago-1', 'Prefiero que pagues por transferencia.');
+  });
+
+  it('RN-17: con la revisión pendiente no deja aceptar el efectivo; cancelado, no lo cobra', async () => {
+    api.pagosDelPedido.mockResolvedValue([efectivoPrueba()]);
+    await crear(pedidoPrueba({ estado: 'PAGO_EN_REVISION', enRevision: true }));
+    expect(boton('aceptar-efectivo')?.disabled).toBe(true);
+    api.pagosDelPedido.mockResolvedValue([efectivoPrueba({ estado: 'CONFIRMADO', porCobrar: true })]);
+    fixture.componentRef.setInput('pedido', pedidoPrueba({ estado: 'CANCELADO' }));
+    await estable();
+    expect(prueba('cobrar-efectivo')).toBeNull();
+    expect(prueba('pago')?.textContent).not.toContain('Por cobrar');
+  });
+
+  it('D-193 / D-194: avisa sin referencia, imagen que no parece comprobante e imagen repetida', async () => {
+    api.pagosDelPedido.mockResolvedValue([
+      pagoPrueba({ referencia: null, lectura: 'NO_PARECE', repetidoEn: 'P-000012' }),
+    ]);
+    await crear();
+    expect(prueba('pago')?.textContent).toContain('Sin referencia');
+    expect(prueba('no-parece-comprobante')).not.toBeNull();
+    expect(prueba('comprobante-repetido')?.textContent).toContain('P-000012');
+    expect(prueba('revisar-pago')?.textContent).toContain('el monto y la fecha coinciden');
   });
 
   it('CA-26: rechazar pide un motivo de 3 a 300 caracteres', async () => {
