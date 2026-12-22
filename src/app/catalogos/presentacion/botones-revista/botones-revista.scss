@@ -224,6 +224,7 @@
 
   li {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: var(--cs-espacio-2, 0.5rem);
     border-radius: 0.5rem;
@@ -234,8 +235,18 @@
   background: var(--p-highlight-background);
 }
 
+/* D-181: pasar o repetir el botón en la otra página, debajo de su nombre. */
+.cs-revista__enfrente {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: var(--cs-espacio-2, 0.5rem);
+  padding: 0 0.5rem 0.5rem;
+}
+
 .cs-revista__nombre {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   padding: 0.4rem 0.5rem;

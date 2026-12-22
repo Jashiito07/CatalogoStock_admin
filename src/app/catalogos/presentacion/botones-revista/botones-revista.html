@@ -16,7 +16,8 @@
     <p class="cs-revista__ayuda">
       Así ven tus clientes cada página en la app. Si un botón «Pedir» quedó lejos de su producto,
       arrástralo encima (o elígelo y usa las flechas del teclado): también se centra la foto que ve el
-      cliente al pedir. Si sobra, quítalo: ese producto se podrá seguir pidiendo escribiendo su código.
+      cliente al pedir. Si el producto está en la página de al lado, elige su botón en la lista y pásalo o
+      repítelo allí. Si sobra, quítalo: ese producto se podrá seguir pidiendo escribiendo su código.
     </p>
   </header>
 
@@ -165,6 +166,29 @@
                   (onClick)="confirmarQuitar(boton)"
                   data-prueba="quitar"
                 />
+                <!-- D-181: el producto está en la otra página del pliego, o en las dos. -->
+                @if (seleccionado() === boton.id ? enfrente() : null; as otra) {
+                  <div class="cs-revista__enfrente">
+                    <p-button
+                      [label]="'Pasar a la pág. ' + otra"
+                      icon="pi pi-arrow-right-arrow-left"
+                      size="small"
+                      [outlined]="true"
+                      [disabled]="estado.guardando()"
+                      (onClick)="llevarEnfrente(boton, otra, true)"
+                      data-prueba="pasar"
+                    />
+                    <p-button
+                      [label]="'Repetir en la pág. ' + otra"
+                      icon="pi pi-clone"
+                      size="small"
+                      [outlined]="true"
+                      [disabled]="estado.guardando()"
+                      (onClick)="llevarEnfrente(boton, otra, false)"
+                      data-prueba="repetir"
+                    />
+                  </div>
+                }
               </li>
             }
           </ul>

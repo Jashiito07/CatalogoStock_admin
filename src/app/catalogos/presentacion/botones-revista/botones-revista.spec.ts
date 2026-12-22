@@ -179,6 +179,65 @@ describe('Botones de la revista (D-119, parte F)', () => {
     expect(elemento.querySelector('[data-prueba="sin-boton"]')?.textContent).toContain('2 códigos');
   });
 
+  describe('D-181: el producto está en la página de enfrente', () => {
+    const lugar = { x: 35, y: 33.2, ancho: 30, alto: 40 };
+    const perfumeEnDos = { ...perfume, ubicaciones: [{ pagina: 3, zona: lugar, recorte: lugar, botonFijo: true as const }] };
+
+    async function elegirPerfume(): Promise<void> {
+      await crear();
+      (elemento.querySelector('[data-prueba="siguiente"] button') as HTMLButtonElement).click();
+      await estable();
+      (elemento.querySelector('.cs-revista__nombre') as HTMLButtonElement).click();
+      await estable();
+    }
+
+    it('repetir deja un botón en cada página y va a la otra para acomodarlo', async () => {
+      api.ajustarZonas.mockResolvedValue([perfumeEnDos]);
+      await elegirPerfume();
+      (elemento.querySelector('[data-prueba="repetir"] button') as HTMLButtonElement).click();
+      await estable();
+
+      expect(api.ajustarZonas).toHaveBeenCalledTimes(1);
+      expect(api.ajustarZonas).toHaveBeenCalledWith(ID_CATALOGO, [{ idCodigo: 'a3', pagina: 3, zona: lugar, recorte: lugar }]);
+      expect(api.imagenPagina).toHaveBeenLastCalledWith(`/api/v1/catalogos/${ID_CATALOGO}/paginas/3`);
+      expect(botones()).toHaveLength(1);
+      expect(botones()[0].getAttribute('aria-pressed')).toBe('true');
+      // Ya está en las dos: ofrecerlo otra vez movería el botón de la página 2.
+      expect(elemento.querySelector('[data-prueba="repetir"]')).toBeNull();
+      expect(elemento.querySelector('[data-prueba="pasar"]')).toBeNull();
+    });
+
+    it('pasar lo pone allá y después lo quita de aquí', async () => {
+      api.ajustarZonas.mockResolvedValueOnce([perfumeEnDos]).mockResolvedValueOnce([{ ...perfumeEnDos, zona: null }]);
+      await elegirPerfume();
+      (elemento.querySelector('[data-prueba="pasar"] button') as HTMLButtonElement).click();
+      await estable();
+
+      expect(api.ajustarZonas).toHaveBeenNthCalledWith(2, ID_CATALOGO, [{ idCodigo: 'a3', pagina: 2, zona: null }]);
+      expect(botones()).toHaveLength(1);
+      (elemento.querySelector('[data-prueba="anterior"] button') as HTMLButtonElement).click();
+      await estable();
+      expect(botones()).toHaveLength(0);
+    });
+
+    it('si no se pudo poner allá, no lo quita de aquí', async () => {
+      api.ajustarZonas.mockRejectedValue(new ErrorApi('DATOS_INVALIDOS', 'Datos inválidos', 400));
+      await elegirPerfume();
+      (elemento.querySelector('[data-prueba="pasar"] button') as HTMLButtonElement).click();
+      await estable();
+
+      expect(api.ajustarZonas).toHaveBeenCalledTimes(1);
+      expect(botones()).toHaveLength(1);
+    });
+
+    it('la portada va sola: no se ofrece', async () => {
+      await crear();
+      (elemento.querySelector('.cs-revista__nombre') as HTMLButtonElement).click();
+      await estable();
+      expect(elemento.querySelector('[data-prueba="pasar"]')).toBeNull();
+    });
+  });
+
   it('si el servidor rechaza el cambio, avisa y el botón vuelve a su lugar', async () => {
     api.ajustarZonas.mockRejectedValue(new ErrorApi('DATOS_INVALIDOS', 'Datos inválidos', 400));
     await crear();
