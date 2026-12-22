@@ -58,6 +58,14 @@
         </div>
       </dl>
 
+      @if (p.destinatario; as recibe) {
+        <!-- D-184: el cliente pidió para otra persona, que recibe en Ecuador. -->
+        <p-message severity="info" icon="pi pi-gift" data-prueba="destinatario">
+          Es para otra persona. Entregar a <strong>{{ recibe.nombre }}</strong>, {{ recibe.telefono }}, en
+          <strong>{{ recibe.ciudad }}</strong>.
+        </p-message>
+      }
+
       @if (p.nota) {
         <p class="cs-detalle__nota" data-prueba="nota-cliente">
           <span class="cs-detalle__rotulo">Nota del cliente:</span> «{{ p.nota }}»
@@ -89,6 +97,14 @@
                   <div class="cs-detalle__linea-principal">
                     <span class="cs-detalle__nombre">{{ linea.nombre }}</span>
                     <span class="cs-detalle__secundario">{{ descripcionLinea(linea) }}</span>
+                    @if (linea.regalo) {
+                      <p-tag
+                        [value]="'Incluye gratis: ' + (linea.cantidad > 1 ? linea.cantidad + ' × ' : '') + linea.regalo"
+                        severity="success"
+                        icon="pi pi-gift"
+                        data-prueba="regalo"
+                      />
+                    }
                     @if (linea.senal) {
                       <span class="cs-detalle__senal">
                         <p-tag [value]="etiquetaSenal(linea.senal)" severity="warn" icon="pi pi-exclamation-triangle" data-prueba="senal" />

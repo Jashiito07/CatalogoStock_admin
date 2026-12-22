@@ -77,20 +77,19 @@
           @if (imagen(); as src) {
             <div class="cs-revista__lienzo">
               <img [src]="src" [alt]="'Página ' + estado.pagina()" class="cs-revista__imagen" draggable="false" />
-              <!-- D-160: enviar la página por WhatsApp, pequeño y abajo; alterna de lado (como la app). -->
+              <!-- D-160 y D-182: enviar la página por WhatsApp, pequeño y abajo; alterna de lado (como la app). -->
               <button
                 pButton
                 type="button"
-                severity="success"
-                size="small"
                 [rounded]="true"
+                [text]="true"
                 class="cs-revista__compartir"
                 [class.cs-revista__compartir--izquierda]="estado.pagina() % 2 === 0"
                 [attr.aria-label]="'Enviar la página ' + estado.pagina() + ' por WhatsApp'"
                 (click)="compartir()"
                 data-prueba="compartir"
               >
-                <i class="pi pi-whatsapp" aria-hidden="true"></i>
+                <i class="pi pi-send" aria-hidden="true"></i>
               </button>
               @for (puesto of colocados(); track puesto.boton.id) {
                 @let boton = puesto.boton;

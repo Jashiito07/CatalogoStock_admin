@@ -117,6 +117,16 @@ describe('DialogoPedido (RF-PED-02, RF-PED-05, RF-PED-08)', () => {
     expect(prueba('premio-fidelidad')).toBeNull();
   });
 
+  it('D-182 / D-184: muestra lo que va gratis y a quién se entrega', async () => {
+    await abrir({
+      ...enRevision,
+      destinatario: { nombre: 'María López', telefono: '+593991234567', ciudad: 'Manta' },
+      lineas: enRevision.lineas.map((l) => ({ ...l, cantidad: 2, regalo: 'Jabón en Barra, 90 g' })),
+    });
+    expect(prueba('destinatario')?.textContent).toMatch(/María López.*\+593991234567.*Manta/s);
+    expect(prueba('regalo')?.textContent).toContain('Incluye gratis: 2 × Jabón en Barra, 90 g');
+  });
+
   it('F9 (RF-WAP-04, D-144): «Avisar por WhatsApp» abre el chat del cliente con el aviso; sin teléfono no aparece', async () => {
     await abrir({ ...enRevision, cliente: { id: 'c1', nombre: 'Ana', telefono: '+593991234567' } });
     (cuerpo().querySelector('#pedido-avisar-whatsapp button') as HTMLButtonElement | null)?.click();

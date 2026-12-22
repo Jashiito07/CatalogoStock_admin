@@ -29,6 +29,8 @@ export interface LineaPedido {
   readonly catalogoId: string | null;
   readonly codigos: readonly string[];
   readonly nombre: string;
+  /** D-182: lo que trae gratis según la revista (uno por unidad). Opcional: servidor anterior. */
+  readonly regalo?: string | null;
   readonly precioUnitario: string | null;
   readonly cantidad: number;
   readonly total: string;
@@ -49,6 +51,8 @@ export interface Pedido {
   readonly estado: EstadoPedido;
   readonly enRevision: boolean;
   readonly nota: string | null;
+  /** D-184: quién recibe en Ecuador, si es para otra persona. Opcional: servidor anterior. */
+  readonly destinatario?: { readonly nombre: string; readonly telefono: string; readonly ciudad: string } | null;
   readonly notaRevision: string | null;
   readonly subtotalInmediata: string;
   readonly subtotalEncargo: string;
