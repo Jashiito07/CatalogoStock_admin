@@ -43,6 +43,7 @@ import {
   lineasDeTipo,
   lineasSinPrecio,
   notaRevisionValida,
+  pagoSinVerificar,
   Pedido,
   quienCancelo,
   sePuedeCambiarLinea,
@@ -170,6 +171,10 @@ export class DialogoPedido {
   protected readonly avisoPago = computed(() => {
     const pedido = this.pedido();
     return pedido !== null && huboPago(pedido);
+  });
+  protected readonly avisoComprobante = computed(() => {
+    const pedido = this.pedido();
+    return pedido !== null && pagoSinVerificar(pedido);
   });
   protected readonly errorNota = computed(() =>
     this.intentoNota() && !notaRevisionValida(this.nota())

@@ -83,6 +83,30 @@ describe('PagosPedido (RF-PAG-06, RN-01, RN-02, CA-26)', () => {
     expect(prueba('pago')?.textContent).toContain('Confirmado');
   });
 
+  it('D-189: en un pedido cancelado registra la devolución, con confirmación', async () => {
+    api.pagosDelPedido.mockResolvedValue([pagoPrueba({ devolucion: 'PENDIENTE' })]);
+    await crear(pedidoPrueba({ estado: 'CANCELADO' }));
+    expect(prueba('pago')?.textContent).toContain('Devolución por resolver');
+    expect(prueba('revisar-pago')).toBeNull();
+    boton('dinero-devuelto')?.click();
+    await estable();
+    expect(prueba('pregunta-devolucion')?.textContent).toContain('25,00');
+    expect(api.resolverDevolucion).not.toHaveBeenCalled();
+    boton('confirmar-devolucion')?.click();
+    await estable();
+    expect(api.resolverDevolucion).toHaveBeenCalledWith('pago-1', 'DEVUELTO');
+    expect(prueba('pago')?.textContent).toContain('Dinero devuelto');
+    expect(prueba('resolver-devolucion')).toBeNull();
+    expect(cambiados).toHaveLength(1);
+  });
+
+  it('D-189: «No llegó el dinero» solo si el pago no estaba confirmado', async () => {
+    api.pagosDelPedido.mockResolvedValue([pagoPrueba({ estado: 'CONFIRMADO', devolucion: 'PENDIENTE' })]);
+    await crear(pedidoPrueba({ estado: 'CANCELADO' }));
+    expect(boton('sin-dinero')).toBeNull();
+    expect(boton('dinero-devuelto')).not.toBeNull();
+  });
+
   it('CA-26: rechazar pide un motivo de 3 a 300 caracteres', async () => {
     await crear();
     boton('rechazar-pago')?.click();

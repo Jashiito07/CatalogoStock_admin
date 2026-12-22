@@ -54,6 +54,18 @@ describe('ApiPagosHttp (contrato pagos.md)', () => {
     expect((await archivo).type).toBe('image/jpeg');
   });
 
+  it('D-189: lista las devoluciones por resolver y envía el resultado', async () => {
+    const lista = api.devoluciones();
+    http.expectOne(`${API}/vendedor/devoluciones`).flush({ elementos: [] });
+    expect(await lista).toEqual([]);
+
+    const resolver = api.resolverDevolucion('pago-1', 'DEVUELTO');
+    const peticion = http.expectOne(`${API}/pagos/pago-1/devolucion`);
+    expect(peticion.request.body).toEqual({ resultado: 'DEVUELTO' });
+    peticion.flush({ pedido: pedidoPrueba(), pago: pagoPrueba({ devolucion: 'DEVUELTO' }) });
+    expect((await resolver).pago.devolucion).toBe('DEVUELTO');
+  });
+
   it('RN-02: confirmar envía verificado: true; rechazar envía el motivo', async () => {
     const confirmar = api.confirmar('pago-1');
     const c = http.expectOne(`${API}/pagos/pago-1/confirmar`);

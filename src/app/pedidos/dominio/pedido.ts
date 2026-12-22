@@ -245,6 +245,11 @@ export function huboPago(pedido: Pedido): boolean {
   );
 }
 
+/** PAN-03: el Cliente ya envió un comprobante que nadie ha verificado; puede haber transferido. */
+export function pagoSinVerificar(pedido: Pedido): boolean {
+  return pedido.estado === 'PAGO_EN_REVISION';
+}
+
 export function etiquetaSenal(senal: SenalLinea): string {
   return senal === 'SIN_STOCK' ? 'Sin stock suficiente' : 'Código no vigente';
 }
