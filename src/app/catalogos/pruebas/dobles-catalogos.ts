@@ -40,6 +40,9 @@ export interface ApiCatalogosFalsa extends ApiCatalogos {
   ajustarZonas: Mock<
     (idCatalogo: string, cambios: readonly CambioZona[]) => Promise<readonly CodigoCatalogo[]>
   >;
+  ponerFoto: Mock<(idCatalogo: string, ids: readonly string[], archivo: File) => Promise<readonly CodigoCatalogo[]>>;
+  quitarFoto: Mock<(idCatalogo: string, ids: readonly string[]) => Promise<readonly CodigoCatalogo[]>>;
+  urlFoto: Mock<(ruta: string) => string>;
   estadoReplica: Mock<() => Promise<EstadoReplica>>;
 }
 
@@ -89,6 +92,9 @@ export function crearApiCatalogosFalsa(): ApiCatalogosFalsa {
     listarPaginas: vi.fn().mockResolvedValue(indicePaginasPrueba(3)),
     imagenPagina: vi.fn(async (url: string) => new Blob([url], { type: 'image/webp' })),
     ajustarZonas: vi.fn(),
+    ponerFoto: vi.fn(),
+    quitarFoto: vi.fn(),
+    urlFoto: vi.fn((ruta: string) => ruta),
     estadoReplica: vi.fn().mockResolvedValue({ activa: false, pendientes: 0, ultimoEnvio: null, problema: null }),
   } as unknown as ApiCatalogosFalsa;
 }

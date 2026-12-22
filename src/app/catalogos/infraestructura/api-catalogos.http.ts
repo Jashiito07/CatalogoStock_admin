@@ -117,6 +117,31 @@ export class ApiCatalogosHttp extends ApiCatalogos {
     );
   }
 
+  ponerFoto(idCatalogo: string, idsCodigos: readonly string[], archivo: File): Promise<readonly CodigoCatalogo[]> {
+    const cuerpo = new FormData();
+    cuerpo.append('codigos', idsCodigos.join(','));
+    cuerpo.append('archivo', archivo, archivo.name);
+    return firstValueFrom(
+      this.http
+        .post<ListaApi<CodigoCatalogo>>(`${this.ruta(idCatalogo)}/fotos`, cuerpo)
+        .pipe(map((r) => r.elementos)),
+    );
+  }
+
+  quitarFoto(idCatalogo: string, idsCodigos: readonly string[]): Promise<readonly CodigoCatalogo[]> {
+    return firstValueFrom(
+      this.http
+        .delete<ListaApi<CodigoCatalogo>>(`${this.ruta(idCatalogo)}/fotos`, {
+          params: { codigos: idsCodigos.join(',') },
+        })
+        .pipe(map((r) => r.elementos)),
+    );
+  }
+
+  urlFoto(ruta: string): string {
+    return resolverRutaApi(this.urlApi, ruta);
+  }
+
   estadoReplica(): Promise<EstadoReplica> {
     return firstValueFrom(this.http.get<EstadoReplica>(`${this.base}/replica`));
   }

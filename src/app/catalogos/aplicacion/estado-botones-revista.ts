@@ -116,9 +116,28 @@ export class EstadoBotonesRevista {
   /** Envía los cambios (todo o nada) y deja los códigos que devuelve el servidor. */
   async aplicar(cambios: readonly CambioZona[]): Promise<void> {
     if (cambios.length === 0) return;
+    await this.guardar(() => this.api.ajustarZonas(this.idCatalogo, cambios));
+  }
+
+  /** D-187: la foto que ve el Cliente al tocar «Pedir», para todos los códigos del botón. */
+  ponerFoto(idsCodigos: readonly string[], archivo: File): Promise<void> {
+    return this.guardar(() => this.api.ponerFoto(this.idCatalogo, idsCodigos, archivo));
+  }
+
+  quitarFoto(idsCodigos: readonly string[]): Promise<void> {
+    return this.guardar(() => this.api.quitarFoto(this.idCatalogo, idsCodigos));
+  }
+
+  /** La foto propia de un botón, lista para mostrar, o `null` si usa el recorte de la página. */
+  fotoDe(codigos: readonly CodigoCatalogo[]): string | null {
+    const foto = codigos.find((c) => c.foto)?.foto;
+    return foto ? this.api.urlFoto(foto) : null;
+  }
+
+  private async guardar(enviar: () => Promise<readonly CodigoCatalogo[]>): Promise<void> {
     this._guardando.set(true);
     try {
-      const ajustados = await this.api.ajustarZonas(this.idCatalogo, cambios);
+      const ajustados = await enviar();
       const porId = new Map(ajustados.map((c) => [c.id, c]));
       this._codigos.update((lista) => lista.map((c) => porId.get(c.id) ?? c));
     } finally {

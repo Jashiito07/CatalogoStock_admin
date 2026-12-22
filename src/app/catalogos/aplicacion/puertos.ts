@@ -64,6 +64,18 @@ export abstract class ApiCatalogos {
     cambios: readonly CambioZona[],
   ): Promise<readonly CodigoCatalogo[]>;
 
+  /**
+   * D-187: POST /catalogos/{id}/fotos (multipart `archivo` y `codigos`), la foto del producto que ve
+   * el Cliente al tocar «Pedir». 413, 415 y 422 si la imagen no sirve; 404 como `ajustarZonas`.
+   */
+  abstract ponerFoto(idCatalogo: string, idsCodigos: readonly string[], archivo: File): Promise<readonly CodigoCatalogo[]>;
+
+  /** D-187: DELETE /catalogos/{id}/fotos: el Cliente vuelve a ver el recorte de la página. */
+  abstract quitarFoto(idCatalogo: string, idsCodigos: readonly string[]): Promise<readonly CodigoCatalogo[]>;
+
+  /** D-187: dirección completa de una foto pública (`/api/v1/imagenes/<uuid>.webp`). */
+  abstract urlFoto(ruta: string): string;
+
   /** D-174: GET /catalogos/replica, si los ajustes ya llegaron a producción. */
   abstract estadoReplica(): Promise<EstadoReplica>;
 }
