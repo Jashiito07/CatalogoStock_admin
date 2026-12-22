@@ -72,3 +72,12 @@ export function mensajeDeErrorDeCatalogo(
       return error.mensaje;
   }
 }
+
+export const MENSAJE_FOTO_NO_ADMITIDA = 'Elige una foto JPG, PNG o WebP de hasta 2 MB que no esté dañada.';
+
+/** D-187: errores al subir la foto de un producto; los demás, como en el resto de catálogos. */
+export function mensajeDeErrorDeFoto(error: unknown): string {
+  return error instanceof ErrorApi && [413, 415, 422].includes(error.estado)
+    ? MENSAJE_FOTO_NO_ADMITIDA
+    : mensajeDeErrorDeCatalogo(error);
+}

@@ -43,6 +43,8 @@ export interface CodigoCatalogo {
   readonly ubicaciones?: readonly UbicacionCodigo[];
   /** D-167: el Vendedor movió el botón a mano: se queda donde lo dejó. */
   readonly botonFijo?: boolean;
+  /** D-187: ruta pública de la foto que subió el Vendedor; `null` = la app usa el recorte de la página. */
+  readonly foto?: string | null;
 }
 
 /** D-138: otra página donde aparece un código. */

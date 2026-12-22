@@ -17,7 +17,8 @@
       Así ven tus clientes cada página en la app. Si un botón «Pedir» quedó lejos de su producto,
       arrástralo encima (o elígelo y usa las flechas del teclado): también se centra la foto que ve el
       cliente al pedir. Si el producto está en la página de al lado, elige su botón en la lista y pásalo o
-      repítelo allí. Si sobra, quítalo: ese producto se podrá seguir pidiendo escribiendo su código.
+      repítelo allí. Si sobra, quítalo: ese producto se podrá seguir pidiendo escribiendo su código. Con «Poner foto»
+      eliges la imagen que ve el cliente en el cuadro al tocar «Pedir».
     </p>
   </header>
 
@@ -77,20 +78,19 @@
           @if (imagen(); as src) {
             <div class="cs-revista__lienzo">
               <img [src]="src" [alt]="'Página ' + estado.pagina()" class="cs-revista__imagen" draggable="false" />
-              <!-- D-160: enviar la página por WhatsApp, pequeño y abajo; alterna de lado (como la app). -->
+              <!-- D-160 y D-182: enviar la página por WhatsApp, pequeño y abajo; alterna de lado (como la app). -->
               <button
                 pButton
                 type="button"
-                severity="success"
-                size="small"
                 [rounded]="true"
+                [text]="true"
                 class="cs-revista__compartir"
                 [class.cs-revista__compartir--izquierda]="estado.pagina() % 2 === 0"
                 [attr.aria-label]="'Enviar la página ' + estado.pagina() + ' por WhatsApp'"
                 (click)="compartir()"
                 data-prueba="compartir"
               >
-                <i class="pi pi-whatsapp" aria-hidden="true"></i>
+                <i class="pi pi-send" aria-hidden="true"></i>
               </button>
               @for (puesto of colocados(); track puesto.boton.id) {
                 @let boton = puesto.boton;
@@ -166,6 +166,42 @@
                   (onClick)="confirmarQuitar(boton)"
                   data-prueba="quitar"
                 />
+                <!-- D-187: la foto propia del producto; sin ella, el cliente ve el recorte de la página. -->
+                <div class="cs-revista__foto">
+                  @if (estado.fotoDe(boton.codigos); as foto) {
+                    <img [src]="foto" [alt]="'Foto de ' + boton.nombre" loading="lazy" data-prueba="foto-propia" />
+                  }
+                  <input
+                    #archivo
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    hidden
+                    (change)="elegirFoto($event, boton)"
+                    data-prueba="archivo-foto"
+                  />
+                  <p-button
+                    [label]="estado.fotoDe(boton.codigos) ? 'Cambiar foto' : 'Poner foto'"
+                    icon="pi pi-camera"
+                    size="small"
+                    [text]="true"
+                    [ariaLabel]="(estado.fotoDe(boton.codigos) ? 'Cambiar la foto de ' : 'Poner foto a ') + boton.nombre"
+                    [disabled]="estado.guardando()"
+                    (onClick)="archivo.click()"
+                    data-prueba="poner-foto"
+                  />
+                  @if (estado.fotoDe(boton.codigos)) {
+                    <p-button
+                      label="Quitar foto"
+                      severity="danger"
+                      size="small"
+                      [text]="true"
+                      [ariaLabel]="'Quitar la foto de ' + boton.nombre"
+                      [disabled]="estado.guardando()"
+                      (onClick)="confirmarQuitarFoto(boton)"
+                      data-prueba="quitar-foto"
+                    />
+                  }
+                </div>
                 <!-- D-181: el producto está en la otra página del pliego, o en las dos. -->
                 @if (seleccionado() === boton.id ? enfrente() : null; as otra) {
                   <div class="cs-revista__enfrente">

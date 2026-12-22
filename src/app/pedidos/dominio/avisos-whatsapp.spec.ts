@@ -17,6 +17,7 @@ describe('Avisos por WhatsApp de la vendedora (F9: RF-WAP-04, RN-24, RN-05)', ()
 
   it('el enlace va al chat del cliente; sin teléfono válido no hay enlace', () => {
     expect(enlaceAviso('+593991234567', 'Hola')).toBe('https://wa.me/593991234567?text=Hola');
+    expect(enlaceAviso('+34612345678', 'Hola')).toBe('https://wa.me/34612345678?text=Hola');
     expect(enlaceAviso(undefined, 'Hola')).toBeNull();
     expect(enlaceAviso('0991234567', 'Hola')).toBeNull();
   });

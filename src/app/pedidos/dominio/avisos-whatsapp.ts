@@ -25,7 +25,8 @@ export function mensajeDeAviso(tipo: TipoAviso, pedido: Pedido): string {
   return `${saludo}\n${cuerpo[tipo]}`;
 }
 
-const TELEFONO_E164 = /^\+593\d{9}$/;
+/** Número de cualquier país en E.164 (D-184). */
+const TELEFONO_E164 = /^\+[1-9]\d{7,14}$/;
 
 /** El enlace de WhatsApp al chat del cliente con el mensaje; `null` si el cliente no tiene teléfono válido. */
 export function enlaceAviso(telefono: string | null | undefined, mensaje: string): string | null {

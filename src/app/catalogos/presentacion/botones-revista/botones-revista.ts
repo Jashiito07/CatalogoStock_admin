@@ -16,8 +16,9 @@ import { InputNumberModule } from 'primeng/inputnumber';
 import { MessageModule } from 'primeng/message';
 import { SkeletonModule } from 'primeng/skeleton';
 
+import { REDUCTOR_IMAGEN } from '../../../compartido/aplicacion/reductor-imagen.puerto';
 import { EstadoBotonesRevista } from '../../aplicacion/estado-botones-revista';
-import { mensajeDeErrorDeCatalogo } from '../../aplicacion/mensajes-catalogos';
+import { mensajeDeErrorDeFoto, mensajeDeErrorDeCatalogo } from '../../aplicacion/mensajes-catalogos';
 import {
   BotonRevista,
   cambiosParaMover,
@@ -34,6 +35,8 @@ import { EstadoReplicaCatalogos } from '../estado-replica/estado-replica';
 
 /** Debajo de este movimiento (en % de la página) se toma como un toque, no como arrastre. */
 const MOVIMIENTO_MINIMO = 0.3;
+/** D-187: peso máximo de la foto de un producto (igual que en el servidor); si pesa más, se reduce. */
+const MAX_BYTES_FOTO = 2 * 1024 * 1024;
 /** Flechas del teclado: 1 % por toque, 5 % con Mayúsculas. */
 const PASO_TECLADO = 1;
 const PASO_TECLADO_LARGO = 5;
@@ -73,6 +76,7 @@ export class BotonesRevista implements OnInit {
   private readonly ruta = inject(ActivatedRoute);
   private readonly avisos = inject(MessageService);
   private readonly confirmacion = inject(ConfirmationService);
+  private readonly reductor = inject(REDUCTOR_IMAGEN);
 
   protected readonly idCatalogo = signal('');
   protected readonly seleccionado = signal<string | null>(null);
@@ -248,6 +252,52 @@ export class BotonesRevista implements OnInit {
     }
   }
 
+  /** D-187: la foto elegida reemplaza al recorte de la página en el cuadro de «Pedir». */
+  protected async elegirFoto(evento: Event, boton: BotonRevista): Promise<void> {
+    const entrada = evento.target as HTMLInputElement;
+    const archivo = entrada.files?.[0];
+    // Así se puede volver a elegir el mismo archivo.
+    entrada.value = '';
+    if (!archivo || this.estado.guardando()) return;
+    try {
+      const reducida = await this.reductor.reducir(archivo, MAX_BYTES_FOTO);
+      await this.estado.ponerFoto(
+        boton.codigos.map((c) => c.id),
+        reducida,
+      );
+      this.avisos.add({
+        severity: 'success',
+        summary: 'Foto guardada',
+        detail: `Tus clientes la verán al tocar «Pedir» en ${boton.nombre}.`,
+        life: 4000,
+      });
+    } catch (error) {
+      this.avisarError(error, mensajeDeErrorDeFoto(error));
+    }
+  }
+
+  protected confirmarQuitarFoto(boton: BotonRevista): void {
+    this.confirmacion.confirm({
+      header: '¿Quitar esta foto?',
+      message: `Tus clientes volverán a ver «${boton.nombre}» recortado de la página de la revista.`,
+      icon: 'pi pi-image',
+      acceptLabel: 'Quitar foto',
+      rejectLabel: 'Cancelar',
+      acceptButtonProps: { severity: 'danger' },
+      rejectButtonProps: { severity: 'secondary', outlined: true },
+      accept: () => void this.quitarFoto(boton),
+    });
+  }
+
+  private async quitarFoto(boton: BotonRevista): Promise<void> {
+    try {
+      await this.estado.quitarFoto(boton.codigos.map((c) => c.id));
+      this.avisos.add({ severity: 'success', summary: 'Foto quitada', detail: boton.nombre, life: 3000 });
+    } catch (error) {
+      this.avisarError(error);
+    }
+  }
+
   private async quitar(boton: BotonRevista): Promise<void> {
     try {
       await this.estado.aplicar(cambiosParaQuitar(boton));
@@ -271,11 +321,11 @@ export class BotonesRevista implements OnInit {
     }
   }
 
-  private avisarError(error: unknown): void {
+  private avisarError(error: unknown, detalle = mensajeDeErrorDeCatalogo(error)): void {
     this.avisos.add({
       severity: 'error',
       summary: 'No se guardó el cambio',
-      detail: mensajeDeErrorDeCatalogo(error),
+      detail: detalle,
       life: 5000,
     });
   }

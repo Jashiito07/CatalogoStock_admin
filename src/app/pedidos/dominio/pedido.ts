@@ -29,6 +29,8 @@ export interface LineaPedido {
   readonly catalogoId: string | null;
   readonly codigos: readonly string[];
   readonly nombre: string;
+  /** D-182: lo que trae gratis según la revista (uno por unidad). Opcional: servidor anterior. */
+  readonly regalo?: string | null;
   readonly precioUnitario: string | null;
   readonly cantidad: number;
   readonly total: string;
@@ -49,6 +51,8 @@ export interface Pedido {
   readonly estado: EstadoPedido;
   readonly enRevision: boolean;
   readonly nota: string | null;
+  /** D-184: quién recibe en Ecuador, si es para otra persona. Opcional: servidor anterior. */
+  readonly destinatario?: { readonly nombre: string; readonly telefono: string; readonly ciudad: string } | null;
   readonly notaRevision: string | null;
   readonly subtotalInmediata: string;
   readonly subtotalEncargo: string;
@@ -70,6 +74,32 @@ export interface Pedido {
   readonly lineas: readonly LineaPedido[];
   /** `telefono` (E.164) solo llega en el detalle (F9, D-144). */
   readonly cliente?: { readonly id: string; readonly nombre: string | null; readonly telefono?: string | null };
+}
+
+/** D-185: un producto que ya no está en el catálogo no tiene precio: no se paga ni se entrega. */
+export function lineasSinPrecio(pedido: Pedido): readonly LineaPedido[] {
+  return pedido.lineas.filter((linea) => linea.precioUnitario === null);
+}
+
+/** D-185: se quita en cualquier estado menos Entregado y Cancelado, si no es el único producto. */
+export function sePuedeQuitarLinea(pedido: Pedido, linea: LineaPedido): boolean {
+  return linea.precioUnitario === null && pedido.lineas.length > 1 && sePuedeCancelar(pedido);
+}
+
+/** D-185: cambiarlo sube el total, así que solo antes de pagar; lo inmediato no viene de un catálogo. */
+export function sePuedeCambiarLinea(pedido: Pedido, linea: LineaPedido): boolean {
+  return (
+    linea.precioUnitario === null &&
+    linea.catalogoId !== null &&
+    (pedido.estado === 'RECIBIDO' || pedido.estado === 'PENDIENTE_PAGO')
+  );
+}
+
+/** Los códigos escritos, sin espacios y en mayúsculas; `null` si alguno no parece un código. */
+export function codigosEscritos(primero: string, segundo: string): readonly string[] | null {
+  const codigos = [primero, segundo].map((c) => c.replace(/\s+/g, '').toUpperCase());
+  const usados = codigos[1] === '' ? codigos.slice(0, 1) : codigos;
+  return usados.every((c) => /^[A-Z0-9]{1,20}$/.test(c)) ? usados : null;
 }
 
 export interface PaginaPedidos {
@@ -191,6 +221,8 @@ export function siguienteAvance(pedido: Pedido): Avance | null {
   const avance = AVANCES[pedido.estado] ?? null;
   // RN-17: Confirmado exige la disponibilidad confirmada (sin revisión pendiente).
   if (avance?.estado === 'CONFIRMADO' && pedido.enRevision) return null;
+  // D-185: primero se quita o se cambia lo que no tiene precio.
+  if (lineasSinPrecio(pedido).length > 0) return null;
   return avance;
 }
 

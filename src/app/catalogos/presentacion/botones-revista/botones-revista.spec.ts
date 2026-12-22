@@ -265,4 +265,41 @@ describe('Botones de la revista (D-119, parte F)', () => {
     fixture.destroy();
     expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:prueba/1');
   });
+
+  it('pone, muestra y quita la foto propia de un producto, para todos sus tonos (D-187)', async () => {
+    const FOTO = '/api/v1/imagenes/0b7e2a7c-0f0e-4d0a-9b3e-000000000001.webp';
+    api.listarCodigos.mockResolvedValue(indicePrueba([tono1, tono2, perfume]));
+    api.ponerFoto.mockResolvedValue([tono1, tono2].map((c) => ({ ...c, foto: FOTO })));
+    api.quitarFoto.mockResolvedValue([tono1, tono2]);
+    await crear();
+    expect(elemento.querySelector('[data-prueba="foto-propia"]')).toBeNull();
+
+    const entrada = elemento.querySelector<HTMLInputElement>('[data-prueba="archivo-foto"]')!;
+    const archivo = new File(['x'], 'base.png', { type: 'image/png' });
+    Object.defineProperty(entrada, 'files', { value: [archivo], configurable: true });
+    entrada.dispatchEvent(new Event('change'));
+    await estable();
+    expect(api.ponerFoto).toHaveBeenCalledWith(ID_CATALOGO, ['a1', 'a2'], archivo);
+    expect(elemento.querySelector<HTMLImageElement>('[data-prueba="foto-propia"]')?.getAttribute('src')).toBe(FOTO);
+
+    elemento.querySelector<HTMLButtonElement>('[data-prueba="quitar-foto"] button')!.click();
+    expect(api.quitarFoto).not.toHaveBeenCalled();
+    confirmada?.accept?.();
+    await estable();
+    expect(api.quitarFoto).toHaveBeenCalledWith(ID_CATALOGO, ['a1', 'a2']);
+    expect(elemento.querySelector('[data-prueba="foto-propia"]')).toBeNull();
+  });
+
+  it('si la foto no sirve, lo dice con palabras claras (D-187)', async () => {
+    api.listarCodigos.mockResolvedValue(indicePrueba([perfume, tono1]));
+    api.ponerFoto.mockRejectedValue(new ErrorApi('TIPO_NO_ADMITIDO', 'x', 415));
+    await crear();
+    const entrada = elemento.querySelector<HTMLInputElement>('[data-prueba="archivo-foto"]')!;
+    Object.defineProperty(entrada, 'files', { value: [new File(['x'], 'a.txt')], configurable: true });
+    entrada.dispatchEvent(new Event('change'));
+    await estable();
+    expect(avisos.add).toHaveBeenCalledWith(
+      expect.objectContaining({ severity: 'error', detail: expect.stringContaining('JPG, PNG o WebP') }),
+    );
+  });
 });
