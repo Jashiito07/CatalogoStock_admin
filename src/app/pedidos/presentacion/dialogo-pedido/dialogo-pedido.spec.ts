@@ -303,6 +303,14 @@ describe('DialogoPedido (RF-PED-02, RF-PED-05, RF-PED-08)', () => {
     expect(prueba('error-accion')?.textContent).toContain(MENSAJE_TRANSICION_NO_PERMITIDA);
   });
 
+  it('PAN-03: al cancelar con un comprobante sin verificar, pide revisar la cuenta', async () => {
+    await abrir(pedidoPrueba({ estado: 'PAGO_EN_REVISION' }));
+    boton('cancelar')?.click();
+    await estable();
+    expect(prueba('aviso-comprobante')?.textContent).toContain('Revisa tu cuenta antes de cancelar');
+    expect(prueba('aviso-pago')).toBeNull();
+  });
+
   it('CA-21 / RN-17: avanza un paso con confirmación y muestra la sección de pagos', async () => {
     await abrir(pedidoPrueba({ estado: 'PAGO_CONFIRMADO' }));
     expect(prueba('pagos-pedido')).not.toBeNull();

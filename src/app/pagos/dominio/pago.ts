@@ -6,6 +6,9 @@ import { Dinero } from '../../compartido/dominio/dinero';
 
 export type TipoCuenta = 'AHORROS' | 'CORRIENTE';
 export type EstadoPago = 'EN_REVISION' | 'CONFIRMADO' | 'RECHAZADO';
+/** D-189: qué pasó con el dinero de un pedido cancelado. */
+export type ResultadoDevolucion = 'DEVUELTO' | 'SIN_DINERO';
+export type Devolucion = 'PENDIENTE' | ResultadoDevolucion;
 export type Severidad = 'success' | 'info' | 'warn' | 'danger' | 'secondary';
 
 export interface DatosCuenta {
@@ -34,6 +37,16 @@ export interface Pago {
   readonly motivoRechazo: string | null;
   readonly creadoEn: string;
   readonly revisadoEn: string | null;
+  /** D-189: `null` si el pedido no se canceló con este pago. */
+  readonly devolucion: Devolucion | null;
+}
+
+/** D-189: un pedido cancelado con dinero por resolver. */
+export interface DevolucionPendiente {
+  readonly pagoId: string;
+  readonly pedidoId: string;
+  readonly numero: string;
+  readonly monto: string;
 }
 
 /** D-120: hasta 3 cuentas. */
@@ -116,6 +129,22 @@ export function etiquetaEstadoPago(estado: EstadoPago): string {
 
 export function severidadEstadoPago(estado: EstadoPago): Severidad {
   return estado === 'CONFIRMADO' ? 'success' : estado === 'RECHAZADO' ? 'danger' : 'warn';
+}
+
+const ETIQUETAS_DEVOLUCION: Readonly<Record<Devolucion, string>> = {
+  PENDIENTE: 'Devolución por resolver',
+  DEVUELTO: 'Dinero devuelto',
+  SIN_DINERO: 'No llegó el dinero',
+};
+
+/** Tras cancelar el pedido importa la devolución, no la revisión del pago. */
+export function etiquetaPago(pago: Pago): string {
+  return pago.devolucion ? ETIQUETAS_DEVOLUCION[pago.devolucion] : etiquetaEstadoPago(pago.estado);
+}
+
+export function severidadPago(pago: Pago): Severidad {
+  if (!pago.devolucion) return severidadEstadoPago(pago.estado);
+  return pago.devolucion === 'PENDIENTE' ? 'warn' : pago.devolucion === 'DEVUELTO' ? 'success' : 'secondary';
 }
 
 export function formatearMonto(texto: string): string {

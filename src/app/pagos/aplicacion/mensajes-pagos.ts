@@ -1,6 +1,7 @@
 import { ErrorApi } from '../../compartido/aplicacion/error-api';
 
 export const MENSAJE_PAGO_YA_REVISADO = 'Este pago ya fue revisado. Actualiza para ver su estado.';
+export const MENSAJE_DEVOLUCION_RESUELTA = 'Esta devolución ya se resolvió. Actualiza para ver su estado.';
 export const MENSAJE_PAGO_NO_ENCONTRADO = 'No encontramos este pago. Actualiza la lista.';
 export const MENSAJE_TRANSICION = 'El estado del pedido cambió. Actualiza para ver lo nuevo.';
 export const MENSAJE_SIN_PERMISO = 'No tienes permiso para esta acción.';
@@ -13,6 +14,8 @@ export function mensajeDeErrorDePagos(error: unknown): string {
   switch (error.codigo) {
     case 'PAGO_YA_REVISADO':
       return MENSAJE_PAGO_YA_REVISADO;
+    case 'DEVOLUCION_NO_PENDIENTE':
+      return MENSAJE_DEVOLUCION_RESUELTA;
     case 'PAGO_NO_ENCONTRADO':
     case 'PEDIDO_NO_ENCONTRADO':
       return MENSAJE_PAGO_NO_ENCONTRADO;

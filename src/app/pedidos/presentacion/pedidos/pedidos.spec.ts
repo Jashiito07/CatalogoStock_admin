@@ -19,6 +19,7 @@ import { Pedidos } from './pedidos';
 
 describe('Pedidos (RF-PED-02, RF-PED-08, RF-SIN-06)', () => {
   let api: ApiPedidosFalsa;
+  let apiPagos: ReturnType<typeof crearApiPagosFalsa>;
   let fixture: ComponentFixture<Pedidos>;
   let elemento: HTMLElement;
 
@@ -35,7 +36,7 @@ describe('Pedidos (RF-PED-02, RF-PED-08, RF-SIN-06)', () => {
         { provide: MessageService, useValue: { add: vi.fn() } },
         { provide: ApiPedidos, useValue: api },
         { provide: GeneradorIdCambio, useValue: crearGeneradorFalso() },
-        { provide: ApiPagos, useValue: crearApiPagosFalsa() },
+        { provide: ApiPagos, useValue: apiPagos },
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(Pedidos);
@@ -45,6 +46,7 @@ describe('Pedidos (RF-PED-02, RF-PED-08, RF-SIN-06)', () => {
 
   beforeEach(() => {
     api = crearApiPedidosFalsa();
+    apiPagos = crearApiPagosFalsa();
     api.listar.mockResolvedValue(
       paginaPrueba([
         pedidoPrueba({ enRevision: true }),
@@ -60,6 +62,23 @@ describe('Pedidos (RF-PED-02, RF-PED-08, RF-SIN-06)', () => {
     Array.from(elemento.querySelectorAll<HTMLElement>('[data-prueba="vista"] .p-togglebutton')).find(
       (b) => b.textContent?.includes(etiqueta),
     );
+
+  it('D-189: avisa las devoluciones por resolver y abre el pedido', async () => {
+    apiPagos.devoluciones.mockResolvedValue([{ pagoId: 'pago-1', pedidoId: ID_PEDIDO, numero: 'P-000123', monto: '25.00' }]);
+    await crear();
+    const boton = elemento.querySelector<HTMLButtonElement>('[data-prueba="ver-devolucion"] button');
+    expect(boton?.textContent).toContain('P-000123');
+    boton?.click();
+    await estable();
+    expect(api.obtener).toHaveBeenCalledWith(ID_PEDIDO);
+  });
+
+  it('sin devoluciones, o si no se pueden consultar, no muestra el aviso y la lista carga', async () => {
+    apiPagos.devoluciones.mockRejectedValue(new ErrorApi('ERROR', 'x', 500));
+    await crear();
+    expect(elemento.querySelector('[data-prueba="devoluciones"]')).toBeNull();
+    expect(filas()).toHaveLength(2);
+  });
 
   it('lista los pedidos con cliente, total, estado y la marca «En revisión»', async () => {
     await crear();

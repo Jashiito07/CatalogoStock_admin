@@ -4,7 +4,7 @@ import { firstValueFrom } from 'rxjs';
 
 import { URL_API } from '../../compartido/infraestructura/http/url-api';
 import { ApiPagos, PedidoConPago } from '../aplicacion/puertos';
-import { CuentaBancaria, DatosCuenta, Pago } from '../dominio/pago';
+import { CuentaBancaria, DatosCuenta, DevolucionPendiente, Pago, ResultadoDevolucion } from '../dominio/pago';
 
 /** Adaptador HTTP de `ApiPagos` (docs/contrato-api/pagos.md). */
 @Injectable()
@@ -45,6 +45,17 @@ export class ApiPagosHttp extends ApiPagos {
 
   rechazar(idPago: string, motivo: string): Promise<PedidoConPago> {
     return firstValueFrom(this.http.post<PedidoConPago>(`${this.ruta('pagos', idPago)}/rechazar`, { motivo }));
+  }
+
+  async devoluciones(): Promise<readonly DevolucionPendiente[]> {
+    const cuerpo = await firstValueFrom(
+      this.http.get<{ elementos: DevolucionPendiente[] }>(`${this.urlApi}/vendedor/devoluciones`),
+    );
+    return cuerpo.elementos;
+  }
+
+  resolverDevolucion(idPago: string, resultado: ResultadoDevolucion): Promise<PedidoConPago> {
+    return firstValueFrom(this.http.post<PedidoConPago>(`${this.ruta('pagos', idPago)}/devolucion`, { resultado }));
   }
 }
 
