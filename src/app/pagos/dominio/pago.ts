@@ -1,5 +1,5 @@
 /**
- * Pagos por transferencia vistos por el Vendedor (F7; contrato pagos.md; D-120 a D-124).
+ * Pagos por transferencia o en efectivo (D-191) vistos por el Vendedor (F7; contrato pagos.md; D-120 a D-124).
  * Capa de dominio: sin dependencias de frameworks. El servidor vuelve a validar todo.
  */
 import { Dinero } from '../../compartido/dominio/dinero';
@@ -26,14 +26,23 @@ export interface CuentaBancaria extends DatosCuenta {
 export interface Pago {
   readonly id: string;
   readonly pedidoId: string;
-  readonly metodo: 'TRANSFERENCIA';
+  readonly metodo: 'TRANSFERENCIA' | 'EFECTIVO';
   readonly estado: EstadoPago;
   readonly monto: string;
   readonly totalPedido: string;
   readonly montoCoincide: boolean;
   readonly fecha: string;
-  readonly referencia: string;
-  readonly comprobante: { readonly tipo: string; readonly tamanioBytes: number };
+  /** D-193: `null` si el cliente no la escribió, o en efectivo. */
+  readonly referencia: string | null;
+  /** `null` en efectivo. */
+  readonly comprobante: { readonly tipo: string; readonly tamanioBytes: number } | null;
+  /** D-194: qué parece la imagen; solo avisa. `null` en efectivo o en pagos anteriores. */
+  readonly lectura: 'PARECE' | 'NO_PARECE' | 'SIN_LEER' | null;
+  /** D-194: número de otro pedido donde ya se usó la misma imagen. */
+  readonly repetidoEn: string | null;
+  /** D-191: el Vendedor aceptó el efectivo y aún no lo recibe. */
+  readonly porCobrar: boolean;
+  readonly cobradoEn: string | null;
   readonly motivoRechazo: string | null;
   readonly creadoEn: string;
   readonly revisadoEn: string | null;
@@ -137,13 +146,26 @@ const ETIQUETAS_DEVOLUCION: Readonly<Record<Devolucion, string>> = {
   SIN_DINERO: 'No llegó el dinero',
 };
 
+/** «Transferencia del 08/12/2026 · Ref. 123», «… · Sin referencia» o «En efectivo al recibir». */
+export function descripcionPago(pago: Pago): string {
+  if (pago.metodo === 'EFECTIVO') return 'En efectivo al recibir';
+  const referencia = pago.referencia === null ? 'Sin referencia' : `Ref. ${pago.referencia}`;
+  return `Transferencia del ${fechaCorta(pago.fecha)} · ${referencia}`;
+}
+
 /** Tras cancelar el pedido importa la devolución, no la revisión del pago. */
 export function etiquetaPago(pago: Pago): string {
-  return pago.devolucion ? ETIQUETAS_DEVOLUCION[pago.devolucion] : etiquetaEstadoPago(pago.estado);
+  if (pago.devolucion) return ETIQUETAS_DEVOLUCION[pago.devolucion];
+  if (pago.metodo === 'EFECTIVO') {
+    if (pago.porCobrar) return `Por cobrar ${formatearMonto(pago.monto)}`;
+    if (pago.estado === 'CONFIRMADO') return 'Cobrado';
+    if (pago.estado === 'EN_REVISION') return 'Por aceptar';
+  }
+  return etiquetaEstadoPago(pago.estado);
 }
 
 export function severidadPago(pago: Pago): Severidad {
-  if (!pago.devolucion) return severidadEstadoPago(pago.estado);
+  if (!pago.devolucion) return pago.porCobrar ? 'warn' : severidadEstadoPago(pago.estado);
   return pago.devolucion === 'PENDIENTE' ? 'warn' : pago.devolucion === 'DEVUELTO' ? 'success' : 'secondary';
 }
 
@@ -158,7 +180,7 @@ export function fechaCorta(fecha: string): string {
 }
 
 export function esPdf(pago: Pago): boolean {
-  return pago.comprobante.tipo === 'application/pdf';
+  return pago.comprobante?.tipo === 'application/pdf';
 }
 
 export function motivoValido(motivo: string): boolean {

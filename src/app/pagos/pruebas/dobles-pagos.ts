@@ -25,12 +25,20 @@ export function pagoPrueba(parcial: Partial<Pago> = {}): Pago {
     fecha: '2026-12-08',
     referencia: 'REF-123',
     comprobante: { tipo: 'image/jpeg', tamanioBytes: 1200 },
+    lectura: 'PARECE',
+    repetidoEn: null,
+    porCobrar: false,
+    cobradoEn: null,
     motivoRechazo: null,
     creadoEn: '2026-12-08T20:00:00.000Z',
     revisadoEn: null,
     devolucion: null,
     ...parcial,
   };
+}
+
+export function efectivoPrueba(parcial: Partial<Pago> = {}): Pago {
+  return pagoPrueba({ metodo: 'EFECTIVO', referencia: null, comprobante: null, lectura: null, ...parcial });
 }
 
 export interface ApiPagosFalsa extends ApiPagos {
@@ -40,6 +48,8 @@ export interface ApiPagosFalsa extends ApiPagos {
   comprobante: Mock<(idPago: string) => Promise<Blob>>;
   confirmar: Mock<(idPago: string) => Promise<PedidoConPago>>;
   rechazar: Mock<(idPago: string, motivo: string) => Promise<PedidoConPago>>;
+  aceptarEfectivo: Mock<(idPago: string) => Promise<PedidoConPago>>;
+  cobrarEfectivo: Mock<(idPago: string) => Promise<PedidoConPago>>;
   devoluciones: Mock<() => Promise<readonly DevolucionPendiente[]>>;
   resolverDevolucion: Mock<(idPago: string, resultado: ResultadoDevolucion) => Promise<PedidoConPago>>;
 }
@@ -59,6 +69,14 @@ export function crearApiPagosFalsa(): ApiPagosFalsa {
     rechazar: vi.fn().mockResolvedValue({
       pedido: pedidoPrueba({ estado: 'PAGO_RECHAZADO', cliente: undefined }),
       pago: pagoPrueba({ estado: 'RECHAZADO', motivoRechazo: 'No llegó' }),
+    }),
+    aceptarEfectivo: vi.fn().mockResolvedValue({
+      pedido: pedidoPrueba({ estado: 'CONFIRMADO', cliente: undefined }),
+      pago: efectivoPrueba({ estado: 'CONFIRMADO', porCobrar: true }),
+    }),
+    cobrarEfectivo: vi.fn().mockResolvedValue({
+      pedido: pedidoPrueba({ estado: 'PREPARADO', cliente: undefined }),
+      pago: efectivoPrueba({ estado: 'CONFIRMADO', cobradoEn: '2026-12-08T22:00:00.000Z' }),
     }),
     devoluciones: vi.fn().mockResolvedValue([]),
     resolverDevolucion: vi.fn().mockImplementation(async (_id: string, devolucion: ResultadoDevolucion) => ({

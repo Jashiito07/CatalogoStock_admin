@@ -159,10 +159,15 @@ export class DialogoPedido {
     const pedido = this.pedido();
     return pedido !== null && sePuedeCancelar(pedido);
   });
+  private readonly seccionPagos = viewChild(PagosPedido);
+  /** D-191: pago en efectivo que el Vendedor todavía no recibe. */
+  protected readonly efectivoSinCobrar = computed(() => this.seccionPagos()?.efectivoSinCobrar() ?? false);
   /** RF-PED-06 / CA-21: el siguiente estado al que el Vendedor puede llevar el pedido. */
   protected readonly avance = computed(() => {
     const pedido = this.pedido();
-    return pedido === null ? null : siguienteAvance(pedido);
+    const avance = pedido === null ? null : siguienteAvance(pedido);
+    // D-191: primero se registra el efectivo, en la sección «Pagos».
+    return avance?.estado === 'ENTREGADO' && this.efectivoSinCobrar() ? null : avance;
   });
   protected readonly conPagos = computed(() => {
     const pedido = this.pedido();
@@ -170,11 +175,11 @@ export class DialogoPedido {
   });
   protected readonly avisoPago = computed(() => {
     const pedido = this.pedido();
-    return pedido !== null && huboPago(pedido);
+    return pedido !== null && huboPago(pedido) && !this.efectivoSinCobrar();
   });
   protected readonly avisoComprobante = computed(() => {
     const pedido = this.pedido();
-    return pedido !== null && pagoSinVerificar(pedido);
+    return pedido !== null && pagoSinVerificar(pedido) && !this.efectivoSinCobrar();
   });
   protected readonly errorNota = computed(() =>
     this.intentoNota() && !notaRevisionValida(this.nota())

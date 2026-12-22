@@ -1,5 +1,5 @@
 import { ApiPagos } from '../../../pagos/aplicacion/puertos';
-import { crearApiPagosFalsa } from '../../../pagos/pruebas/dobles-pagos';
+import { ApiPagosFalsa, crearApiPagosFalsa, efectivoPrueba } from '../../../pagos/pruebas/dobles-pagos';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { MessageService } from 'primeng/api';
 
@@ -50,6 +50,9 @@ describe('DialogoPedido (RF-PED-02, RF-PED-05, RF-PED-08)', () => {
 
   let abrirEnlace: ReturnType<typeof vi.fn>;
 
+  let apiPagos: ApiPagosFalsa = crearApiPagosFalsa();
+  afterEach(() => (apiPagos = crearApiPagosFalsa()));
+
   async function abrir(pedido = enRevision): Promise<void> {
     api.obtener.mockResolvedValue(pedido);
     abrirEnlace = vi.fn();
@@ -60,7 +63,7 @@ describe('DialogoPedido (RF-PED-02, RF-PED-05, RF-PED-08)', () => {
         { provide: MessageService, useValue: avisos },
         { provide: ApiPedidos, useValue: api },
         { provide: GeneradorIdCambio, useValue: crearGeneradorFalso() },
-        { provide: ApiPagos, useValue: crearApiPagosFalsa() },
+        { provide: ApiPagos, useValue: apiPagos },
         { provide: ABRIR_ENLACE, useValue: abrirEnlace },
       ],
     }).compileComponents();
@@ -326,6 +329,25 @@ describe('DialogoPedido (RF-PED-02, RF-PED-05, RF-PED-08)', () => {
     // La respuesta no trae `cliente`: se conserva el nombre.
     expect(prueba('cliente')?.textContent).toContain('Ana Pérez');
     expect(boton('avanzar')?.textContent).toContain('Marcar como preparado');
+  });
+
+  it('D-191: no ofrece «Entregado» hasta cobrar el efectivo, ni habla de devolver lo no cobrado', async () => {
+    apiPagos.pagosDelPedido.mockResolvedValue([efectivoPrueba({ estado: 'CONFIRMADO', porCobrar: true })]);
+    await abrir(pedidoPrueba({ estado: 'PREPARADO' }));
+    await estable();
+    expect(prueba('avanzar')).toBeNull();
+    boton('cancelar')?.click();
+    await estable();
+    expect(prueba('aviso-pago')).toBeNull();
+    fixture.componentInstance['volver']();
+    await estable();
+    boton('recibi-efectivo')?.click();
+    await estable();
+    apiPagos.pagosDelPedido.mockResolvedValue([efectivoPrueba({ estado: 'CONFIRMADO' })]);
+    boton('confirmar-cobro')?.click();
+    await estable();
+    await estable();
+    expect(boton('avanzar')?.textContent).toContain('Marcar como entregado');
   });
 
   it('RN-17: con revisión pendiente no ofrece confirmar el pedido; en Recibido no hay pagos', async () => {
