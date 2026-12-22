@@ -1,4 +1,4 @@
-import { ConsultaPedidos, EstadoAvance, PaginaConflictos, PaginaPedidos, Pedido } from '../dominio/pedido';
+import { ConsultaPedidos, EstadoAvance, PaginaConflictos, LineaPedido, PaginaPedidos, Pedido } from '../dominio/pedido';
 
 /**
  * Puerto hacia la API de pedidos (docs/contrato-api/pedidos.md), vista del Vendedor. Los errores
@@ -19,6 +19,15 @@ export abstract class ApiPedidos {
 
   /** POST /pedidos/{id}/avanzar (RF-PED-06, CA-21): Confirmado → Preparado → Entregado. */
   abstract avanzar(id: string, estado: EstadoAvance): Promise<Pedido>;
+
+  /** POST /pedidos/{id}/lineas/{idLinea}/consulta (D-185): cómo quedaría con esos códigos; no guarda nada. */
+  abstract consultarCambioLinea(id: string, idLinea: string, codigos: readonly string[]): Promise<LineaPedido>;
+
+  /** PUT /pedidos/{id}/lineas/{idLinea} (D-185): cambia un producto sin precio por uno del catálogo vigente. */
+  abstract cambiarLinea(id: string, idLinea: string, codigos: readonly string[]): Promise<Pedido>;
+
+  /** DELETE /pedidos/{id}/lineas/{idLinea} (D-185): quita un producto sin precio. */
+  abstract quitarLinea(id: string, idLinea: string): Promise<Pedido>;
 
   /** GET /pedidos/conflictos (RF-SIN-06, RN-12). */
   abstract conflictos(resueltos: boolean, pagina: number, tamanio: number): Promise<PaginaConflictos>;

@@ -58,6 +58,14 @@
         </div>
       </dl>
 
+      @if (p.destinatario; as recibe) {
+        <!-- D-184: el cliente pidió para otra persona, que recibe en Ecuador. -->
+        <p-message severity="info" icon="pi pi-gift" data-prueba="destinatario">
+          Es para otra persona. Entregar a <strong>{{ recibe.nombre }}</strong>, {{ recibe.telefono }}, en
+          <strong>{{ recibe.ciudad }}</strong>.
+        </p-message>
+      }
+
       @if (p.nota) {
         <p class="cs-detalle__nota" data-prueba="nota-cliente">
           <span class="cs-detalle__rotulo">Nota del cliente:</span> «{{ p.nota }}»
@@ -89,10 +97,44 @@
                   <div class="cs-detalle__linea-principal">
                     <span class="cs-detalle__nombre">{{ linea.nombre }}</span>
                     <span class="cs-detalle__secundario">{{ descripcionLinea(linea) }}</span>
+                    @if (linea.regalo) {
+                      <p-tag
+                        [value]="'Incluye gratis: ' + (linea.cantidad > 1 ? linea.cantidad + ' × ' : '') + linea.regalo"
+                        severity="success"
+                        icon="pi pi-gift"
+                        data-prueba="regalo"
+                      />
+                    }
                     @if (linea.senal) {
                       <span class="cs-detalle__senal">
                         <p-tag [value]="etiquetaSenal(linea.senal)" severity="warn" icon="pi pi-exclamation-triangle" data-prueba="senal" />
                         <span class="cs-detalle__secundario">{{ explicacionSenal(linea) }}</span>
+                      </span>
+                    }
+                    @if (linea.precioUnitario === null && accion() === 'ninguna') {
+                      <!-- D-185: el precio sale del catálogo; el Vendedor lo cambia por otro código o lo quita. -->
+                      <span class="cs-detalle__senal">
+                        @if (sePuedeCambiarLinea(p, linea)) {
+                          <p-button
+                            label="Cambiar código"
+                            icon="pi pi-sync"
+                            size="small"
+                            [outlined]="true"
+                            (onClick)="abrirLinea('cambiar-linea', linea)"
+                            data-prueba="cambiar-linea"
+                          />
+                        }
+                        @if (sePuedeQuitarLinea(p, linea)) {
+                          <p-button
+                            label="Quitar"
+                            icon="pi pi-trash"
+                            severity="danger"
+                            size="small"
+                            [text]="true"
+                            (onClick)="abrirLinea('quitar-linea', linea)"
+                            data-prueba="quitar-linea"
+                          />
+                        }
                       </span>
                     }
                     @if (linea.precioAnterior) {
@@ -146,6 +188,63 @@
       @if (conPagos()) {
         <!-- F7: RF-PAG-06, RN-01, RN-02, CA-26 -->
         <app-pagos-pedido [pedido]="p" (cambiado)="alCambiarPago($event)" />
+      }
+
+      @if (faltanPrecios()) {
+        <p-message severity="warn" icon="pi pi-exclamation-triangle" data-prueba="faltan-precios">
+          Hay productos sin precio. Cámbialos por un código vigente o quítalos; si no queda ninguno, cancela el
+          pedido. Hasta entonces no se puede pagar ni avanzar.
+        </p-message>
+      }
+
+      @if (lineaElegida(); as elegida) {
+        @if (accion() === 'quitar-linea') {
+          <section class="cs-detalle__accion" aria-labelledby="titulo-quitar" data-prueba="panel-quitar-linea">
+            <h3 id="titulo-quitar" class="cs-detalle__subtitulo">¿Quitar «{{ elegida.nombre }}»?</h3>
+            <p class="cs-detalle__ayuda">El total no cambia, porque no tenía precio. Avisa al cliente.</p>
+          </section>
+        }
+        @if (accion() === 'cambiar-linea') {
+          <section class="cs-detalle__accion" aria-labelledby="titulo-cambiar" data-prueba="panel-cambiar-linea">
+            <h3 id="titulo-cambiar" class="cs-detalle__subtitulo">Cambiar «{{ elegida.nombre }}»</h3>
+            <p class="cs-detalle__ayuda">
+              Escribe un código del catálogo vigente de la misma marca. El nombre y el precio salen del catálogo.
+            </p>
+            <label for="codigo-nuevo" class="cs-detalle__rotulo">Código nuevo</label>
+            <input
+              #campoCodigo
+              pInputText
+              id="codigo-nuevo"
+              autocomplete="off"
+              maxlength="20"
+              [ngModel]="codigo()"
+              (ngModelChange)="escribirCodigo('codigo', $event)"
+              [attr.aria-invalid]="errorCodigo() ? 'true' : null"
+              class="cs-detalle__entrada"
+              data-prueba="campo-codigo"
+            />
+            <label for="codigo-segundo" class="cs-detalle__rotulo">Segundo código (solo en un SET o una oferta 2x1)</label>
+            <input
+              pInputText
+              id="codigo-segundo"
+              autocomplete="off"
+              maxlength="20"
+              [ngModel]="segundoCodigo()"
+              (ngModelChange)="escribirCodigo('segundoCodigo', $event)"
+              class="cs-detalle__entrada"
+              data-prueba="campo-segundo-codigo"
+            />
+            @if (errorCodigo(); as mensaje) {
+              <small class="cs-detalle__error" role="alert" data-prueba="error-codigo">{{ mensaje }}</small>
+            }
+            @if (propuesta(); as nueva) {
+              <p-message severity="info" icon="pi pi-tag" data-prueba="propuesta-linea">
+                <strong>{{ nueva.linea.nombre }}</strong>: {{ nueva.linea.cantidad }} ×
+                {{ monto(nueva.linea.precioUnitario) }} = {{ monto(nueva.linea.total) }}
+              </p-message>
+            }
+          </section>
+        }
       }
 
       @if (accion() === 'avanzar') {
@@ -210,6 +309,7 @@
       @if (errorAccion(); as mensaje) {
         <p-message severity="error" icon="pi pi-times-circle" role="alert" data-prueba="error-accion">{{ mensaje }}</p-message>
       }
+      <span #finalDetalle aria-hidden="true"></span>
     </div>
   }
 
@@ -225,6 +325,37 @@
             (onClick)="resolverRevision()"
             data-prueba="confirmar-revision"
           />
+        }
+        @case ('quitar-linea') {
+          <p-button label="Volver" severity="secondary" [text]="true" (onClick)="volver()" [disabled]="enviando()" />
+          <p-button
+            label="Sí, quitar"
+            icon="pi pi-trash"
+            severity="danger"
+            [loading]="enviando()"
+            (onClick)="quitarLinea()"
+            data-prueba="confirmar-quitar-linea"
+          />
+        }
+        @case ('cambiar-linea') {
+          <p-button label="Volver" severity="secondary" [text]="true" (onClick)="volver()" [disabled]="enviando()" />
+          @if (propuesta()) {
+            <p-button
+              label="Sí, cambiar"
+              icon="pi pi-check"
+              [loading]="enviando()"
+              (onClick)="cambiarLinea()"
+              data-prueba="confirmar-cambiar-linea"
+            />
+          } @else {
+            <p-button
+              label="Buscar código"
+              icon="pi pi-search"
+              [loading]="enviando()"
+              (onClick)="buscarCodigo()"
+              data-prueba="buscar-codigo"
+            />
+          }
         }
         @case ('avanzar') {
           <p-button label="Volver" severity="secondary" [text]="true" (onClick)="volver()" [disabled]="enviando()" />
@@ -268,7 +399,7 @@
               data-prueba="avanzar"
             />
           }
-          @if (p.enRevision) {
+          @if (p.enRevision && !faltanPrecios()) {
             <p-button
               label="Resolver revisión"
               icon="pi pi-check-circle"

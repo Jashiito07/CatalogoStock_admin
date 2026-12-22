@@ -117,6 +117,16 @@ describe('DialogoPedido (RF-PED-02, RF-PED-05, RF-PED-08)', () => {
     expect(prueba('premio-fidelidad')).toBeNull();
   });
 
+  it('D-182 / D-184: muestra lo que va gratis y a quién se entrega', async () => {
+    await abrir({
+      ...enRevision,
+      destinatario: { nombre: 'María López', telefono: '+593991234567', ciudad: 'Manta' },
+      lineas: enRevision.lineas.map((l) => ({ ...l, cantidad: 2, regalo: 'Jabón en Barra, 90 g' })),
+    });
+    expect(prueba('destinatario')?.textContent).toMatch(/María López.*\+593991234567.*Manta/s);
+    expect(prueba('regalo')?.textContent).toContain('Incluye gratis: 2 × Jabón en Barra, 90 g');
+  });
+
   it('F9 (RF-WAP-04, D-144): «Avisar por WhatsApp» abre el chat del cliente con el aviso; sin teléfono no aparece', async () => {
     await abrir({ ...enRevision, cliente: { id: 'c1', nombre: 'Ana', telefono: '+593991234567' } });
     (cuerpo().querySelector('#pedido-avisar-whatsapp button') as HTMLButtonElement | null)?.click();
@@ -146,7 +156,7 @@ describe('DialogoPedido (RF-PED-02, RF-PED-05, RF-PED-08)', () => {
   });
 
   it('RF-PED-08: exige la nota (3 a 300) y al enviarla quita la revisión con aviso', async () => {
-    await abrir();
+    await abrir({ ...enRevision, lineas: enRevision.lineas.slice(0, 1) });
     api.resolverRevision.mockResolvedValue({ ...enRevision, enRevision: false, notaRevision: 'Te lo traigo el lunes' });
     const cambiado = vi.fn();
     fixture.componentInstance.cambiado.subscribe(cambiado);
@@ -167,6 +177,81 @@ describe('DialogoPedido (RF-PED-02, RF-PED-05, RF-PED-08)', () => {
     expect(cambiado).toHaveBeenCalled();
     expect(prueba('nota-revision')?.textContent).toContain('Te lo traigo el lunes');
     expect(prueba('resolver-revision')).toBeNull();
+  });
+
+  it('D-185: con un producto sin precio no deja resolver ni avanzar; solo ese producto se quita o se cambia', async () => {
+    await abrir();
+    expect(prueba('faltan-precios')?.textContent).toContain('Hay productos sin precio');
+    expect(prueba('resolver-revision')).toBeNull();
+    expect(cuerpo().querySelectorAll('[data-prueba="cambiar-linea"]')).toHaveLength(1);
+    expect(cuerpo().querySelectorAll('[data-prueba="quitar-linea"]')).toHaveLength(1);
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    // Ya pagado: cambiarlo subiría el total, así que solo se quita.
+    await abrir({ ...enRevision, estado: 'PAGO_CONFIRMADO', enRevision: false });
+    expect(prueba('avanzar')).toBeNull();
+    expect(prueba('cambiar-linea')).toBeNull();
+    expect(prueba('quitar-linea')).not.toBeNull();
+    fixture.destroy();
+    TestBed.resetTestingModule();
+    // Es el único producto: se cambia o se cancela el pedido.
+    await abrir({ ...enRevision, lineas: enRevision.lineas.slice(1) });
+    expect(prueba('quitar-linea')).toBeNull();
+    expect(prueba('cambiar-linea')).not.toBeNull();
+    expect(prueba('cancelar')).not.toBeNull();
+  });
+
+  it('D-185: quitar pide confirmación y avisa', async () => {
+    await abrir();
+    api.quitarLinea.mockResolvedValue({ ...enRevision, lineas: enRevision.lineas.slice(0, 1) });
+    boton('quitar-linea')?.click();
+    await estable();
+    expect(prueba('panel-quitar-linea')?.textContent).toContain('Perfume Ccori');
+    expect(api.quitarLinea).not.toHaveBeenCalled();
+    boton('confirmar-quitar-linea')?.click();
+    await estable();
+    expect(api.quitarLinea).toHaveBeenCalledWith(ID_PEDIDO, 'l2');
+    expect(avisos.add).toHaveBeenCalledWith(expect.objectContaining({ summary: 'Producto quitado' }));
+    expect(prueba('faltan-precios')).toBeNull();
+    expect(prueba('resolver-revision')).not.toBeNull();
+  });
+
+  it('D-185: cambiar muestra nombre y precio del catálogo antes de aceptar', async () => {
+    await abrir();
+    const nueva = lineaPrueba({ id: 'l2', nombre: 'Colonia Niños', precioUnitario: '20.00', cantidad: 2, total: '40.00' });
+    boton('cambiar-linea')?.click();
+    await estable();
+    expect(document.activeElement).toBe(campo('campo-codigo'));
+    boton('buscar-codigo')?.click();
+    await estable();
+    expect(prueba('error-codigo')).not.toBeNull();
+    expect(api.consultarCambioLinea).not.toHaveBeenCalled();
+
+    api.consultarCambioLinea.mockRejectedValueOnce(new ErrorApi('CODIGO_NO_DISPONIBLE', 'El código 555 no se puede pedir', 409));
+    escribir('campo-codigo', '555');
+    await estable();
+    boton('buscar-codigo')?.click();
+    await estable();
+    expect(prueba('error-accion')?.textContent).toContain('El código 555 no se puede pedir');
+
+    api.consultarCambioLinea.mockResolvedValue(nueva);
+    escribir('campo-codigo', ' 67 9 ');
+    await estable();
+    boton('buscar-codigo')?.click();
+    await estable();
+    expect(prueba('propuesta-linea')?.textContent).toMatch(/Colonia Niños.*20,00.*40,00/s);
+    expect(api.cambiarLinea).not.toHaveBeenCalled();
+
+    // Si cambia el código, hay que volver a buscarlo.
+    escribir('campo-codigo', '680');
+    await estable();
+    expect(prueba('confirmar-cambiar-linea')).toBeNull();
+    boton('buscar-codigo')?.click();
+    await estable();
+    boton('confirmar-cambiar-linea')?.click();
+    await estable();
+    expect(api.cambiarLinea).toHaveBeenCalledWith(ID_PEDIDO, 'l2', ['680']);
+    expect(avisos.add).toHaveBeenCalledWith(expect.objectContaining({ summary: 'Producto cambiado' }));
   });
 
   it('PA-04 y CA-22: cancelar pide confirmación, envía idCambio y el motivo, y avisa', async () => {

@@ -193,19 +193,42 @@
   }
 }
 
-/* D-160: WhatsApp pequeño (solo el ícono), abajo; alterna de lado en cada página (como la app). */
-.cs-revista__compartir {
+/* D-160 y D-182: enviar la página, un avioncito pequeño abajo; alterna de lado (como la app). */
+.cs-revista__compartir.p-button {
   position: absolute;
   right: 0.5rem;
   bottom: 0.5rem;
   z-index: 2;
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 1.75rem;
+  height: 1.75rem;
   padding: 0;
   justify-content: center;
+  font-size: 1.15rem;
+  color: var(--cs-pedir);
+
+  /* D-186: solo el dibujo, sin fondo (como la app). */
+  &,
+  &:hover,
+  &:active {
+    background: transparent;
+    border-color: transparent;
+    box-shadow: none;
+  }
+
+  .pi {
+    filter: drop-shadow(0 0 1px var(--cs-sobre-pedir)) drop-shadow(0 0 1px var(--cs-sobre-pedir))
+      drop-shadow(0 0 2px var(--cs-sobre-pedir));
+  }
+
+  /* Zona táctil más grande que el dibujo (RNF-11). */
+  &::before {
+    position: absolute;
+    inset: -0.5rem;
+    content: '';
+  }
 }
 
-.cs-revista__compartir--izquierda {
+.cs-revista__compartir--izquierda.p-button {
   right: auto;
   left: 0.5rem;
 }
@@ -233,6 +256,24 @@
 
 .cs-revista__fila--elegida {
   background: var(--p-highlight-background);
+}
+
+/* D-187: la foto propia del producto, debajo de su nombre. */
+.cs-revista__foto {
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--cs-espacio-2, 0.5rem);
+  padding: 0 0.5rem 0.5rem;
+
+  img {
+    width: 3.5rem;
+    height: 3.5rem;
+    object-fit: contain;
+    border-radius: 0.5rem;
+    background: var(--p-content-hover-background);
+  }
 }
 
 /* D-181: pasar o repetir el botón en la otra página, debajo de su nombre. */

@@ -3,6 +3,7 @@ import {
   Component,
   computed,
   effect,
+  ElementRef,
   inject,
   InjectionToken,
   input,
@@ -10,12 +11,14 @@ import {
   output,
   signal,
   untracked,
+  viewChild,
 } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { MenuItem, MessageService } from 'primeng/api';
 import { MenuModule } from 'primeng/menu';
 import { ButtonModule } from 'primeng/button';
 import { DialogModule } from 'primeng/dialog';
+import { InputTextModule } from 'primeng/inputtext';
 import { MessageModule } from 'primeng/message';
 import { ProgressSpinnerModule } from 'primeng/progressspinner';
 import { TagModule } from 'primeng/tag';
@@ -27,6 +30,7 @@ import { mensajeDeErrorDePedidos } from '../../aplicacion/mensajes-pedidos';
 import { AVISOS, enlaceAviso, mensajeDeAviso } from '../../dominio/avisos-whatsapp';
 import { ApiPedidos, GeneradorIdCambio } from '../../aplicacion/puertos';
 import {
+  codigosEscritos,
   descripcionLinea,
   etiquetaEstado,
   etiquetaSenal,
@@ -35,17 +39,21 @@ import {
   huboPago,
   LARGO_MAXIMO_TEXTO,
   LARGO_MINIMO_NOTA_REVISION,
+  LineaPedido,
   lineasDeTipo,
+  lineasSinPrecio,
   notaRevisionValida,
   Pedido,
   quienCancelo,
+  sePuedeCambiarLinea,
   sePuedeCancelar,
+  sePuedeQuitarLinea,
   severidadEstado,
   siguienteAvance,
   tienePagos,
 } from '../../dominio/pedido';
 
-type Accion = 'ninguna' | 'revision' | 'cancelar' | 'avanzar';
+type Accion = 'ninguna' | 'revision' | 'cancelar' | 'avanzar' | 'quitar-linea' | 'cambiar-linea';
 
 /**
  * Detalle de un pedido para el Vendedor (RF-PED-02, RF-PED-05, RF-PED-08): líneas por sección con
@@ -67,6 +75,7 @@ export const ABRIR_ENLACE = new InjectionToken<(url: string) => void>('ABRIR_ENL
     TagModule,
     MessageModule,
     TextareaModule,
+    InputTextModule,
     ProgressSpinnerModule,
     PagosPedido,
     MenuModule,
@@ -79,6 +88,8 @@ export class DialogoPedido {
   private readonly api = inject(ApiPedidos);
   private readonly ids = inject(GeneradorIdCambio);
   private readonly avisos = inject(MessageService);
+  private readonly finalDetalle = viewChild<ElementRef<HTMLElement>>('finalDetalle');
+  private readonly campoCodigo = viewChild<ElementRef<HTMLInputElement>>('campoCodigo');
 
   readonly visible = model(false);
   readonly idPedido = input<string | null>(null);
@@ -121,6 +132,20 @@ export class DialogoPedido {
   protected readonly motivo = signal('');
   protected readonly intentoNota = signal(false);
 
+  /** D-185: el producto sin precio que se está quitando o cambiando. */
+  protected readonly lineaElegida = signal<LineaPedido | null>(null);
+  protected readonly codigo = signal('');
+  protected readonly segundoCodigo = signal('');
+  protected readonly errorCodigo = signal<string | null>(null);
+  /** Cómo quedaría la línea según el catálogo vigente; se borra si cambian los códigos. */
+  protected readonly propuesta = signal<{ linea: LineaPedido; codigos: readonly string[] } | null>(null);
+  protected readonly sePuedeQuitarLinea = sePuedeQuitarLinea;
+  protected readonly sePuedeCambiarLinea = sePuedeCambiarLinea;
+  protected readonly faltanPrecios = computed(() => {
+    const pedido = this.pedido();
+    return pedido !== null && sePuedeCancelar(pedido) && lineasSinPrecio(pedido).length > 0;
+  });
+
   protected readonly inmediatas = computed(() => {
     const pedido = this.pedido();
     return pedido ? lineasDeTipo(pedido, 'INMEDIATA') : [];
@@ -161,6 +186,19 @@ export class DialogoPedido {
   private consultaActual = 0;
 
   constructor() {
+    // D-185: el formulario queda debajo de los productos. Mientras está abierto, la ventana baja hasta el
+    // final cada vez que crece, para que el Vendedor siempre vea el precio antes de aceptar.
+    effect((alLimpiar) => {
+      const final = this.finalDetalle()?.nativeElement;
+      if (this.lineaElegida() === null || !final?.parentElement || typeof ResizeObserver === 'undefined') {
+        return;
+      }
+      const observador = new ResizeObserver(() => final.scrollIntoView({ block: 'end' }));
+      observador.observe(final.parentElement);
+      alLimpiar(() => observador.disconnect());
+    });
+    effect(() => this.campoCodigo()?.nativeElement.focus({ preventScroll: true }));
+
     effect(() => {
       const visible = this.visible();
       const id = this.idPedido();
@@ -204,6 +242,68 @@ export class DialogoPedido {
       this.idCambioCancelacion = this.ids.generar();
     }
     this.accion.set(accion);
+  }
+
+  protected abrirLinea(accion: 'quitar-linea' | 'cambiar-linea', linea: LineaPedido): void {
+    this.abrir(accion);
+    this.lineaElegida.set(linea);
+  }
+
+  protected escribirCodigo(campo: 'codigo' | 'segundoCodigo', valor: string): void {
+    this[campo].set(valor);
+    this.propuesta.set(null);
+    this.errorCodigo.set(null);
+    this.errorAccion.set(null);
+  }
+
+  /** D-185: el Vendedor ve el nombre y el precio del catálogo antes de aceptar el cambio. */
+  protected async buscarCodigo(): Promise<void> {
+    const pedido = this.pedido();
+    const linea = this.lineaElegida();
+    if (pedido === null || linea === null || this.enviando()) {
+      return;
+    }
+    const codigos = codigosEscritos(this.codigo(), this.segundoCodigo());
+    if (codigos === null) {
+      this.errorCodigo.set('Escribe un código del catálogo, solo con letras y números.');
+      return;
+    }
+    this.enviando.set(true);
+    this.errorAccion.set(null);
+    try {
+      this.propuesta.set({ linea: await this.api.consultarCambioLinea(pedido.id, linea.id, codigos), codigos });
+    } catch (error) {
+      this.errorAccion.set(mensajeDeErrorDePedidos(error));
+    } finally {
+      this.enviando.set(false);
+    }
+  }
+
+  protected async cambiarLinea(): Promise<void> {
+    const pedido = this.pedido();
+    const linea = this.lineaElegida();
+    const propuesta = this.propuesta();
+    if (pedido === null || linea === null || propuesta === null || this.enviando()) {
+      return;
+    }
+    await this.ejecutar(
+      () => this.api.cambiarLinea(pedido.id, linea.id, propuesta.codigos),
+      'Producto cambiado',
+      `${pedido.numero}: ahora lleva ${propuesta.linea.nombre}. Resuelve la revisión para avisar al cliente.`,
+    );
+  }
+
+  protected async quitarLinea(): Promise<void> {
+    const pedido = this.pedido();
+    const linea = this.lineaElegida();
+    if (pedido === null || linea === null || this.enviando()) {
+      return;
+    }
+    await this.ejecutar(
+      () => this.api.quitarLinea(pedido.id, linea.id),
+      'Producto quitado',
+      `${pedido.numero}: se quitó ${linea.nombre}.`,
+    );
   }
 
   protected volver(): void {
@@ -296,6 +396,11 @@ export class DialogoPedido {
     this.nota.set('');
     this.motivo.set('');
     this.intentoNota.set(false);
+    this.lineaElegida.set(null);
+    this.codigo.set('');
+    this.segundoCodigo.set('');
+    this.errorCodigo.set(null);
+    this.propuesta.set(null);
     this.errorAccion.set(null);
     this.idCambioCancelacion = null;
   }
