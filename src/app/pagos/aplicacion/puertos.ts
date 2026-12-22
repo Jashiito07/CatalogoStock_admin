@@ -23,6 +23,10 @@ export abstract class ApiPagos {
   abstract confirmar(idPago: string): Promise<PedidoConPago>;
   /** POST /pagos/{id}/rechazar con el motivo (CA-26). */
   abstract rechazar(idPago: string, motivo: string): Promise<PedidoConPago>;
+  /** POST /pagos/{id}/aceptar-efectivo (D-191): el pedido queda Confirmado, por cobrar. */
+  abstract aceptarEfectivo(idPago: string): Promise<PedidoConPago>;
+  /** POST /pagos/{id}/cobrar-efectivo (D-191): el Vendedor ya tiene el dinero. */
+  abstract cobrarEfectivo(idPago: string): Promise<PedidoConPago>;
   /** GET /vendedor/devoluciones (D-189): pedidos cancelados con dinero por resolver. */
   abstract devoluciones(): Promise<readonly DevolucionPendiente[]>;
   /** POST /pagos/{id}/devolucion (D-189). */

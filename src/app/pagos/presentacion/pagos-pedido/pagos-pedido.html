@@ -9,7 +9,7 @@
   }
 
   @if (!cargando() && pagos().length === 0 && !error()) {
-    <p class="cs-pagos__ayuda" data-prueba="sin-pagos">El cliente todavía no registró una transferencia.</p>
+    <p class="cs-pagos__ayuda" data-prueba="sin-pagos">El cliente todavía no registró un pago.</p>
   }
 
   <ul class="cs-pagos__lista">
@@ -17,30 +17,47 @@
       <li class="cs-pagos__pago" data-prueba="pago">
         <div class="cs-pagos__cabecera">
           <strong class="cs-pagos__monto">{{ monto(pago.monto) }}</strong>
-          <p-tag [value]="etiqueta(pago)" [severity]="severidad(pago)" />
+          @if (!pago.porCobrar || pedido().estado !== 'CANCELADO') {
+            <p-tag [value]="etiqueta(pago)" [severity]="severidad(pago)" />
+          }
         </div>
-        <span class="cs-pagos__ayuda">Transferencia del {{ fecha(pago.fecha) }} · Ref. {{ pago.referencia }}</span>
+        <span class="cs-pagos__ayuda">{{ descripcion(pago) }}</span>
         @if (!pago.montoCoincide) {
           <span class="cs-pagos__alerta" data-prueba="monto-distinto">
             <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
             El monto no coincide con el total del pedido ({{ monto(pago.totalPedido) }}).
           </span>
         }
+        <!-- D-194: solo avisan; quien decide es el Vendedor (RN-01, RN-02). -->
+        @if (pago.lectura === 'NO_PARECE') {
+          <span class="cs-pagos__alerta" data-prueba="no-parece-comprobante">
+            <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+            La imagen no parece un comprobante. Ábrela antes de decidir.
+          </span>
+        }
+        @if (pago.repetidoEn) {
+          <span class="cs-pagos__alerta" data-prueba="comprobante-repetido">
+            <i class="pi pi-exclamation-triangle" aria-hidden="true"></i>
+            Esta misma imagen ya se usó en el pedido {{ pago.repetidoEn }}.
+          </span>
+        }
         @if (pago.motivoRechazo) {
           <span class="cs-pagos__ayuda">Motivo del rechazo: «{{ pago.motivoRechazo }}»</span>
         }
-        <div>
-          <p-button
-            [label]="comprobante()?.idPago === pago.id ? 'Ocultar comprobante' : 'Ver comprobante'"
-            icon="pi pi-file"
-            severity="secondary"
-            [outlined]="true"
-            size="small"
-            [loading]="abriendo() === pago.id"
-            (onClick)="verComprobante(pago)"
-            data-prueba="ver-comprobante"
-          />
-        </div>
+        @if (pago.comprobante) {
+          <div>
+            <p-button
+              [label]="comprobante()?.idPago === pago.id ? 'Ocultar comprobante' : 'Ver comprobante'"
+              icon="pi pi-file"
+              severity="secondary"
+              [outlined]="true"
+              size="small"
+              [loading]="abriendo() === pago.id"
+              (onClick)="verComprobante(pago)"
+              data-prueba="ver-comprobante"
+            />
+          </div>
+        }
         @if (comprobante(); as archivo) {
           @if (archivo.idPago === pago.id) {
             <div class="cs-pagos__comprobante" data-prueba="comprobante">
@@ -59,7 +76,9 @@
   @if (porRevisar(); as pago) {
     <div class="cs-pagos__revision" data-prueba="revisar-pago">
       @if (accion() === 'rechazar') {
-        <label for="motivo-rechazo" class="cs-pagos__etiqueta">Motivo del rechazo (lo verá el cliente)</label>
+        <label for="motivo-rechazo" class="cs-pagos__etiqueta">{{
+          esEfectivo() ? 'Mensaje para el cliente' : 'Motivo del rechazo (lo verá el cliente)'
+        }}</label>
         <textarea
           pTextarea
           id="motivo-rechazo"
@@ -77,12 +96,41 @@
         <div class="cs-pagos__acciones">
           <p-button label="Volver" severity="secondary" [text]="true" [disabled]="enviando()" (onClick)="volver()" />
           <p-button
-            label="Rechazar pago"
-            icon="pi pi-times"
-            severity="danger"
+            [label]="esEfectivo() ? 'Pedir transferencia' : 'Rechazar pago'"
+            [icon]="esEfectivo() ? 'pi pi-send' : 'pi pi-times'"
+            [severity]="esEfectivo() ? 'primary' : 'danger'"
             [loading]="enviando()"
             (onClick)="rechazar()"
             data-prueba="confirmar-rechazo"
+          />
+        </div>
+      } @else if (esEfectivo()) {
+        <p class="cs-pagos__pregunta" data-prueba="pregunta-efectivo">
+          El cliente quiere pagar {{ monto(pago.monto) }} en efectivo al recibir. Si aceptas, el pedido queda confirmado;
+          acepta solo si ya tienes todo disponible.
+        </p>
+        @if (pedido().enRevision) {
+          <p class="cs-pagos__ayuda" data-prueba="efectivo-en-revision">
+            Primero resuelve la revisión del pedido; después podrás aceptar el efectivo.
+          </p>
+        }
+        <div class="cs-pagos__acciones">
+          <p-button
+            label="Pedir transferencia"
+            icon="pi pi-building-columns"
+            severity="secondary"
+            [outlined]="true"
+            [disabled]="enviando()"
+            (onClick)="abrirRechazo()"
+            data-prueba="pedir-transferencia"
+          />
+          <p-button
+            label="Aceptar efectivo"
+            icon="pi pi-check"
+            [disabled]="pedido().enRevision"
+            [loading]="enviando()"
+            (onClick)="aceptarEfectivo()"
+            data-prueba="aceptar-efectivo"
           />
         </div>
       } @else {
@@ -95,7 +143,7 @@
             data-prueba="verificado"
           />
           <label for="pago-verificado">
-            Revisé en mi cuenta que llegó el dinero: el monto, la fecha y la referencia coinciden.
+            Revisé en mi cuenta que llegó el dinero: {{ pago.referencia ? 'el monto, la fecha y la referencia' : 'el monto y la fecha' }} coinciden.
           </label>
         </div>
         <div class="cs-pagos__acciones">
@@ -115,6 +163,38 @@
             [loading]="enviando()"
             (onClick)="confirmar()"
             data-prueba="confirmar-pago"
+          />
+        </div>
+      }
+    </div>
+  }
+
+  @if (porCobrar(); as pago) {
+    <div class="cs-pagos__revision" data-prueba="cobrar-efectivo">
+      @if (accion() === 'cobrar') {
+        <p class="cs-pagos__pregunta">
+          ¿Ya tienes los {{ monto(pago.monto) }} en efectivo? No podrás cambiarlo después.
+        </p>
+        <div class="cs-pagos__acciones">
+          <p-button label="Volver" severity="secondary" [text]="true" [disabled]="enviando()" (onClick)="volver()" />
+          <p-button
+            label="Sí, lo recibí"
+            icon="pi pi-check"
+            [loading]="enviando()"
+            (onClick)="cobrarEfectivo()"
+            data-prueba="confirmar-cobro"
+          />
+        </div>
+      } @else {
+        <p class="cs-pagos__pregunta">
+          Cobra {{ monto(pago.monto) }} al entregar. Sin registrarlo no podrás marcar el pedido como entregado.
+        </p>
+        <div class="cs-pagos__acciones">
+          <p-button
+            label="Recibí el efectivo"
+            icon="pi pi-money-bill"
+            (onClick)="accion.set('cobrar')"
+            data-prueba="recibi-efectivo"
           />
         </div>
       }
@@ -143,7 +223,11 @@
         </div>
       } @else {
         <p class="cs-pagos__pregunta">
-          El pedido se canceló. Revisa tu cuenta: si el dinero llegó, devuélvelo y regístralo aquí.
+          @if (pago.metodo === 'EFECTIVO') {
+            El pedido se canceló y ya habías recibido el efectivo. Devuélvelo y regístralo aquí.
+          } @else {
+            El pedido se canceló. Revisa tu cuenta: si el dinero llegó, devuélvelo y regístralo aquí.
+          }
         </p>
         <div class="cs-pagos__acciones">
           @if (pago.estado === 'EN_REVISION') {

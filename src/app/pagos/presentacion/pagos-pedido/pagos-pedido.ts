@@ -22,9 +22,9 @@ import { Pedido, tienePagos } from '../../../pedidos/dominio/pedido';
 import { mensajeDeErrorDePagos } from '../../aplicacion/mensajes-pagos';
 import { ApiPagos, PedidoConPago } from '../../aplicacion/puertos';
 import {
+  descripcionPago,
   esPdf,
   etiquetaPago,
-  fechaCorta,
   formatearMonto,
   LARGO_MAXIMO_MOTIVO,
   LARGO_MINIMO_MOTIVO,
@@ -34,7 +34,10 @@ import {
   severidadPago,
 } from '../../dominio/pago';
 
-type Accion = 'ninguna' | 'rechazar';
+type Accion = 'ninguna' | 'rechazar' | 'cobrar';
+
+/** D-191: lo que verá el Cliente si el Vendedor no acepta el efectivo; se puede cambiar. */
+const MOTIVO_PEDIR_TRANSFERENCIA = 'Prefiero que pagues por transferencia.';
 
 /** El comprobante abierto: la URL local del archivo (nunca una URL pública, RNF-04). */
 interface Comprobante {
@@ -47,7 +50,7 @@ interface Comprobante {
  * Pagos del pedido para el Vendedor (F7; RF-PAG-06, RN-02, CA-26). Muestra cada transferencia
  * con su comprobante y, si está por revisar, permite confirmarla (solo después de declarar que
  * verificó el dinero en su cuenta) o rechazarla con un motivo. El comprobante **nunca** confirma el
- * pago por sí solo (RN-01).
+ * pago por sí solo (RN-01). El efectivo (D-191) se acepta antes y se cobra al entregar.
  */
 @Component({
   selector: 'app-pagos-pedido',
@@ -65,7 +68,7 @@ export class PagosPedido {
   readonly cambiado = output<Pedido>();
 
   protected readonly monto = formatearMonto;
-  protected readonly fecha = fechaCorta;
+  protected readonly descripcion = descripcionPago;
   protected readonly etiqueta = etiquetaPago;
   protected readonly severidad = severidadPago;
   protected readonly largoMaximo = LARGO_MAXIMO_MOTIVO;
@@ -88,6 +91,15 @@ export class PagosPedido {
     const ultimo = this.pagos().at(0) ?? null;
     return ultimo?.estado === 'EN_REVISION' && this.pedido().estado === 'PAGO_EN_REVISION' ? ultimo : null;
   });
+  /** D-191: el efectivo aceptado que falta recibir; en un pedido cancelado ya no se cobra. */
+  protected readonly porCobrar = computed<Pago | null>(() =>
+    this.pedido().estado === 'CANCELADO' ? null : (this.pagos().find((p) => p.porCobrar) ?? null),
+  );
+  /** Para el diálogo del pedido: el Cliente eligió efectivo y el Vendedor aún no tiene ese dinero. */
+  readonly efectivoSinCobrar = computed(
+    () => this.porCobrar() !== null || this.porRevisar()?.metodo === 'EFECTIVO',
+  );
+  protected readonly esEfectivo = computed(() => this.porRevisar()?.metodo === 'EFECTIVO');
   /** D-189: el pedido se canceló y falta decir qué pasó con el dinero. */
   protected readonly porDevolver = computed<Pago | null>(
     () => this.pagos().find((p) => p.devolucion === 'PENDIENTE') ?? null,
@@ -151,7 +163,7 @@ export class PagosPedido {
 
   protected abrirRechazo(): void {
     this.accion.set('rechazar');
-    this.motivo.set('');
+    this.motivo.set(this.esEfectivo() ? MOTIVO_PEDIR_TRANSFERENCIA : '');
     this.intentoMotivo.set(false);
     this.errorAccion.set(null);
   }
@@ -168,13 +180,31 @@ export class PagosPedido {
     await this.ejecutar(() => this.api.confirmar(pago.id), 'Pago confirmado', 'El pedido pasó a «Pago confirmado».');
   }
 
+  /** D-191: acepta cobrar al entregar; el pedido queda Confirmado. */
+  protected async aceptarEfectivo(): Promise<void> {
+    const pago = this.porRevisar();
+    if (pago === null) return;
+    await this.ejecutar(
+      () => this.api.aceptarEfectivo(pago.id),
+      'Efectivo aceptado',
+      'El pedido quedó confirmado. Cobra el efectivo al entregarlo.',
+    );
+  }
+
+  /** D-191: solo después de recibir el dinero; sin esto no se puede marcar Entregado. */
+  protected async cobrarEfectivo(): Promise<void> {
+    const pago = this.porCobrar();
+    if (pago === null) return;
+    await this.ejecutar(() => this.api.cobrarEfectivo(pago.id), 'Efectivo recibido', 'El cliente lo verá en su pedido.');
+  }
+
   protected async rechazar(): Promise<void> {
     const pago = this.porRevisar();
     this.intentoMotivo.set(true);
     if (pago === null || !motivoValido(this.motivo())) return;
     await this.ejecutar(
       () => this.api.rechazar(pago.id, this.motivo().replace(/\s+/g, ' ').trim()),
-      'Pago rechazado',
+      this.esEfectivo() ? 'Transferencia pedida' : 'Pago rechazado',
       'El cliente verá el motivo y podrá volver a pagar.',
     );
   }

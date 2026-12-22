@@ -66,6 +66,19 @@ describe('ApiPagosHttp (contrato pagos.md)', () => {
     expect((await resolver).pago.devolucion).toBe('DEVUELTO');
   });
 
+  it('D-191: aceptar y cobrar el efectivo', async () => {
+    const aceptar = api.aceptarEfectivo('pago-1');
+    http
+      .expectOne({ method: 'POST', url: `${API}/pagos/pago-1/aceptar-efectivo` })
+      .flush({ pedido: pedidoPrueba({ estado: 'CONFIRMADO' }), pago: pagoPrueba() });
+    expect((await aceptar).pedido.estado).toBe('CONFIRMADO');
+    const cobrar = api.cobrarEfectivo('pago-1');
+    http
+      .expectOne({ method: 'POST', url: `${API}/pagos/pago-1/cobrar-efectivo` })
+      .flush({ pedido: pedidoPrueba(), pago: pagoPrueba() });
+    await cobrar;
+  });
+
   it('RN-02: confirmar envía verificado: true; rechazar envía el motivo', async () => {
     const confirmar = api.confirmar('pago-1');
     const c = http.expectOne(`${API}/pagos/pago-1/confirmar`);
