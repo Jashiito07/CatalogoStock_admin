@@ -25,6 +25,7 @@ export class EstadoBotonesRevista {
   private readonly api = inject(ApiCatalogos);
 
   private readonly _codigos = signal<readonly CodigoCatalogo[]>([]);
+  readonly codigos = this._codigos.asReadonly();
   private readonly _paginas = signal<readonly PaginaRevista[]>([]);
   private readonly _carga = signal<CargaRevista>('cargando');
   private readonly _error = signal<string | null>(null);

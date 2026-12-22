@@ -308,6 +308,25 @@ export function cambiosParaMover(boton: BotonRevista, dx: number, dy: number): C
   });
 }
 
+/** D-181: la otra página de la revista abierta (2-3, 4-5…); `null` si va sola (portada o última). */
+export function paginaDeEnfrente(pagina: number, total: number): number | null {
+  const otra = pagina % 2 === 0 ? pagina + 1 : pagina - 1;
+  return otra >= 1 && otra <= total ? otra : null;
+}
+
+/** D-181: ¿alguno de estos códigos ya tiene botón en esa página? (repetirlo lo movería de su sitio). */
+export function tieneBotonEn(codigos: readonly CodigoCatalogo[], pagina: number): boolean {
+  return botonesDePagina(codigos, pagina).length > 0;
+}
+
+/** D-181: donde aparece el botón recién puesto en la otra página, listo para arrastrarlo a su producto. */
+const LUGAR_INICIAL: ZonaCodigo = { x: 35, y: 33.2, ancho: 30, alto: 40 };
+
+/** D-181: cambios para poner el mismo botón también en la página de enfrente. */
+export function cambiosParaRepetir(boton: BotonRevista, pagina: number): CambioZona[] {
+  return boton.codigos.map((codigo) => ({ idCodigo: codigo.id, pagina, zona: LUGAR_INICIAL, recorte: LUGAR_INICIAL }));
+}
+
 /** Cambios para quitar el botón: sus códigos se quedan sin zona. */
 export function cambiosParaQuitar(boton: BotonRevista): CambioZona[] {
   return boton.codigos.map((codigo) => ({ idCodigo: codigo.id, pagina: boton.pagina, zona: null }));
