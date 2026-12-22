@@ -2,7 +2,7 @@ import { Mock } from 'vitest';
 
 import { pedidoPrueba } from '../../pedidos/pruebas/dobles-pedidos';
 import { ApiPagos, PedidoConPago } from '../aplicacion/puertos';
-import { CuentaBancaria, DatosCuenta, Pago } from '../dominio/pago';
+import { CuentaBancaria, DatosCuenta, DevolucionPendiente, Pago, ResultadoDevolucion } from '../dominio/pago';
 
 export const CUENTA: CuentaBancaria = {
   id: 'k1',
@@ -28,6 +28,7 @@ export function pagoPrueba(parcial: Partial<Pago> = {}): Pago {
     motivoRechazo: null,
     creadoEn: '2026-12-08T20:00:00.000Z',
     revisadoEn: null,
+    devolucion: null,
     ...parcial,
   };
 }
@@ -39,6 +40,8 @@ export interface ApiPagosFalsa extends ApiPagos {
   comprobante: Mock<(idPago: string) => Promise<Blob>>;
   confirmar: Mock<(idPago: string) => Promise<PedidoConPago>>;
   rechazar: Mock<(idPago: string, motivo: string) => Promise<PedidoConPago>>;
+  devoluciones: Mock<() => Promise<readonly DevolucionPendiente[]>>;
+  resolverDevolucion: Mock<(idPago: string, resultado: ResultadoDevolucion) => Promise<PedidoConPago>>;
 }
 
 export function crearApiPagosFalsa(): ApiPagosFalsa {
@@ -57,5 +60,10 @@ export function crearApiPagosFalsa(): ApiPagosFalsa {
       pedido: pedidoPrueba({ estado: 'PAGO_RECHAZADO', cliente: undefined }),
       pago: pagoPrueba({ estado: 'RECHAZADO', motivoRechazo: 'No llegó' }),
     }),
+    devoluciones: vi.fn().mockResolvedValue([]),
+    resolverDevolucion: vi.fn().mockImplementation(async (_id: string, devolucion: ResultadoDevolucion) => ({
+      pedido: pedidoPrueba({ estado: 'CANCELADO', cliente: undefined }),
+      pago: pagoPrueba({ estado: devolucion === 'DEVUELTO' ? 'CONFIRMADO' : 'RECHAZADO', devolucion }),
+    })),
   } as unknown as ApiPagosFalsa;
 }

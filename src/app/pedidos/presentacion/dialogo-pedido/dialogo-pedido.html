@@ -289,7 +289,12 @@
           </p>
           @if (avisoPago()) {
             <p-message severity="warn" icon="pi pi-exclamation-triangle" data-prueba="aviso-pago">
-              Este pedido ya tiene un pago. La devolución del dinero la gestionas tú fuera de la app.
+              Este pedido ya tiene un pago. Tú devuelves el dinero fuera de la app; luego regístralo en «Pagos».
+            </p-message>
+          } @else if (avisoComprobante()) {
+            <p-message severity="warn" icon="pi pi-exclamation-triangle" data-prueba="aviso-comprobante">
+              El cliente ya envió un comprobante. Revisa tu cuenta antes de cancelar: si el dinero llegó, devuélvelo
+              fuera de la app y regístralo en «Pagos».
             </p-message>
           }
           <label for="motivo-cancelacion" class="cs-detalle__rotulo">Motivo (opcional)</label>

@@ -8,6 +8,25 @@
     </p>
   </header>
 
+  @if (devoluciones().length > 0) {
+    <p-message severity="warn" icon="pi pi-exclamation-triangle" data-prueba="devoluciones">
+      <div class="cs-pedidos__devoluciones">
+        <span>Pedidos cancelados con dinero por resolver:</span>
+        @for (d of devoluciones(); track d.pagoId) {
+          <p-button
+            [label]="d.numero + ' · ' + monto(d.monto)"
+            size="small"
+            severity="secondary"
+            [outlined]="true"
+            [ariaLabel]="'Resolver la devolución del pedido ' + d.numero"
+            data-prueba="ver-devolucion"
+            (onClick)="verPedido(d.pedidoId)"
+          />
+        }
+      </div>
+    </p-message>
+  }
+
   <p-selectbutton
     [options]="opcionesVista"
     optionLabel="etiqueta"

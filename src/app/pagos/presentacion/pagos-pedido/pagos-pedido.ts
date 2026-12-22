@@ -23,14 +23,15 @@ import { mensajeDeErrorDePagos } from '../../aplicacion/mensajes-pagos';
 import { ApiPagos, PedidoConPago } from '../../aplicacion/puertos';
 import {
   esPdf,
-  etiquetaEstadoPago,
+  etiquetaPago,
   fechaCorta,
   formatearMonto,
   LARGO_MAXIMO_MOTIVO,
   LARGO_MINIMO_MOTIVO,
   motivoValido,
   Pago,
-  severidadEstadoPago,
+  ResultadoDevolucion,
+  severidadPago,
 } from '../../dominio/pago';
 
 type Accion = 'ninguna' | 'rechazar';
@@ -65,8 +66,8 @@ export class PagosPedido {
 
   protected readonly monto = formatearMonto;
   protected readonly fecha = fechaCorta;
-  protected readonly etiqueta = etiquetaEstadoPago;
-  protected readonly severidad = severidadEstadoPago;
+  protected readonly etiqueta = etiquetaPago;
+  protected readonly severidad = severidadPago;
   protected readonly largoMaximo = LARGO_MAXIMO_MOTIVO;
   protected readonly largoMinimo = LARGO_MINIMO_MOTIVO;
 
@@ -87,6 +88,12 @@ export class PagosPedido {
     const ultimo = this.pagos().at(0) ?? null;
     return ultimo?.estado === 'EN_REVISION' && this.pedido().estado === 'PAGO_EN_REVISION' ? ultimo : null;
   });
+  /** D-189: el pedido se canceló y falta decir qué pasó con el dinero. */
+  protected readonly porDevolver = computed<Pago | null>(
+    () => this.pagos().find((p) => p.devolucion === 'PENDIENTE') ?? null,
+  );
+  /** El resultado que el Vendedor eligió y todavía no acepta. */
+  protected readonly resultado = signal<ResultadoDevolucion | null>(null);
   protected readonly errorMotivo = computed(() =>
     this.intentoMotivo() && !motivoValido(this.motivo())
       ? `Escribe el motivo (${LARGO_MINIMO_MOTIVO} a ${LARGO_MAXIMO_MOTIVO} caracteres).`
@@ -172,6 +179,18 @@ export class PagosPedido {
     );
   }
 
+  /** D-189 / PA-04: el dinero se devuelve fuera de la app; aquí solo queda constancia. */
+  protected async resolverDevolucion(): Promise<void> {
+    const pago = this.porDevolver();
+    const resultado = this.resultado();
+    if (pago === null || resultado === null) return;
+    await this.ejecutar(
+      () => this.api.resolverDevolucion(pago.id, resultado),
+      resultado === 'DEVUELTO' ? 'Devolución registrada' : 'Pago cerrado',
+      'El cliente lo verá en el detalle de su pedido.',
+    );
+  }
+
   private async ejecutar(llamada: () => Promise<PedidoConPago>, resumen: string, detalle: string): Promise<void> {
     if (this.enviando()) return;
     this.enviando.set(true);
@@ -190,6 +209,7 @@ export class PagosPedido {
 
   private reiniciar(): void {
     this.accion.set('ninguna');
+    this.resultado.set(null);
     this.verificado.set(false);
     this.motivo.set('');
     this.intentoMotivo.set(false);

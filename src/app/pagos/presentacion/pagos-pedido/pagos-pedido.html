@@ -17,7 +17,7 @@
       <li class="cs-pagos__pago" data-prueba="pago">
         <div class="cs-pagos__cabecera">
           <strong class="cs-pagos__monto">{{ monto(pago.monto) }}</strong>
-          <p-tag [value]="etiqueta(pago.estado)" [severity]="severidad(pago.estado)" />
+          <p-tag [value]="etiqueta(pago)" [severity]="severidad(pago)" />
         </div>
         <span class="cs-pagos__ayuda">Transferencia del {{ fecha(pago.fecha) }} · Ref. {{ pago.referencia }}</span>
         @if (!pago.montoCoincide) {
@@ -116,6 +116,46 @@
             (onClick)="confirmar()"
             data-prueba="confirmar-pago"
           />
+        </div>
+      }
+    </div>
+  }
+
+  @if (porDevolver(); as pago) {
+    <div class="cs-pagos__revision" data-prueba="resolver-devolucion">
+      @if (resultado(); as elegido) {
+        <p class="cs-pagos__pregunta" data-prueba="pregunta-devolucion">
+          @if (elegido === 'DEVUELTO') {
+            ¿Ya devolviste {{ monto(pago.monto) }} al cliente? No podrás cambiarlo después.
+          } @else {
+            ¿Revisaste tu cuenta y {{ monto(pago.monto) }} no llegó? No podrás cambiarlo después.
+          }
+        </p>
+        <div class="cs-pagos__acciones">
+          <p-button label="Volver" severity="secondary" [text]="true" [disabled]="enviando()" (onClick)="resultado.set(null)" />
+          <p-button
+            [label]="elegido === 'DEVUELTO' ? 'Sí, ya lo devolví' : 'Sí, no llegó'"
+            icon="pi pi-check"
+            [loading]="enviando()"
+            (onClick)="resolverDevolucion()"
+            data-prueba="confirmar-devolucion"
+          />
+        </div>
+      } @else {
+        <p class="cs-pagos__pregunta">
+          El pedido se canceló. Revisa tu cuenta: si el dinero llegó, devuélvelo y regístralo aquí.
+        </p>
+        <div class="cs-pagos__acciones">
+          @if (pago.estado === 'EN_REVISION') {
+            <p-button
+              label="No llegó el dinero"
+              severity="secondary"
+              [outlined]="true"
+              (onClick)="resultado.set('SIN_DINERO')"
+              data-prueba="sin-dinero"
+            />
+          }
+          <p-button label="Dinero devuelto" icon="pi pi-undo" (onClick)="resultado.set('DEVUELTO')" data-prueba="dinero-devuelto" />
         </div>
       }
     </div>

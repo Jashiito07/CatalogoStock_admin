@@ -9,6 +9,8 @@ import { TableLazyLoadEvent, TableModule } from 'primeng/table';
 import { TagModule } from 'primeng/tag';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 
+import { ApiPagos } from '../../../pagos/aplicacion/puertos';
+import { DevolucionPendiente } from '../../../pagos/dominio/pago';
 import { fechaHoraEcuador } from '../../../compartido/dominio/fecha-ecuador';
 import { mensajeDeErrorDePedidos } from '../../aplicacion/mensajes-pedidos';
 import { ApiPedidos } from '../../aplicacion/puertos';
@@ -59,6 +61,7 @@ type FiltroEstado = EstadoPedido | 'TODOS';
 })
 export class Pedidos {
   private readonly api = inject(ApiPedidos);
+  private readonly apiPagos = inject(ApiPagos);
 
   protected readonly opcionesVista: { valor: Vista; etiqueta: string }[] = [
     { valor: 'pedidos', etiqueta: 'Pedidos' },
@@ -88,6 +91,9 @@ export class Pedidos {
   protected readonly error = signal<string | null>(null);
   protected readonly hayFiltros = signal(false);
 
+  /** D-189: pedidos cancelados con dinero por resolver. */
+  protected readonly devoluciones = signal<readonly DevolucionPendiente[]>([]);
+
   // Conflictos
   protected readonly verResueltos = signal(false);
   protected readonly conflictos = signal<readonly Conflicto[]>([]);
@@ -108,6 +114,16 @@ export class Pedidos {
     const destruir = inject(DestroyRef);
     this.filtroEstado.valueChanges.pipe(takeUntilDestroyed(destruir)).subscribe(() => this.reiniciarYCargar());
     this.soloEnRevision.valueChanges.pipe(takeUntilDestroyed(destruir)).subscribe(() => this.reiniciarYCargar());
+    void this.cargarDevoluciones();
+  }
+
+  /** Es un aviso adicional: si falla, la lista de pedidos sigue funcionando y se conserva lo último visto. */
+  private async cargarDevoluciones(): Promise<void> {
+    try {
+      this.devoluciones.set(await this.apiPagos.devoluciones());
+    } catch {
+      // La lista de pedidos ya muestra su propio error si no hay conexión.
+    }
   }
 
   protected cambiarVista(vista: Vista): void {
@@ -211,6 +227,7 @@ export class Pedidos {
   /** Tras cancelar o resolver la revisión, la lista vuelve a consultarse (lo oficial es del servidor). */
   protected alCambiar(): void {
     void this.cargar();
+    void this.cargarDevoluciones();
     if (this.vista() === 'conflictos') {
       void this.cargarConflictos();
     }

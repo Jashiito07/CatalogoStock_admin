@@ -1,4 +1,4 @@
-import { CuentaBancaria, DatosCuenta, Pago } from '../dominio/pago';
+import { CuentaBancaria, DatosCuenta, DevolucionPendiente, Pago, ResultadoDevolucion } from '../dominio/pago';
 import { Pedido } from '../../pedidos/dominio/pedido';
 
 export interface PedidoConPago {
@@ -23,4 +23,8 @@ export abstract class ApiPagos {
   abstract confirmar(idPago: string): Promise<PedidoConPago>;
   /** POST /pagos/{id}/rechazar con el motivo (CA-26). */
   abstract rechazar(idPago: string, motivo: string): Promise<PedidoConPago>;
+  /** GET /vendedor/devoluciones (D-189): pedidos cancelados con dinero por resolver. */
+  abstract devoluciones(): Promise<readonly DevolucionPendiente[]>;
+  /** POST /pagos/{id}/devolucion (D-189). */
+  abstract resolverDevolucion(idPago: string, resultado: ResultadoDevolucion): Promise<PedidoConPago>;
 }
