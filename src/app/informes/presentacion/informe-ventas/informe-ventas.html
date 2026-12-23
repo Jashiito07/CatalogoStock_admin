@@ -1,0 +1,206 @@
+<section class="cs-informe" aria-labelledby="titulo-informe">
+  <header>
+    <h2 id="titulo-informe" class="cs-informe__titulo">Informe de ventas</h2>
+    @if (informe(); as datos) {
+      <p class="cs-informe__impreso">
+        CatálogoStock · {{ nombreMes(datos.mes) }} · Generado el {{ generadoEn() }}
+      </p>
+    }
+    <p class="cs-informe__descripcion">
+      Una venta cuenta en el mes en que marcas el pedido como «Entregado».
+    </p>
+  </header>
+
+  <div class="cs-informe__controles">
+    <div class="cs-informe__mes">
+      <label for="mes-informe" class="cs-informe__etiqueta">Mes</label>
+      <p-select
+        inputId="mes-informe"
+        [options]="opcionesMes()"
+        optionLabel="etiqueta"
+        optionValue="valor"
+        [ngModel]="mes()"
+        (ngModelChange)="cambiarMes($event)"
+        [disabled]="opcionesMes().length === 0"
+        [loading]="cargando()"
+        [fluid]="true"
+        appendTo="body"
+        data-prueba="mes"
+      />
+    </div>
+    <p-button
+      label="Excel"
+      icon="pi pi-file-excel"
+      severity="secondary"
+      [outlined]="true"
+      [disabled]="cargando() || !informe()?.resumen?.pedidos"
+      ariaLabel="Descargar el informe en Excel"
+      data-prueba="excel"
+      (onClick)="descargarExcel()"
+    />
+    <p-button
+      label="PDF"
+      icon="pi pi-file-pdf"
+      severity="secondary"
+      [outlined]="true"
+      [disabled]="cargando() || !informe()?.resumen?.pedidos"
+      ariaLabel="Guardar el informe en PDF"
+      data-prueba="pdf"
+      (onClick)="imprimir()"
+    />
+  </div>
+
+  @if (error(); as textoError) {
+    <p-message severity="error" icon="pi pi-times-circle" role="alert">
+      <span>{{ textoError }}</span>
+      <p-button label="Reintentar" icon="pi pi-refresh" [text]="true" size="small" (onClick)="cargar()" />
+    </p-message>
+  } @else if (informe(); as datos) {
+    <div class="cs-informe__contenido" [class.cs-informe__contenido--cargando]="cargando()" [attr.aria-busy]="cargando()">
+      @if (datos.enCurso) {
+        <p-message severity="info" icon="pi pi-info-circle" data-prueba="en-curso">
+          Este mes todavía no termina: los números pueden cambiar.
+        </p-message>
+      }
+
+      <div class="cs-rejilla-resumen cs-informe__tarjetas">
+        @for (tarjeta of tarjetas(); track tarjeta.id) {
+          <section class="cs-tarjeta-resumen" [attr.data-prueba]="'tarjeta-' + tarjeta.id">
+            <h3 class="cs-tarjeta-resumen__titulo">
+              <i [class]="tarjeta.icono" aria-hidden="true"></i> {{ tarjeta.titulo }}
+            </h3>
+            <p class="cs-tarjeta-resumen__valor">{{ tarjeta.valor }}</p>
+            <p class="cs-tarjeta-resumen__detalle">
+              @if (tarjeta.iconoDetalle) {
+                <i [class]="tarjeta.iconoDetalle" aria-hidden="true"></i>
+              }
+              {{ tarjeta.detalle }}
+            </p>
+          </section>
+        }
+      </div>
+
+      @if (datos.resumen.pedidos === 0) {
+        <p class="cs-informe__vacio" data-prueba="vacio">
+          No hay pedidos entregados en {{ nombreMes(datos.mes) }}.
+        </p>
+      } @else {
+        <section class="cs-informe__bloque" aria-labelledby="titulo-productos">
+          <h3 id="titulo-productos" class="cs-informe__subtitulo">Productos vendidos</h3>
+          <p-table [value]="$any(datos.productos)" data-prueba="productos">
+            <ng-template #header>
+              <tr>
+                <th scope="col">Producto</th>
+                <th scope="col" class="cs-informe__numero">Unidades</th>
+                <th scope="col" class="cs-informe__numero">Dinero</th>
+              </tr>
+            </ng-template>
+            <ng-template #body let-producto>
+              <tr>
+                <td>
+                  <span class="cs-informe__nombre">{{ producto.nombre }}</span>
+                  <span class="cs-informe__secundario">
+                    {{ producto.marca ?? sinMarca }}
+                    @if (producto.codigos.length > 0) {
+                      · Cód. {{ producto.codigos.join(' + ') }}
+                    }
+                  </span>
+                </td>
+                <td class="cs-informe__numero">{{ producto.unidades }}</td>
+                <td class="cs-informe__numero">{{ monto(producto.importe) }}</td>
+              </tr>
+            </ng-template>
+            <ng-template #footer>
+              @if (datos.resumen.premios !== '0.00') {
+                <tr data-prueba="premios">
+                  <td colspan="2">Premios de fidelidad</td>
+                  <td class="cs-informe__numero">−{{ monto(datos.resumen.premios) }}</td>
+                </tr>
+              }
+              <tr>
+                <td><strong>Ventas de productos</strong></td>
+                <td class="cs-informe__numero"><strong>{{ datos.resumen.unidades }}</strong></td>
+                <td class="cs-informe__numero"><strong>{{ monto(datos.resumen.ventas) }}</strong></td>
+              </tr>
+            </ng-template>
+          </p-table>
+        </section>
+
+        <div class="cs-informe__columnas">
+          <section class="cs-informe__bloque" aria-labelledby="titulo-marcas">
+            <h3 id="titulo-marcas" class="cs-informe__subtitulo">Por marca</h3>
+            <p-table [value]="$any(datos.marcas)" data-prueba="marcas">
+              <ng-template #header>
+                <tr>
+                  <th scope="col">Marca</th>
+                  <th scope="col" class="cs-informe__numero">Unidades</th>
+                  <th scope="col" class="cs-informe__numero">Dinero</th>
+                </tr>
+              </ng-template>
+              <ng-template #body let-marca>
+                <tr>
+                  <td>
+                    <span class="cs-informe__nombre">{{ marca.marca ?? sinMarca }}</span>
+                    <span class="cs-informe__secundario">{{ parte(marca) }} del dinero</span>
+                  </td>
+                  <td class="cs-informe__numero">{{ marca.unidades }}</td>
+                  <td class="cs-informe__numero">{{ monto(marca.importe) }}</td>
+                </tr>
+              </ng-template>
+            </p-table>
+          </section>
+
+          <section class="cs-informe__bloque" aria-labelledby="titulo-pagos">
+            <h3 id="titulo-pagos" class="cs-informe__subtitulo">Cómo te pagaron</h3>
+            <p-table [value]="pagos()" data-prueba="pagos">
+              <ng-template #header>
+                <tr>
+                  <th scope="col">Forma de pago</th>
+                  <th scope="col" class="cs-informe__numero">Dinero</th>
+                </tr>
+              </ng-template>
+              <ng-template #body let-pago>
+                <tr [class.cs-informe__total]="pago.total">
+                  <td>{{ pago.nombre }}</td>
+                  <td class="cs-informe__numero">{{ monto(pago.importe) }}</td>
+                </tr>
+              </ng-template>
+            </p-table>
+            <p class="cs-informe__secundario">
+              Incluye el delivery.
+              @if (diferenciaCobro(); as total) {
+                <strong data-prueba="diferencia">
+                  Los pedidos sumaban {{ total }}: confirmaste algún pago por otro monto.
+                </strong>
+              }
+            </p>
+          </section>
+
+          <section class="cs-informe__bloque" aria-labelledby="titulo-entregas">
+            <h3 id="titulo-entregas" class="cs-informe__subtitulo">Cómo entregaste</h3>
+            <p-table [value]="$any(datos.entregas)" data-prueba="entregas">
+              <ng-template #header>
+                <tr>
+                  <th scope="col">Forma de entrega</th>
+                  <th scope="col" class="cs-informe__numero">Pedidos</th>
+                </tr>
+              </ng-template>
+              <ng-template #body let-entrega>
+                <tr>
+                  <td>{{ etiquetaEntrega(entrega.tipo) }}</td>
+                  <td class="cs-informe__numero">{{ entrega.pedidos }}</td>
+                </tr>
+              </ng-template>
+            </p-table>
+          </section>
+        </div>
+      }
+    </div>
+  } @else {
+    <div class="cs-rejilla-resumen" aria-busy="true" aria-label="Cargando el informe">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <p-skeleton height="9rem" borderRadius="var(--cs-radio-tarjeta)" />
+      }
+    </div>
+  }
+</section>

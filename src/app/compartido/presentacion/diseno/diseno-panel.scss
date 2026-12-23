@@ -160,3 +160,27 @@
     padding: var(--cs-espacio-4);
   }
 }
+
+// Al imprimir o guardar como PDF solo va el contenido de la página.
+@media print {
+  :host {
+    display: block;
+    min-height: 0;
+    background: none;
+  }
+
+  .cs-saltar-contenido,
+  .cs-barra-superior,
+  .cs-diseno__menu,
+  p-toast {
+    display: none;
+  }
+
+  .cs-diseno {
+    display: block;
+  }
+
+  .cs-diseno__contenido {
+    padding: 0;
+  }
+}

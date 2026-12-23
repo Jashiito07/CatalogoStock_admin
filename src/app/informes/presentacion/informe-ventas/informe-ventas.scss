@@ -1,0 +1,157 @@
+.cs-informe,
+.cs-informe__contenido {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1rem;
+}
+
+.cs-informe__contenido--cargando {
+  opacity: 0.6;
+}
+
+.cs-informe__titulo {
+  margin: 0;
+  font-size: 1.5rem;
+  color: var(--cs-primario);
+}
+
+.cs-informe__descripcion {
+  margin: 0.25rem 0 0;
+}
+
+.cs-informe__impreso {
+  display: none;
+}
+
+.cs-informe__controles {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 0.75rem;
+}
+
+.cs-informe__mes {
+  display: grid;
+  flex: 0 1 16rem;
+  gap: 0.25rem;
+}
+
+.cs-informe__etiqueta {
+  font-weight: 600;
+  font-size: 0.875rem;
+}
+
+.cs-informe__bloque {
+  min-width: 0;
+}
+
+.cs-informe__columnas {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem 1.5rem;
+}
+
+.cs-informe__subtitulo {
+  margin: 0.5rem 0;
+  font-size: 1.125rem;
+}
+
+.cs-informe__nombre {
+  display: block;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.cs-informe__secundario {
+  display: block;
+  margin: 0.125rem 0 0;
+  color: var(--cs-texto-secundario);
+  font-size: 0.8125rem;
+}
+
+.cs-informe__numero {
+  text-align: end;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.cs-informe__total {
+  font-weight: 700;
+}
+
+.cs-informe__vacio {
+  margin: 0;
+  padding: 1.5rem 0;
+  text-align: center;
+}
+
+@media (max-width: 36rem) {
+  .cs-informe__mes {
+    flex-basis: 100%;
+  }
+}
+
+// PDF: la impresión del navegador, sin controles y sin partir filas entre dos hojas.
+@media print {
+  .cs-informe__controles,
+  .cs-informe__descripcion {
+    display: none;
+  }
+
+  .cs-informe__impreso {
+    display: block;
+    margin: 0.25rem 0 0.75rem;
+  }
+
+  .cs-informe,
+  .cs-informe__contenido {
+    display: block;
+  }
+
+  // Deja sitio a los bordes, que la hoja cortaría.
+  .cs-informe {
+    padding: 2px;
+  }
+
+  // El total va una sola vez, al final, y no al pie de cada hoja.
+  :host ::ng-deep .p-datatable-tfoot {
+    display: table-row-group;
+  }
+
+  .cs-informe__tarjetas {
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.5rem;
+    margin: 0.75rem 0;
+
+    .cs-tarjeta-resumen {
+      gap: 0.25rem;
+      padding: 0.75rem;
+      box-shadow: none;
+    }
+
+    .cs-tarjeta-resumen__titulo {
+      font-size: 0.75rem;
+    }
+
+    .cs-tarjeta-resumen__valor {
+      font-size: 1.25rem;
+    }
+
+    .cs-tarjeta-resumen__detalle {
+      font-size: 0.6875rem;
+    }
+  }
+
+  .cs-informe__columnas {
+    grid-template-columns: repeat(2, 1fr);
+  }
+
+  .cs-informe__columnas > .cs-informe__bloque,
+  tr {
+    break-inside: avoid;
+  }
+
+  .cs-informe__subtitulo {
+    break-after: avoid;
+  }
+}

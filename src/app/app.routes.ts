@@ -6,6 +6,7 @@ import { ResumenPanel } from './compartido/aplicacion/resumen-panel';
 import { proveerAuditoria } from './auditoria/infraestructura/lector-bitacora.http';
 import { proveerCatalogos } from './catalogos/infraestructura/api-catalogos.http';
 import { proveerClientes } from './clientes/infraestructura/api-clientes.http';
+import { proveerInformes } from './informes/infraestructura/api-informes.http';
 import { proveerInventario } from './inventario/infraestructura/api-inventario.http';
 import { proveerMarcas } from './marcas/infraestructura/api-marcas.http';
 import { negocioConfigurado, negocioSinConfigurar } from './marcas/presentacion/guardias-marcas';
@@ -140,6 +141,14 @@ export const routes: Routes = [
         title: 'Pedidos · CatálogoStock',
         providers: [proveerPedidos(), proveerPagos()],
         loadComponent: () => import('./pedidos/presentacion/pedidos/pedidos').then((m) => m.Pedidos),
+      },
+      {
+        // D-200: informe mensual de ventas, en pantalla, Excel y PDF.
+        path: 'informes',
+        title: 'Informe de ventas · CatálogoStock',
+        providers: [proveerInformes()],
+        loadComponent: () =>
+          import('./informes/presentacion/informe-ventas/informe-ventas').then((m) => m.InformeVentas),
       },
       {
         path: 'clientes',
