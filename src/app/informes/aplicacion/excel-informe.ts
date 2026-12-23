@@ -9,8 +9,6 @@ import {
 } from '../dominio/informe-ventas';
 import { Celda, crearLibro, Hoja } from '../dominio/libro-excel';
 
-export const TIPO_EXCEL = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-
 export function nombreArchivo(informe: InformeVentas): string {
   return `Ventas-${informe.mes}`;
 }

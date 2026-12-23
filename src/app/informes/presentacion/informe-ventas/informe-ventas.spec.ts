@@ -82,7 +82,7 @@ describe('InformeVentas (D-200)', () => {
   it('descarga el Excel del mes', async () => {
     await crear();
     boton('excel').click();
-    expect(descargar).toHaveBeenCalledWith('Ventas-2026-12.xlsx', expect.any(Uint8Array), expect.stringContaining('spreadsheetml'));
+    expect(descargar).toHaveBeenCalledWith('Ventas-2026-12.xlsx', expect.any(Uint8Array));
   });
 
   it('el PDF usa la impresión en claro, con el mes como nombre, y luego deja todo como estaba', async () => {

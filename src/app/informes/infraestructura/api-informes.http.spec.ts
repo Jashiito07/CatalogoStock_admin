@@ -29,14 +29,20 @@ describe('Adaptadores de informes (contrato informes.md)', () => {
   it('descarga el archivo con su nombre y no deja el enlace en la página', () => {
     const original = { crear: URL.createObjectURL, clic: HTMLAnchorElement.prototype.click };
     let nombre = '';
-    URL.createObjectURL = () => 'blob:prueba';
+    let tipo = '';
+    URL.createObjectURL = (archivo) => {
+      tipo = (archivo as Blob).type;
+      return 'blob:prueba';
+    };
     HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
       nombre = this.download;
     };
     vi.useFakeTimers();
     try {
-      TestBed.inject(DescargadorArchivos).descargar('Ventas-2026-12.xlsx', new Uint8Array([1]), 'x');
+      TestBed.inject(DescargadorArchivos).descargar('Ventas-2026-12.xlsx', new Uint8Array([1]));
       expect(nombre).toBe('Ventas-2026-12.xlsx');
+      // iPhone: con un tipo que Safari sabe mostrar, abriría su visor en lugar de descargar.
+      expect(tipo).toBe('application/octet-stream');
       expect(document.querySelector('a[download]')).toBeNull();
     } finally {
       vi.clearAllTimers();
