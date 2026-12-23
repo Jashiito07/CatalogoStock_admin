@@ -80,6 +80,7 @@ export interface ApiPedidosFalsa extends ApiPedidos {
   consultarCambioLinea: Mock<(id: string, idLinea: string, codigos: readonly string[]) => Promise<LineaPedido>>;
   cambiarLinea: Mock<(id: string, idLinea: string, codigos: readonly string[]) => Promise<Pedido>>;
   quitarLinea: Mock<(id: string, idLinea: string) => Promise<Pedido>>;
+  anotarCostoEncomienda: Mock<(id: string, costo: string | null) => Promise<Pedido>>;
   avanzar: Mock<(id: string, estado: EstadoAvance) => Promise<Pedido>>;
 }
 
@@ -93,6 +94,7 @@ export function crearApiPedidosFalsa(): ApiPedidosFalsa {
     consultarCambioLinea: vi.fn().mockResolvedValue(lineaPrueba()),
     cambiarLinea: vi.fn().mockResolvedValue(pedidoPrueba({ cliente: undefined })),
     quitarLinea: vi.fn().mockResolvedValue(pedidoPrueba({ cliente: undefined })),
+    anotarCostoEncomienda: vi.fn().mockResolvedValue(pedidoPrueba({ cliente: undefined })),
     conflictos: vi.fn().mockResolvedValue({ elementos: [conflictoPrueba()], pagina: 1, tamanio: 20, total: 1 }),
   } as unknown as ApiPedidosFalsa;
 }

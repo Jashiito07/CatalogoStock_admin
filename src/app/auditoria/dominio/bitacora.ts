@@ -257,6 +257,7 @@ const ETIQUETAS_CAMPO_CAMBIADO: Readonly<Record<string, string>> = {
   ciudad: 'ciudad',
   provincia: 'provincia',
   whatsapp: 'WhatsApp',
+  costoDelivery: 'costo del delivery',
   color: 'color',
   activa: 'activa',
   orden: 'orden',

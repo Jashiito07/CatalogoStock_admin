@@ -14,6 +14,7 @@ import { CuentasBancarias } from '../../../pagos/presentacion/cuentas-bancarias/
 import { ApiPerfilComercial } from '../../aplicacion/perfil-comercial.puerto';
 import {
   CampoPerfilComercial,
+  normalizarCostoDelivery,
   normalizarWhatsapp,
   perfilCompleto,
   PROVINCIAS_ECUADOR,
@@ -57,6 +58,7 @@ export class MiNegocio implements OnInit {
     ciudad: [''],
     provincia: [''],
     whatsapp: [''],
+    costoDelivery: [''],
   });
 
   protected readonly estado = signal<Estado>('cargando');
@@ -80,6 +82,7 @@ export class MiNegocio implements OnInit {
         ciudad: perfil.ciudad ?? '',
         provincia: perfil.provincia ?? '',
         whatsapp: whatsappNacional(perfil.whatsapp),
+        costoDelivery: perfil.costoDelivery,
       });
       this.completo.set(perfilCompleto(perfil));
       this.estado.set('listo');
@@ -110,12 +113,14 @@ export class MiNegocio implements OnInit {
         provincia: datos.provincia,
         // validarPerfilComercial ya garantizó que es un celular válido.
         whatsapp: normalizarWhatsapp(datos.whatsapp) ?? datos.whatsapp,
+        costoDelivery: normalizarCostoDelivery(datos.costoDelivery) ?? datos.costoDelivery,
       });
       this.formulario.reset({
         nombreComercial: perfil.nombreComercial ?? '',
         ciudad: perfil.ciudad ?? '',
         provincia: perfil.provincia ?? '',
         whatsapp: whatsappNacional(perfil.whatsapp),
+        costoDelivery: perfil.costoDelivery,
       });
       this.completo.set(perfilCompleto(perfil));
       this.avisos.add({

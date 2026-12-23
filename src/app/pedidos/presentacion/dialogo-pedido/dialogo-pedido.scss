@@ -154,3 +154,15 @@
 :host-context(.app-oscuro) .cs-detalle__error {
   color: var(--p-red-300);
 }
+
+/* D-197 */
+.cs-detalle__entrega {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.cs-detalle__botones-costo {
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.5rem;
+}

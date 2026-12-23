@@ -12,6 +12,7 @@ const VALIDO = {
   ciudad: 'Calceta',
   provincia: 'Manabí',
   whatsapp: '099 123 4567',
+  costoDelivery: '1,5',
 };
 
 describe('RF-USU-08: perfil comercial del Vendedor', () => {
@@ -22,12 +23,13 @@ describe('RF-USU-08: perfil comercial del Vendedor', () => {
 
   it('lista todos los errores con los mensajes del contrato', () => {
     expect(
-      validarPerfilComercial({ nombreComercial: 'A', ciudad: ' ', provincia: 'Lima', whatsapp: '052123456' }),
+      validarPerfilComercial({ nombreComercial: 'A', ciudad: ' ', provincia: 'Lima', whatsapp: '052123456', costoDelivery: '100' }),
     ).toEqual({
       nombreComercial: MENSAJES_PERFIL.nombreComercial,
       ciudad: MENSAJES_PERFIL.ciudad,
       provincia: MENSAJES_PERFIL.provincia,
       whatsapp: MENSAJES_PERFIL.whatsapp,
+      costoDelivery: MENSAJES_PERFIL.costoDelivery,
     });
   });
 
@@ -40,8 +42,8 @@ describe('RF-USU-08: perfil comercial del Vendedor', () => {
   });
 
   it('perfilCompleto exige los cuatro campos', () => {
-    expect(perfilCompleto({ nombreComercial: 'A', ciudad: 'B', provincia: 'Loja', whatsapp: '+593991234567' })).toBe(true);
-    expect(perfilCompleto({ nombreComercial: null, ciudad: null, provincia: null, whatsapp: null })).toBe(false);
+    expect(perfilCompleto({ nombreComercial: 'A', ciudad: 'B', provincia: 'Loja', whatsapp: '+593991234567', costoDelivery: '1.50' })).toBe(true);
+    expect(perfilCompleto({ nombreComercial: null, ciudad: null, provincia: null, whatsapp: null, costoDelivery: '1.50' })).toBe(false);
     expect(perfilCompleto(null)).toBe(false);
   });
 });
