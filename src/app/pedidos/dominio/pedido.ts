@@ -45,6 +45,19 @@ export interface Cancelacion {
   readonly en: string;
 }
 
+export type TipoEntrega = 'RETIRO' | 'DELIVERY' | 'ENCOMIENDA';
+
+/** D-195: cómo lo recibe el Cliente. */
+export interface Entrega {
+  readonly tipo: TipoEntrega;
+  readonly direccion: string | null;
+  readonly ubicacionPorWhatsapp: boolean;
+  readonly destino: string | null;
+  readonly transporte: string | null;
+  /** D-197: lo anota el Vendedor; se paga aparte y no entra en el total. */
+  readonly costoEncomienda: string | null;
+}
+
 export interface Pedido {
   readonly id: string;
   readonly numero: string;
@@ -53,6 +66,10 @@ export interface Pedido {
   readonly nota: string | null;
   /** D-184: quién recibe en Ecuador, si es para otra persona. Opcional: servidor anterior. */
   readonly destinatario?: { readonly nombre: string; readonly telefono: string; readonly ciudad: string } | null;
+  /** D-195: `null` en pedidos anteriores. Opcional: servidor anterior. */
+  readonly entrega?: Entrega | null;
+  /** D-195: delivery, ya incluido en el total. */
+  readonly costoEnvio?: string;
   readonly notaRevision: string | null;
   readonly subtotalInmediata: string;
   readonly subtotalEncargo: string;
@@ -65,7 +82,7 @@ export interface Pedido {
    * 2.ª unidad). Opcional: servidor anterior.
    */
   readonly descuentoPromociones?: string;
-  /** Lo que paga el Cliente (ya con la promoción y el descuento de fidelidad). */
+  /** Lo que paga el Cliente (ya con la promoción, el descuento de fidelidad y el delivery). */
   readonly total: string;
   readonly creadoEnDispositivo: string;
   readonly creadoEn: string;
@@ -74,6 +91,23 @@ export interface Pedido {
   readonly lineas: readonly LineaPedido[];
   /** `telefono` (E.164) solo llega en el detalle (F9, D-144). */
   readonly cliente?: { readonly id: string; readonly nombre: string | null; readonly telefono?: string | null };
+}
+
+/** «Lo retira el cliente», «Delivery a Calle Olmedo 12», «Encomienda a Loja, por…». */
+export function descripcionEntrega(e: Entrega): string {
+  if (e.tipo === 'RETIRO') return 'Lo retira el cliente';
+  if (e.tipo === 'DELIVERY') {
+    return e.direccion === null ? 'Delivery: el cliente te envía su ubicación por WhatsApp' : `Delivery a ${e.direccion}`;
+  }
+  return `Encomienda a ${e.destino ?? 'otra ciudad'}, por ${e.transporte ?? 'cualquier transporte que llegue'}`;
+}
+
+/** D-197: «4,5» → «4.50»; `null` si no va de 0.01 a 999.99. */
+export function costoEncomiendaEscrito(texto: string): string | null {
+  const limpio = texto.trim().replace(',', '.');
+  if (!/^\d{1,3}(\.\d{1,2})?$/.test(limpio) || /^[0.]+$/.test(limpio)) return null;
+  const [enteros = '0', decimales = ''] = limpio.split('.');
+  return `${Number(enteros)}.${decimales.padEnd(2, '0')}`;
 }
 
 /** D-185: un producto que ya no está en el catálogo no tiene precio: no se paga ni se entrega. */

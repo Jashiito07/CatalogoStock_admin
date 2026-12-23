@@ -69,6 +69,10 @@ export class ApiPedidosHttp extends ApiPedidos {
     return firstValueFrom(this.http.delete<Pedido>(this.rutaLinea(id, idLinea)));
   }
 
+  anotarCostoEncomienda(id: string, costo: string | null): Promise<Pedido> {
+    return firstValueFrom(this.http.put<Pedido>(`${this.ruta(id)}/costo-encomienda`, { costo }));
+  }
+
   conflictos(resueltos: boolean, pagina: number, tamanio: number): Promise<PaginaConflictos> {
     const params = new HttpParams()
       .set('resueltos', String(resueltos))

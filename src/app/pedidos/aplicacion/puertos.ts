@@ -29,6 +29,9 @@ export abstract class ApiPedidos {
   /** DELETE /pedidos/{id}/lineas/{idLinea} (D-185): quita un producto sin precio. */
   abstract quitarLinea(id: string, idLinea: string): Promise<Pedido>;
 
+  /** PUT /pedidos/{id}/costo-encomienda (D-197): `null` lo borra. No cambia el total. */
+  abstract anotarCostoEncomienda(id: string, costo: string | null): Promise<Pedido>;
+
   /** GET /pedidos/conflictos (RF-SIN-06, RN-12). */
   abstract conflictos(resueltos: boolean, pagina: number, tamanio: number): Promise<PaginaConflictos>;
 }

@@ -20,6 +20,8 @@ export function pagoPrueba(parcial: Partial<Pago> = {}): Pago {
     metodo: 'TRANSFERENCIA',
     estado: 'EN_REVISION',
     monto: '25.00',
+    montoEfectivo: null,
+    montoRecibido: '25.00',
     totalPedido: '25.00',
     montoCoincide: true,
     fecha: '2026-12-08',

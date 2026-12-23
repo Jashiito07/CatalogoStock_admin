@@ -16,8 +16,10 @@ export const AVISOS: readonly { readonly tipo: TipoAviso; readonly etiqueta: str
  */
 export function mensajeDeAviso(tipo: TipoAviso, pedido: Pedido): string {
   const saludo = `Hola${pedido.cliente?.nombre ? ` ${pedido.cliente.nombre}` : ''} 👋`;
+  const costo = pedido.entrega?.costoEncomienda;
+  const encomienda = costo ? ` La encomienda cuesta ${formatearMonto(costo)} y se paga aparte.` : '';
   const cuerpo: Record<TipoAviso, string> = {
-    LISTO: `Tu pedido ${pedido.numero} está listo para entregar. Total: ${formatearMonto(pedido.total)}. ¿Cuándo te queda bien recibirlo?`,
+    LISTO: `Tu pedido ${pedido.numero} está listo para entregar. Total: ${formatearMonto(pedido.total)}.${encomienda} ¿Cuándo te queda bien recibirlo?`,
     DISPONIBLE: `Te cuento que los productos de tu pedido ${pedido.numero} ya están disponibles para la entrega inmediata. ¿Coordinamos?`,
     LLEGO: `¡Llegó lo que pediste por encargo en tu pedido ${pedido.numero}! Te lo guardo por 15 días desde hoy. ¿Coordinamos la entrega?`,
     RESERVA_POR_VENCER: `Te recuerdo que la reserva de tu pedido ${pedido.numero} está por vencer. ¿Lo retiras o te lo llevo?`,

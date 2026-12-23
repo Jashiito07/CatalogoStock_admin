@@ -389,4 +389,50 @@ describe('DialogoPedido (RF-PED-02, RF-PED-05, RF-PED-08)', () => {
     await estable();
     expect(prueba('error-pedido')?.textContent).toContain('No encontramos este pedido');
   });
+
+  const encomienda = {
+    tipo: 'ENCOMIENDA',
+    direccion: null,
+    ubicacionPorWhatsapp: false,
+    destino: 'Loja',
+    transporte: null,
+    costoEncomienda: null,
+  } as const;
+  const dato = (id: string) => document.body.querySelector<HTMLElement>(`[data-prueba="${id}"]`);
+
+  it('D-195: muestra el delivery, su dirección y su costo dentro del total', async () => {
+    await abrir(
+      pedidoPrueba({
+        entrega: { ...encomienda, tipo: 'DELIVERY', destino: null, direccion: 'Calle Olmedo 12' },
+        costoEnvio: '1.50',
+        total: '26.50',
+      }),
+    );
+    expect(dato('entrega')?.textContent).toContain('Delivery a Calle Olmedo 12');
+    expect(dato('costo-delivery')?.textContent).toMatch(/1[.,]50/);
+    expect(dato('anotar-costo')).toBeNull();
+  });
+
+  it('D-197: anota lo que cuesta la encomienda; un monto inválido no se envía', async () => {
+    await abrir(pedidoPrueba({ entrega: encomienda, costoEnvio: '0.00' }));
+    expect(dato('entrega')?.textContent).toContain('Encomienda a Loja, por cualquier transporte que llegue');
+    dato('anotar-costo')?.querySelector('button')?.click();
+    await estable();
+    const escribir = async (valor: string) => {
+      const campo = dato('campo-costo-encomienda') as HTMLInputElement;
+      campo.value = valor;
+      campo.dispatchEvent(new Event('input'));
+      dato('guardar-costo')?.querySelector('button')?.click();
+      await estable();
+    };
+    await escribir('abc');
+    expect(dato('error-costo')?.textContent).toContain('Escribe un monto');
+    expect(api.anotarCostoEncomienda).not.toHaveBeenCalled();
+    api.anotarCostoEncomienda.mockResolvedValue(
+      pedidoPrueba({ entrega: { ...encomienda, costoEncomienda: '4.50' }, cliente: undefined }),
+    );
+    await escribir('4,5');
+    expect(api.anotarCostoEncomienda).toHaveBeenCalledWith(ID_PEDIDO, '4.50');
+    expect(dato('entrega')?.textContent).toMatch(/cuesta .*4[.,]50 y el cliente la paga aparte/);
+  });
 });

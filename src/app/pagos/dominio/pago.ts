@@ -26,9 +26,14 @@ export interface CuentaBancaria extends DatosCuenta {
 export interface Pago {
   readonly id: string;
   readonly pedidoId: string;
-  readonly metodo: 'TRANSFERENCIA' | 'EFECTIVO';
+  /** D-196: `MIXTO` es una parte por transferencia (`monto`) y el resto en efectivo (`montoEfectivo`). */
+  readonly metodo: 'TRANSFERENCIA' | 'EFECTIVO' | 'MIXTO';
   readonly estado: EstadoPago;
   readonly monto: string;
+  /** Solo en un pago mixto. */
+  readonly montoEfectivo: string | null;
+  /** D-196: lo que hay que devolver si se cancela. */
+  readonly montoRecibido: string;
   readonly totalPedido: string;
   readonly montoCoincide: boolean;
   readonly fecha: string;
@@ -146,6 +151,17 @@ const ETIQUETAS_DEVOLUCION: Readonly<Record<Devolucion, string>> = {
   SIN_DINERO: 'No llegó el dinero',
 };
 
+/** Lo que se cobra en efectivo: todo, o el resto de un pago mixto (D-196). */
+export function montoACobrar(pago: Pago): string {
+  return pago.montoEfectivo ?? pago.monto;
+}
+
+/** «$25.00», o «$6.00 + $4.00 en efectivo». */
+export function montosPago(pago: Pago): string {
+  const monto = formatearMonto(pago.monto);
+  return pago.montoEfectivo ? `${monto} + ${formatearMonto(pago.montoEfectivo)} en efectivo` : monto;
+}
+
 /** «Transferencia del 08/12/2026 · Ref. 123», «… · Sin referencia» o «En efectivo al recibir». */
 export function descripcionPago(pago: Pago): string {
   if (pago.metodo === 'EFECTIVO') return 'En efectivo al recibir';
@@ -156,8 +172,8 @@ export function descripcionPago(pago: Pago): string {
 /** Tras cancelar el pedido importa la devolución, no la revisión del pago. */
 export function etiquetaPago(pago: Pago): string {
   if (pago.devolucion) return ETIQUETAS_DEVOLUCION[pago.devolucion];
+  if (pago.porCobrar) return `Por cobrar ${formatearMonto(montoACobrar(pago))}`;
   if (pago.metodo === 'EFECTIVO') {
-    if (pago.porCobrar) return `Por cobrar ${formatearMonto(pago.monto)}`;
     if (pago.estado === 'CONFIRMADO') return 'Cobrado';
     if (pago.estado === 'EN_REVISION') return 'Por aceptar';
   }
