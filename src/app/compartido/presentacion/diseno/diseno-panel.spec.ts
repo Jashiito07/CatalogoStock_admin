@@ -148,7 +148,7 @@ describe('DisenoPanel', () => {
     await fixture.whenStable();
     const texto = (fixture.nativeElement as HTMLElement).textContent ?? '';
 
-    for (const seccion of ['General', 'Ventas', 'Pedidos', 'Catálogo', 'Actividad', 'Inicio', 'Productos', 'Fotos en lote', 'Catálogos PDF', 'Marcas', 'Clientes', 'Bitácora']) {
+    for (const seccion of ['General', 'Ventas', 'Pedidos', 'Informe de ventas', 'Catálogo', 'Actividad', 'Inicio', 'Productos', 'Fotos en lote', 'Catálogos PDF', 'Marcas', 'Clientes', 'Bitácora']) {
       expect(texto).toContain(seccion);
     }
     for (const seccion of SECCIONES_FUTURAS) {

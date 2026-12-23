@@ -50,6 +50,12 @@ export function crearSeccionesPanel(sinMarcas = false, porAtender = 0): MenuItem
             ? { badge: porAtender > 99 ? '99+' : String(porAtender), title: `${porAtender} por atender` }
             : {}),
         },
+        {
+          id: 'informes',
+          label: 'Informe de ventas',
+          icon: 'pi pi-chart-bar',
+          routerLink: '/informes',
+        },
       ],
     },
     {
