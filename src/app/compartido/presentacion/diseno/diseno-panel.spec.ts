@@ -15,6 +15,8 @@ import {
   crearApiFalsa,
   crearSesion,
 } from '../../../usuarios/pruebas/dobles-sesion';
+import { signal } from '@angular/core';
+import { EstadoPendientes, SeccionPendientes } from '../../../pedidos/aplicacion/estado-pendientes';
 import { ServicioTema } from '../tema/servicio-tema';
 import { DisenoPanel } from './diseno-panel';
 import { crearSeccionesPanel } from './secciones-panel';
@@ -42,9 +44,11 @@ describe('DisenoPanel', () => {
   let api: ApiAutenticacionFalsa;
   let almacen: AlmacenEnMemoria;
   let listarMarcas: Mock<() => Promise<readonly Marca[]>>;
+  let pendientes: { seccion: ReturnType<typeof signal<SeccionPendientes>>; cargar: Mock<() => Promise<void>> };
 
   beforeEach(async () => {
     listarMarcas = vi.fn().mockResolvedValue([MARCA_PRUEBA]);
+    pendientes = { seccion: signal<SeccionPendientes>({ estado: 'cargando' }), cargar: vi.fn().mockResolvedValue(undefined) };
     api = crearApiFalsa();
     almacen = new AlmacenEnMemoria();
     await TestBed.configureTestingModule({
@@ -53,6 +57,7 @@ describe('DisenoPanel', () => {
         provideRouter([]),
         MessageService,
         EstadoMarcas,
+        { provide: EstadoPendientes, useValue: pendientes },
         { provide: ApiMarcas, useValue: { listar: listarMarcas } },
         { provide: ApiAutenticacion, useValue: api },
         { provide: AlmacenTokenRenovacion, useValue: almacen },
@@ -150,6 +155,23 @@ describe('DisenoPanel', () => {
       expect(texto).not.toContain(seccion);
     }
     expect(texto).not.toContain('Próximamente');
+  });
+
+  it('PAN-02: «Pedidos» muestra cuántos esperan y se actualiza al navegar', async () => {
+    const fixture = TestBed.createComponent(DisenoPanel);
+    await fixture.whenStable();
+    const insignia = () => (fixture.nativeElement as HTMLElement).querySelector('nav .p-badge')?.textContent?.trim();
+    expect(insignia()).toBeUndefined();
+
+    pendientes.seccion.set({
+      estado: 'listo',
+      datos: { pagosPorRevisar: 1, enRevision: 2, porPreparar: 0, total: 3 },
+    });
+    await fixture.whenStable();
+    expect(insignia()).toBe('3');
+
+    await TestBed.inject(Router).navigateByUrl('/');
+    expect(pendientes.cargar).toHaveBeenCalled();
   });
 
   it('D-48: sin marcas el menú muestra «Configura tu negocio»; con marcas no', async () => {

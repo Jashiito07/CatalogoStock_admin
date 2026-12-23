@@ -1,6 +1,6 @@
 import { NgTemplateOutlet } from '@angular/common';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, DestroyRef, DOCUMENT, inject, signal } from '@angular/core';
 import { NavigationEnd, Router, RouterOutlet } from '@angular/router';
 import { filter } from 'rxjs';
 import { ButtonModule } from 'primeng/button';
@@ -11,6 +11,7 @@ import { ToastModule } from 'primeng/toast';
 import { ToolbarModule } from 'primeng/toolbar';
 
 import { EstadoMarcas } from '../../../marcas/aplicacion/estado-marcas';
+import { EstadoPendientes } from '../../../pedidos/aplicacion/estado-pendientes';
 import { SesionVendedor } from '../../../usuarios/aplicacion/sesion-vendedor';
 import { MOTIVOS_INGRESO } from '../../../usuarios/aplicacion/motivos-ingreso';
 import { rutaLogoHorizontal } from '../marca';
@@ -21,6 +22,8 @@ import { crearSeccionesPanel } from './secciones-panel';
 
 export const RUTA_CAMBIAR_CLAVE = '/mi-clave';
 export const RUTA_MI_NEGOCIO = '/mi-negocio';
+/** Cada cuánto se actualiza el número de pedidos por atender con el panel a la vista. */
+export const INTERVALO_PENDIENTES_MS = 60_000;
 
 /**
  * Diseño general del panel del vendedor: barra superior con el logo (D-38), el tema y el menú
@@ -55,7 +58,14 @@ export class DisenoPanel {
   protected readonly logo = computed(() => rutaLogoHorizontal(this.tema.temaAplicado()));
   protected readonly subtitulo = 'Panel del vendedor';
   private readonly marcas = inject(EstadoMarcas);
-  protected readonly secciones = computed(() => crearSeccionesPanel(this.marcas.sinMarcas()));
+  private readonly pendientes = inject(EstadoPendientes);
+  protected readonly secciones = computed(() => {
+    const pendientes = this.pendientes.seccion();
+    return crearSeccionesPanel(
+      this.marcas.sinMarcas(),
+      pendientes.estado === 'listo' ? pendientes.datos.total : 0,
+    );
+  });
   protected readonly nombreVendedor = computed(() => this.sesion.usuario()?.nombre ?? '');
   protected readonly cerrando = signal(false);
 
@@ -90,7 +100,22 @@ export class DisenoPanel {
         filter((evento) => evento instanceof NavigationEnd),
         takeUntilDestroyed(),
       )
-      .subscribe(() => this.cajonAbierto.set(false));
+      .subscribe(() => {
+        this.cajonAbierto.set(false);
+        void this.pendientes.cargar();
+      });
+
+    // PAN-02: un pedido o un comprobante nuevo se ve sin tener que entrar a mirar.
+    const documento = inject(DOCUMENT);
+    const actualizar = () => {
+      if (documento.visibilityState === 'visible') void this.pendientes.cargar();
+    };
+    const reloj = setInterval(actualizar, INTERVALO_PENDIENTES_MS);
+    documento.addEventListener('visibilitychange', actualizar);
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(reloj);
+      documento.removeEventListener('visibilitychange', actualizar);
+    });
 
     // El menú muestra «Configura tu negocio» solo si la API confirma que no hay marcas (D-48).
     void this.marcas.asegurarCargada().catch(() => undefined);

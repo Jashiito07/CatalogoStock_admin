@@ -20,7 +20,7 @@ import { SelectModule } from 'primeng/select';
 import { TextareaModule } from 'primeng/textarea';
 import { ToggleSwitchModule } from 'primeng/toggleswitch';
 
-import { mensajeDeErrorDeInventario } from '../../aplicacion/mensajes-inventario';
+import { cantidadTrasCambio, mensajeDeErrorDeInventario } from '../../aplicacion/mensajes-inventario';
 import { ApiInventario } from '../../aplicacion/puertos';
 import {
   aTextoFecha,
@@ -79,6 +79,8 @@ export class DialogoAjuste {
   protected readonly fechaMaxima = signal(maximoReposicion());
 
   protected readonly cantidad = signal<number | null>(null);
+  /** PAN-01: el stock con el que se está ajustando; el servidor rechaza el ajuste si ya es otro. */
+  protected readonly cantidadVista = signal<number | null>(null);
   protected readonly motivo = signal<MotivoAjuste>('REPOSICION');
   protected readonly nota = signal('');
   protected readonly pendiente = signal(false);
@@ -133,6 +135,7 @@ export class DialogoAjuste {
 
   private reiniciar(existencia: Existencia | null): void {
     this.cantidad.set(existencia?.cantidad ?? null);
+    this.cantidadVista.set(existencia?.cantidad ?? null);
     this.motivo.set(existencia?.cantidad === null ? 'CORRECCION_CONTEO' : 'REPOSICION');
     this.nota.set('');
     this.pendiente.set(existencia?.pendienteReposicion ?? false);
@@ -163,7 +166,7 @@ export class DialogoAjuste {
         return;
       }
       await this.enviar(() =>
-        this.api.ajustar(existencia.producto.id, construirAjuste(cantidad, this.motivo(), this.nota())),
+        this.api.ajustar(existencia.producto.id, construirAjuste(cantidad, this.cantidadVista(), this.motivo(), this.nota())),
       );
       return;
     }
@@ -186,7 +189,17 @@ export class DialogoAjuste {
       this.guardado.emit(resultado);
       this.visible.set(false);
     } catch (error) {
-      this.errorGeneral.set(mensajeDeErrorDeInventario(error));
+      const actual = cantidadTrasCambio(error);
+      if (actual === undefined) {
+        this.errorGeneral.set(mensajeDeErrorDeInventario(error));
+        return;
+      }
+      const antes = this.cantidadVista() ?? 'sin registrar';
+      this.cantidadVista.set(actual);
+      this.errorGeneral.set(
+        `El stock cambió mientras lo ajustabas: ahora es ${actual ?? 'sin registrar'} (antes ${antes}). ` +
+          'Puede ser un pedido nuevo. Corrige la cantidad y guarda otra vez.',
+      );
     } finally {
       this.guardando.set(false);
     }

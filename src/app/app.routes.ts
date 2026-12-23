@@ -11,6 +11,7 @@ import { proveerMarcas } from './marcas/infraestructura/api-marcas.http';
 import { negocioConfigurado, negocioSinConfigurar } from './marcas/presentacion/guardias-marcas';
 import { proveerFidelidad } from './fidelidad/infraestructura/api-fidelidad.http';
 import { proveerPagos } from './pagos/infraestructura/api-pagos.http';
+import { EstadoPendientes } from './pedidos/aplicacion/estado-pendientes';
 import { proveerPedidos } from './pedidos/infraestructura/api-pedidos.http';
 import { proveerProductos } from './productos/infraestructura/api-productos.http';
 import { soloSinSesion, soloVendedor } from './usuarios/presentacion/guardias';
@@ -43,7 +44,8 @@ export const routes: Routes = [
     canActivate: [soloVendedor],
     canActivateChild: [soloVendedor],
     // Las marcas se comparten con el menú, el guard de «Configura tu negocio» y las pantallas.
-    providers: [proveerMarcas()],
+    // Lo pendiente de pedidos lo muestran el menú y el Inicio (PAN-02).
+    providers: [proveerMarcas(), proveerPedidos(), EstadoPendientes],
     loadComponent: () =>
       import('./compartido/presentacion/diseno/diseno-panel').then((m) => m.DisenoPanel),
     children: [

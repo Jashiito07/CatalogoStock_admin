@@ -10,10 +10,10 @@ import { MenuItem } from 'primeng/api';
  * - **Clientes:** Clientes.
  * - **Actividad:** Bitácora (RF-USU-04).
  *
- * Solo se muestran las secciones que ya funcionan. Los pagos se agregan cuando se implemente
- * F7 (ver docs/PLAN.md); mostrarlos desactivados hacía pensar que el panel estaba roto.
+ * Solo se muestran las secciones que ya funcionan. Los pagos se atienden dentro de cada pedido.
+ * «Pedidos» lleva el número de los que esperan al Vendedor (`porAtender`, PAN-02).
  */
-export function crearSeccionesPanel(sinMarcas = false): MenuItem[] {
+export function crearSeccionesPanel(sinMarcas = false, porAtender = 0): MenuItem[] {
   return [
     {
       label: 'General',
@@ -46,6 +46,9 @@ export function crearSeccionesPanel(sinMarcas = false): MenuItem[] {
           label: 'Pedidos',
           icon: 'pi pi-shopping-bag',
           routerLink: '/pedidos',
+          ...(porAtender > 0
+            ? { badge: porAtender > 99 ? '99+' : String(porAtender), title: `${porAtender} por atender` }
+            : {}),
         },
       ],
     },

@@ -61,6 +61,33 @@
     }
   }
 
+  <!-- PAN-02: lo que espera al Vendedor; cada tarjeta abre los pedidos ya filtrados. -->
+  <section aria-labelledby="titulo-por-atender" data-prueba="por-atender">
+    <h3 id="titulo-por-atender" class="cs-inicio__subtitulo-panel">Por atender</h3>
+    @if (errorPorAtender()) {
+      <p class="cs-inicio__error" role="alert"><i class="pi pi-times-circle" aria-hidden="true"></i> No pudimos cargar tus pedidos. Toca «Actualizar».</p>
+    } @else {
+      <div class="cs-rejilla-resumen">
+        @for (tarjeta of porAtender(); track tarjeta.id) {
+          <section
+            class="cs-tarjeta-resumen cs-aparecer"
+            [attr.aria-labelledby]="'por-atender-' + tarjeta.id"
+            [attr.data-prueba]="'por-atender-' + tarjeta.id"
+          >
+            <h4 [id]="'por-atender-' + tarjeta.id" class="cs-tarjeta-resumen__titulo">
+              <i [class]="tarjeta.icono" aria-hidden="true"></i> {{ tarjeta.titulo }}
+            </h4>
+            <p class="cs-tarjeta-resumen__valor" [attr.aria-busy]="tarjeta.cantidad === null">{{ tarjeta.cantidad ?? '…' }}</p>
+            <p class="cs-tarjeta-resumen__detalle">{{ tarjeta.cantidad === 0 ? 'Nada pendiente' : tarjeta.detalle }}</p>
+            @if (tarjeta.cantidad) {
+              <p-button [label]="tarjeta.accion" icon="pi pi-arrow-right" iconPos="right" [text]="true" size="small" routerLink="/pedidos" [queryParams]="tarjeta.filtro" />
+            }
+          </section>
+        }
+      </div>
+    }
+  </section>
+
   <!-- Tarjetas de resumen: datos reales de la API -->
   <div class="cs-rejilla-resumen" data-prueba="tarjetas-resumen">
     <section class="cs-tarjeta-resumen cs-aparecer" aria-labelledby="resumen-productos" data-prueba="tarjeta-productos">
