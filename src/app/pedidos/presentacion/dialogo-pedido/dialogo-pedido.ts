@@ -31,6 +31,8 @@ import { AVISOS, enlaceAviso, mensajeDeAviso } from '../../dominio/avisos-whatsa
 import { ApiPedidos, GeneradorIdCambio } from '../../aplicacion/puertos';
 import {
   codigosEscritos,
+  costoEncomiendaEscrito,
+  descripcionEntrega,
   descripcionLinea,
   etiquetaEstado,
   etiquetaSenal,
@@ -54,7 +56,7 @@ import {
   tienePagos,
 } from '../../dominio/pedido';
 
-type Accion = 'ninguna' | 'revision' | 'cancelar' | 'avanzar' | 'quitar-linea' | 'cambiar-linea';
+type Accion = 'ninguna' | 'revision' | 'cancelar' | 'avanzar' | 'quitar-linea' | 'cambiar-linea' | 'costo-encomienda';
 
 /**
  * Detalle de un pedido para el Vendedor (RF-PED-02, RF-PED-05, RF-PED-08): líneas por sección con
@@ -102,6 +104,7 @@ export class DialogoPedido {
   protected readonly etiquetaSenal = etiquetaSenal;
   protected readonly explicacionSenal = explicacionSenal;
   protected readonly descripcionLinea = descripcionLinea;
+  protected readonly descripcionEntrega = descripcionEntrega;
   protected readonly monto = formatearMonto;
   protected readonly fechaHora = fechaHoraEcuador;
   protected readonly quienCancelo = quienCancelo;
@@ -162,6 +165,8 @@ export class DialogoPedido {
   private readonly seccionPagos = viewChild(PagosPedido);
   /** D-191: pago en efectivo que el Vendedor todavía no recibe. */
   protected readonly efectivoSinCobrar = computed(() => this.seccionPagos()?.efectivoSinCobrar() ?? false);
+  /** D-196: en un pago mixto ya hay una transferencia que devolver al cancelar. */
+  private readonly sinDineroRecibido = computed(() => this.seccionPagos()?.soloEfectivoSinCobrar() ?? false);
   /** RF-PED-06 / CA-21: el siguiente estado al que el Vendedor puede llevar el pedido. */
   protected readonly avance = computed(() => {
     const pedido = this.pedido();
@@ -175,11 +180,11 @@ export class DialogoPedido {
   });
   protected readonly avisoPago = computed(() => {
     const pedido = this.pedido();
-    return pedido !== null && huboPago(pedido) && !this.efectivoSinCobrar();
+    return pedido !== null && huboPago(pedido) && !this.sinDineroRecibido();
   });
   protected readonly avisoComprobante = computed(() => {
     const pedido = this.pedido();
-    return pedido !== null && pagoSinVerificar(pedido) && !this.efectivoSinCobrar();
+    return pedido !== null && pagoSinVerificar(pedido) && !this.sinDineroRecibido();
   });
   protected readonly errorNota = computed(() =>
     this.intentoNota() && !notaRevisionValida(this.nota())
@@ -300,6 +305,35 @@ export class DialogoPedido {
       () => this.api.cambiarLinea(pedido.id, linea.id, propuesta.codigos),
       'Producto cambiado',
       `${pedido.numero}: ahora lleva ${propuesta.linea.nombre}. Resuelve la revisión para avisar al cliente.`,
+    );
+  }
+
+  /** D-197: lo que cuesta la encomienda; el Cliente lo ve aparte del total. */
+  protected readonly costo = signal('');
+  protected readonly errorCosto = signal<string | null>(null);
+
+  protected abrirCosto(pedido: Pedido): void {
+    this.abrir('costo-encomienda');
+    this.costo.set(pedido.entrega?.costoEncomienda ?? '');
+    this.errorCosto.set(null);
+  }
+
+  protected async guardarCosto(): Promise<void> {
+    const pedido = this.pedido();
+    if (pedido === null || this.enviando()) {
+      return;
+    }
+    const vacio = this.costo().trim() === '';
+    const costo = costoEncomiendaEscrito(this.costo());
+    if (!vacio && costo === null) {
+      this.errorCosto.set('Escribe un monto entre 0.01 y 999.99, por ejemplo 4.50.');
+      return;
+    }
+    this.errorCosto.set(null);
+    await this.ejecutar(
+      () => this.api.anotarCostoEncomienda(pedido.id, costo),
+      costo === null ? 'Costo borrado' : 'Costo de la encomienda guardado',
+      `${pedido.numero}: el cliente lo verá aparte del total.`,
     );
   }
 

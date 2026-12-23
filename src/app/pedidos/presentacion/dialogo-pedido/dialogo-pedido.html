@@ -66,6 +66,66 @@
         </p-message>
       }
 
+      @if (p.entrega; as entrega) {
+        <!-- D-195 a D-197 -->
+        <section class="cs-detalle__entrega" aria-label="Entrega" data-prueba="entrega">
+          <p-message severity="info" [icon]="entrega.tipo === 'RETIRO' ? 'pi pi-shop' : 'pi pi-truck'">
+            <strong>{{ descripcionEntrega(entrega) }}</strong>
+            @if (entrega.tipo === 'ENCOMIENDA') {
+              <br />
+              {{
+                entrega.costoEncomienda
+                  ? 'La encomienda cuesta ' + monto(entrega.costoEncomienda) + ' y el cliente la paga aparte.'
+                  : 'Se paga aparte. Anota cuánto cuesta para que el cliente lo vea.'
+              }}
+            }
+          </p-message>
+          @if (entrega.tipo === 'ENCOMIENDA' && puedeCancelar()) {
+            @if (accion() === 'costo-encomienda') {
+              <label for="costo-encomienda" class="cs-detalle__rotulo">Costo de la encomienda (vacío para borrarlo)</label>
+              <input
+                pInputText
+                id="costo-encomienda"
+                inputmode="decimal"
+                autocomplete="off"
+                maxlength="6"
+                placeholder="4.50"
+                [ngModel]="costo()"
+                (ngModelChange)="costo.set($event)"
+                [invalid]="errorCosto() !== null"
+                (keyup.enter)="guardarCosto()"
+                data-prueba="campo-costo-encomienda"
+              />
+              @if (errorCosto() ?? errorAccion(); as texto) {
+                <p-message severity="error" variant="simple" size="small" role="alert" data-prueba="error-costo">{{ texto }}</p-message>
+              }
+              <div class="cs-detalle__botones-costo">
+                <p-button label="Volver" severity="secondary" [text]="true" size="small" [disabled]="enviando()" (onClick)="volver()" />
+                <p-button
+                  label="Guardar costo"
+                  icon="pi pi-check"
+                  size="small"
+                  [loading]="enviando()"
+                  (onClick)="guardarCosto()"
+                  data-prueba="guardar-costo"
+                />
+              </div>
+            } @else if (accion() === 'ninguna') {
+              <div>
+                <p-button
+                  [label]="entrega.costoEncomienda ? 'Cambiar costo' : 'Anotar costo'"
+                  icon="pi pi-dollar"
+                  size="small"
+                  [outlined]="true"
+                  (onClick)="abrirCosto(p)"
+                  data-prueba="anotar-costo"
+                />
+              </div>
+            }
+          }
+        </section>
+      }
+
       @if (p.nota) {
         <p class="cs-detalle__nota" data-prueba="nota-cliente">
           <span class="cs-detalle__rotulo">Nota del cliente:</span> «{{ p.nota }}»
@@ -177,6 +237,12 @@
           <div data-prueba="premio-fidelidad">
             <dt><i class="pi pi-gift" aria-hidden="true"></i> Premio de fidelidad</dt>
             <dd>−{{ monto(p.descuentoFidelidad ?? '0') }}</dd>
+          </div>
+        }
+        @if (p.costoEnvio && p.costoEnvio !== '0.00') {
+          <div data-prueba="costo-delivery">
+            <dt><i class="pi pi-truck" aria-hidden="true"></i> Delivery</dt>
+            <dd>{{ monto(p.costoEnvio) }}</dd>
           </div>
         }
         <div class="cs-detalle__total">
@@ -311,7 +377,7 @@
         </section>
       }
 
-      @if (errorAccion(); as mensaje) {
+      @if (accion() !== 'costo-encomienda' && errorAccion(); as mensaje) {
         <p-message severity="error" icon="pi pi-times-circle" role="alert" data-prueba="error-accion">{{ mensaje }}</p-message>
       }
       <span #finalDetalle aria-hidden="true"></span>

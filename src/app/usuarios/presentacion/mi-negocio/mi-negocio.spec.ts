@@ -10,12 +10,13 @@ import { ApiPerfilComercial } from '../../aplicacion/perfil-comercial.puerto';
 import { PerfilComercial } from '../../dominio/perfil-comercial';
 import { MENSAJE_PERFIL_GUARDADO, MiNegocio } from './mi-negocio';
 
-const VACIO: PerfilComercial = { nombreComercial: null, ciudad: null, provincia: null, whatsapp: null };
+const VACIO: PerfilComercial = { nombreComercial: null, ciudad: null, provincia: null, whatsapp: null, costoDelivery: '1.50' };
 const COMPLETO: PerfilComercial = {
   nombreComercial: 'Belleza y Estilo',
   ciudad: 'Calceta',
   provincia: 'Manabí',
   whatsapp: '+593991234567',
+  costoDelivery: '1.50',
 };
 
 describe('MiNegocio (RF-USU-08, T-1.4)', () => {
@@ -50,7 +51,7 @@ describe('MiNegocio (RF-USU-08, T-1.4)', () => {
 
     expect(elemento.querySelector('[data-prueba="aviso-incompleto"]')).not.toBeNull();
     expect(elemento.textContent).toContain('Los campos con * son obligatorios.');
-    expect(elemento.querySelectorAll('label .cs-obligatorio').length).toBe(4);
+    expect(elemento.querySelectorAll('label .cs-obligatorio').length).toBe(5);
   });
 
   it('con perfil muestra los datos (WhatsApp en formato nacional) y sin aviso', async () => {
@@ -82,6 +83,7 @@ describe('MiNegocio (RF-USU-08, T-1.4)', () => {
     escribir(elemento, 'nombre-comercial', '  Belleza y Estilo ');
     escribir(elemento, 'ciudad', 'Calceta');
     escribir(elemento, 'whatsapp', '099 123 4567');
+    escribir(elemento, 'costo-delivery', '2');
     (fixture.componentInstance as unknown as { formulario: { controls: { provincia: { setValue(v: string): void } } } })
       .formulario.controls.provincia.setValue('Manabí');
 
@@ -93,6 +95,7 @@ describe('MiNegocio (RF-USU-08, T-1.4)', () => {
       ciudad: 'Calceta',
       provincia: 'Manabí',
       whatsapp: '+593991234567',
+      costoDelivery: '2.00',
     });
     expect(aviso).toHaveBeenCalledWith(expect.objectContaining({ severity: 'success', summary: MENSAJE_PERFIL_GUARDADO }));
   });

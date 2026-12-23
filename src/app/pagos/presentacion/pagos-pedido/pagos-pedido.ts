@@ -28,6 +28,8 @@ import {
   formatearMonto,
   LARGO_MAXIMO_MOTIVO,
   LARGO_MINIMO_MOTIVO,
+  montoACobrar,
+  montosPago,
   motivoValido,
   Pago,
   ResultadoDevolucion,
@@ -68,6 +70,8 @@ export class PagosPedido {
   readonly cambiado = output<Pedido>();
 
   protected readonly monto = formatearMonto;
+  protected readonly montos = montosPago;
+  protected readonly aCobrar = montoACobrar;
   protected readonly descripcion = descripcionPago;
   protected readonly etiqueta = etiquetaPago;
   protected readonly severidad = severidadPago;
@@ -99,6 +103,12 @@ export class PagosPedido {
   readonly efectivoSinCobrar = computed(
     () => this.porCobrar() !== null || this.porRevisar()?.metodo === 'EFECTIVO',
   );
+  /** Para avisar al cancelar: en un pago mixto sí hay una transferencia que devolver (D-196). */
+  readonly soloEfectivoSinCobrar = computed(
+    () => this.efectivoSinCobrar() && (this.porCobrar() ?? this.porRevisar())?.metodo === 'EFECTIVO',
+  );
+  /** D-196: el servidor registra el efectivo desde que el pedido está Confirmado. */
+  protected readonly sePuedeCobrar = computed(() => this.pedido().estado !== 'PAGO_CONFIRMADO');
   protected readonly esEfectivo = computed(() => this.porRevisar()?.metodo === 'EFECTIVO');
   /** D-189: el pedido se canceló y falta decir qué pasó con el dinero. */
   protected readonly porDevolver = computed<Pago | null>(
@@ -177,7 +187,13 @@ export class PagosPedido {
   protected async confirmar(): Promise<void> {
     const pago = this.porRevisar();
     if (pago === null || !this.verificado()) return;
-    await this.ejecutar(() => this.api.confirmar(pago.id), 'Pago confirmado', 'El pedido pasó a «Pago confirmado».');
+    await this.ejecutar(
+      () => this.api.confirmar(pago.id),
+      'Pago confirmado',
+      pago.montoEfectivo
+        ? `El pedido pasó a «Pago confirmado». Falta cobrar ${formatearMonto(pago.montoEfectivo)} en efectivo.`
+        : 'El pedido pasó a «Pago confirmado».',
+    );
   }
 
   /** D-191: acepta cobrar al entregar; el pedido queda Confirmado. */

@@ -10,6 +10,8 @@ export interface PerfilComercial {
   readonly provincia: string | null;
   /** Formato E.164 `+5939XXXXXXXX`. */
   readonly whatsapp: string | null;
+  /** D-195: lo que se cobra por el delivery («1.50»). */
+  readonly costoDelivery: string;
 }
 
 export interface DatosPerfilComercial {
@@ -17,6 +19,7 @@ export interface DatosPerfilComercial {
   readonly ciudad: string;
   readonly provincia: string;
   readonly whatsapp: string;
+  readonly costoDelivery: string;
 }
 
 export type CampoPerfilComercial = keyof DatosPerfilComercial;
@@ -55,10 +58,19 @@ export const MENSAJES_PERFIL: Readonly<Record<CampoPerfilComercial, string>> = {
   ciudad: 'Ingrese la ciudad (2 a 60 caracteres).',
   provincia: 'Elija una de las 24 provincias del Ecuador.',
   whatsapp: 'El WhatsApp debe ser un celular de Ecuador válido, por ejemplo 0991234567.',
+  costoDelivery: 'Escribe el costo del delivery, por ejemplo 1.50 (de 0 a 99.99).',
 };
 
 const CELULAR_NACIONAL = /^09(\d{8})$/;
 const CELULAR_E164 = /^\+5939(\d{8})$/;
+
+/** «1,5» → «1.50»; `null` si no va de 0 a 99.99. */
+export function normalizarCostoDelivery(texto: string): string | null {
+  const limpio = texto.trim().replace(',', '.');
+  if (!/^\d{1,2}(\.\d{1,2})?$/.test(limpio)) return null;
+  const [enteros = '0', decimales = ''] = limpio.split('.');
+  return `${Number(enteros)}.${decimales.padEnd(2, '0')}`;
+}
 
 function longitud(texto: string): number {
   return [...texto.trim()].length;
@@ -87,6 +99,7 @@ export function validarPerfilComercial(
   if (ciudad < 2 || ciudad > 60) errores.ciudad = MENSAJES_PERFIL.ciudad;
   if (!PROVINCIAS_ECUADOR.includes(datos.provincia)) errores.provincia = MENSAJES_PERFIL.provincia;
   if (normalizarWhatsapp(datos.whatsapp) === null) errores.whatsapp = MENSAJES_PERFIL.whatsapp;
+  if (normalizarCostoDelivery(datos.costoDelivery) === null) errores.costoDelivery = MENSAJES_PERFIL.costoDelivery;
   return errores;
 }
 

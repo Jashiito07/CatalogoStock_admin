@@ -16,7 +16,7 @@
     @for (pago of pagos(); track pago.id) {
       <li class="cs-pagos__pago" data-prueba="pago">
         <div class="cs-pagos__cabecera">
-          <strong class="cs-pagos__monto">{{ monto(pago.monto) }}</strong>
+          <strong class="cs-pagos__monto">{{ montos(pago) }}</strong>
           @if (!pago.porCobrar || pedido().estado !== 'CANCELADO') {
             <p-tag [value]="etiqueta(pago)" [severity]="severidad(pago)" />
           }
@@ -134,6 +134,13 @@
           />
         </div>
       } @else {
+        @if (pago.montoEfectivo; as resto) {
+          <!-- D-196 -->
+          <p class="cs-pagos__pregunta" data-prueba="pregunta-mixto">
+            Transfirió {{ monto(pago.monto) }} y quiere pagar {{ monto(resto) }} en efectivo. Si confirmas, aceptas
+            cobrar ese resto antes de entregar. Si no lo aceptas, rechaza el pago y dile cómo completarlo.
+          </p>
+        }
         <div class="cs-pagos__verificacion">
           <p-checkbox
             inputId="pago-verificado"
@@ -143,7 +150,7 @@
             data-prueba="verificado"
           />
           <label for="pago-verificado">
-            Revisé en mi cuenta que llegó el dinero: {{ pago.referencia ? 'el monto, la fecha y la referencia' : 'el monto y la fecha' }} coinciden.
+            Revisé en mi cuenta que {{ pago.montoEfectivo ? 'llegaron los ' + monto(pago.monto) : 'llegó el dinero' }}: {{ pago.referencia ? 'el monto, la fecha y la referencia' : 'el monto y la fecha' }} coinciden.
           </label>
         </div>
         <div class="cs-pagos__acciones">
@@ -157,7 +164,7 @@
             data-prueba="rechazar-pago"
           />
           <p-button
-            label="Confirmar pago"
+            [label]="pago.montoEfectivo ? 'Confirmar y aceptar efectivo' : 'Confirmar pago'"
             icon="pi pi-check"
             [disabled]="!verificado()"
             [loading]="enviando()"
@@ -173,7 +180,7 @@
     <div class="cs-pagos__revision" data-prueba="cobrar-efectivo">
       @if (accion() === 'cobrar') {
         <p class="cs-pagos__pregunta">
-          ¿Ya tienes los {{ monto(pago.monto) }} en efectivo? No podrás cambiarlo después.
+          ¿Ya tienes los {{ monto(aCobrar(pago)) }} en efectivo? No podrás cambiarlo después.
         </p>
         <div class="cs-pagos__acciones">
           <p-button label="Volver" severity="secondary" [text]="true" [disabled]="enviando()" (onClick)="volver()" />
@@ -185,9 +192,13 @@
             data-prueba="confirmar-cobro"
           />
         </div>
+      } @else if (!sePuedeCobrar()) {
+        <p class="cs-pagos__pregunta" data-prueba="cobrar-despues">
+          Falta cobrar {{ monto(aCobrar(pago)) }} en efectivo. Podrás registrarlo cuando confirmes el pedido.
+        </p>
       } @else {
         <p class="cs-pagos__pregunta">
-          Cobra {{ monto(pago.monto) }} al entregar. Sin registrarlo no podrás marcar el pedido como entregado.
+          Cobra {{ monto(aCobrar(pago)) }} en efectivo antes de entregar. Sin registrarlo no podrás marcar el pedido como entregado.
         </p>
         <div class="cs-pagos__acciones">
           <p-button
@@ -206,7 +217,7 @@
       @if (resultado(); as elegido) {
         <p class="cs-pagos__pregunta" data-prueba="pregunta-devolucion">
           @if (elegido === 'DEVUELTO') {
-            ¿Ya devolviste {{ monto(pago.monto) }} al cliente? No podrás cambiarlo después.
+            ¿Ya devolviste {{ monto(pago.montoRecibido) }} al cliente? No podrás cambiarlo después.
           } @else {
             ¿Revisaste tu cuenta y {{ monto(pago.monto) }} no llegó? No podrás cambiarlo después.
           }
@@ -225,6 +236,9 @@
         <p class="cs-pagos__pregunta">
           @if (pago.metodo === 'EFECTIVO') {
             El pedido se canceló y ya habías recibido el efectivo. Devuélvelo y regístralo aquí.
+          } @else if (pago.cobradoEn) {
+            El pedido se canceló y ya habías recibido la transferencia y el efectivo: {{ monto(pago.montoRecibido) }}.
+            Devuélvelos y regístralo aquí.
           } @else {
             El pedido se canceló. Revisa tu cuenta: si el dinero llegó, devuélvelo y regístralo aquí.
           }

@@ -4,6 +4,7 @@ import { MessageService } from 'primeng/api';
 import { ErrorApi } from '../../../compartido/aplicacion/error-api';
 import { Pedido } from '../../../pedidos/dominio/pedido';
 import { pedidoPrueba } from '../../../pedidos/pruebas/dobles-pedidos';
+import { Pago } from '../../dominio/pago';
 import { MENSAJE_PAGO_YA_REVISADO } from '../../aplicacion/mensajes-pagos';
 import { ApiPagos } from '../../aplicacion/puertos';
 import { ApiPagosFalsa, crearApiPagosFalsa, efectivoPrueba, pagoPrueba } from '../../pruebas/dobles-pagos';
@@ -146,6 +147,44 @@ describe('PagosPedido (RF-PAG-06, RN-01, RN-02, CA-26)', () => {
     await estable();
     expect(prueba('cobrar-efectivo')).toBeNull();
     expect(prueba('pago')?.textContent).not.toContain('Por cobrar');
+  });
+
+  const mixto = (parcial: Partial<Pago> = {}) =>
+    pagoPrueba({ metodo: 'MIXTO', monto: '15.00', montoEfectivo: '10.00', montoRecibido: '15.00', ...parcial });
+
+  it('D-196: un pago mixto exige verificar la transferencia y dice cuánto queda en efectivo', async () => {
+    api.pagosDelPedido.mockResolvedValue([mixto()]);
+    await crear();
+    expect(prueba('pago')?.textContent).toMatch(/15[.,]00 \+ .*10[.,]00 en efectivo/);
+    expect(prueba('pregunta-mixto')?.textContent).toContain('aceptas');
+    expect(fixture.componentInstance.soloEfectivoSinCobrar()).toBe(false);
+    expect(boton('confirmar-pago')?.textContent).toContain('Confirmar y aceptar efectivo');
+    expect(boton('confirmar-pago')?.disabled).toBe(true);
+    expect(prueba('aceptar-efectivo')).toBeNull();
+  });
+
+  it('D-196: el resto se cobra desde Confirmado; cancelado, se devuelve lo recibido', async () => {
+    api.pagosDelPedido.mockResolvedValue([mixto({ estado: 'CONFIRMADO', porCobrar: true })]);
+    await crear(pedidoPrueba({ estado: 'PAGO_CONFIRMADO' }));
+    expect(prueba('pago')?.textContent).toMatch(/Por cobrar .*10[.,]00/);
+    expect(prueba('cobrar-despues')).not.toBeNull();
+    expect(boton('recibi-efectivo')).toBeNull();
+    // Hay una transferencia que devolver si cancela, aunque falte el efectivo.
+    expect([fixture.componentInstance.efectivoSinCobrar(), fixture.componentInstance.soloEfectivoSinCobrar()]).toEqual([true, false]);
+    fixture.componentRef.setInput('pedido', pedidoPrueba({ estado: 'PREPARADO' }));
+    await estable();
+    boton('recibi-efectivo')?.click();
+    await estable();
+    expect(prueba('cobrar-efectivo')?.textContent).toMatch(/10[.,]00 en efectivo/);
+
+    api.pagosDelPedido.mockResolvedValue([
+      mixto({ estado: 'CONFIRMADO', cobradoEn: '2026-12-08T22:00:00.000Z', montoRecibido: '25.00', devolucion: 'PENDIENTE' }),
+    ]);
+    fixture.componentRef.setInput('pedido', pedidoPrueba({ estado: 'CANCELADO' }));
+    await estable();
+    boton('dinero-devuelto')?.click();
+    await estable();
+    expect(prueba('pregunta-devolucion')?.textContent).toMatch(/25[.,]00/);
   });
 
   it('D-193 / D-194: avisa sin referencia, imagen que no parece comprobante e imagen repetida', async () => {

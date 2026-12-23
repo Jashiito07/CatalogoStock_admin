@@ -116,6 +116,31 @@
             }
           </div>
 
+          <!-- D-195: se suma al total cuando el cliente elige delivery. -->
+          <div class="cs-campo">
+            <label for="costo-delivery" class="cs-campo__etiqueta">
+              Costo del delivery ($) <span class="cs-obligatorio" aria-hidden="true">*</span>
+            </label>
+            <input
+              pInputText
+              id="costo-delivery"
+              inputmode="decimal"
+              formControlName="costoDelivery"
+              autocomplete="off"
+              placeholder="1.50"
+              maxlength="5"
+              aria-describedby="ayuda-delivery"
+              [invalid]="errorDe('costoDelivery') !== null"
+              data-prueba="costo-delivery"
+            />
+            <small id="ayuda-delivery" class="cs-mi-negocio__ayuda">
+              Solo dentro de tu ciudad. Vale para los pedidos nuevos; los que ya tienes no cambian.
+            </small>
+            @if (errorDe('costoDelivery'); as texto) {
+              <p-message severity="error" variant="simple" size="small">{{ texto }}</p-message>
+            }
+          </div>
+
           <div class="cs-mi-negocio__acciones">
             <p-button
               type="submit"
