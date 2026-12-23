@@ -8,5 +8,5 @@ export abstract class ApiInformes {
 
 /** Entrega un archivo creado en el panel para que el navegador lo guarde. */
 export abstract class DescargadorArchivos {
-  abstract descargar(nombre: string, contenido: Uint8Array<ArrayBuffer>, tipo: string): void;
+  abstract descargar(nombre: string, contenido: Uint8Array<ArrayBuffer>): void;
 }
