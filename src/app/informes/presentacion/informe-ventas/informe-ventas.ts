@@ -12,7 +12,7 @@ import { Dinero } from '../../../compartido/dominio/dinero';
 import { fechaHoraEcuador } from '../../../compartido/dominio/fecha-ecuador';
 import { porcentaje } from '../../../compartido/dominio/graficos';
 import { CLASE_TEMA_OSCURO } from '../../../compartido/presentacion/tema/servicio-tema';
-import { excelDelInforme, nombreArchivo, TIPO_EXCEL } from '../../aplicacion/excel-informe';
+import { excelDelInforme, nombreArchivo } from '../../aplicacion/excel-informe';
 import { ApiInformes, DescargadorArchivos } from '../../aplicacion/puertos';
 import {
   Comparacion,
@@ -192,7 +192,7 @@ export class InformeVentas {
   protected descargarExcel(): void {
     const informe = this.informe();
     if (informe !== null) {
-      this.descargador.descargar(`${nombreArchivo(informe)}.xlsx`, excelDelInforme(informe), TIPO_EXCEL);
+      this.descargador.descargar(`${nombreArchivo(informe)}.xlsx`, excelDelInforme(informe));
     }
   }
 

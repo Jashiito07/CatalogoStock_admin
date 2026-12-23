@@ -22,12 +22,18 @@ export class ApiInformesHttp extends ApiInformes {
 /** Safari empieza la descarga un poco después del clic: la dirección no se puede liberar enseguida. */
 const ESPERA_LIBERAR_MS = 60_000;
 
+/**
+ * Tipo genérico a propósito: con el de Excel, el iPhone ofrece «Ver» y reemplaza el panel por un
+ * visor que falla al recargar. Así solo descarga; el programa se elige por la extensión.
+ */
+const TIPO_DESCARGA = 'application/octet-stream';
+
 @Injectable()
 export class DescargadorNavegador extends DescargadorArchivos {
   private readonly documento = inject(DOCUMENT);
 
-  descargar(nombre: string, contenido: Uint8Array<ArrayBuffer>, tipo: string): void {
-    const url = URL.createObjectURL(new Blob([contenido], { type: tipo }));
+  descargar(nombre: string, contenido: Uint8Array<ArrayBuffer>): void {
+    const url = URL.createObjectURL(new Blob([contenido], { type: TIPO_DESCARGA }));
     const enlace = this.documento.createElement('a');
     enlace.href = url;
     enlace.download = nombre;
