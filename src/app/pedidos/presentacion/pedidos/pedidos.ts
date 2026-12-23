@@ -1,4 +1,4 @@
-import { ChangeDetectionStrategy, Component, DestroyRef, inject, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, DestroyRef, inject, input, OnChanges, signal, SimpleChanges } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { FormControl, FormsModule, ReactiveFormsModule } from '@angular/forms';
 import { ButtonModule } from 'primeng/button';
@@ -13,6 +13,7 @@ import { ApiPagos } from '../../../pagos/aplicacion/puertos';
 import { DevolucionPendiente } from '../../../pagos/dominio/pago';
 import { fechaHoraEcuador } from '../../../compartido/dominio/fecha-ecuador';
 import { mensajeDeErrorDePedidos } from '../../aplicacion/mensajes-pedidos';
+import { EstadoPendientes } from '../../aplicacion/estado-pendientes';
 import { ApiPedidos } from '../../aplicacion/puertos';
 import {
   Conflicto,
@@ -59,9 +60,14 @@ type FiltroEstado = EstadoPedido | 'TODOS';
   styleUrl: './pedidos.scss',
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
-export class Pedidos {
+export class Pedidos implements OnChanges {
+  /** Filtros que trae el enlace del Inicio: `/pedidos?estado=…` o `?revision=true` (PAN-02). */
+  readonly estado = input<string>();
+  readonly revision = input<string>();
+
   private readonly api = inject(ApiPedidos);
   private readonly apiPagos = inject(ApiPagos);
+  private readonly pendientes = inject(EstadoPendientes, { optional: true });
 
   protected readonly opcionesVista: { valor: Vista; etiqueta: string }[] = [
     { valor: 'pedidos', etiqueta: 'Pedidos' },
@@ -115,6 +121,14 @@ export class Pedidos {
     this.filtroEstado.valueChanges.pipe(takeUntilDestroyed(destruir)).subscribe(() => this.reiniciarYCargar());
     this.soloEnRevision.valueChanges.pipe(takeUntilDestroyed(destruir)).subscribe(() => this.reiniciarYCargar());
     void this.cargarDevoluciones();
+  }
+
+  ngOnChanges(cambios: SimpleChanges): void {
+    const pedido = this.opcionesEstado.find((o) => o.valor === this.estado());
+    this.filtroEstado.setValue(pedido?.valor ?? 'TODOS', { emitEvent: false });
+    this.soloEnRevision.setValue(this.revision() === 'true', { emitEvent: false });
+    // La primera carga la pide la tabla.
+    if (Object.values(cambios).some((c) => !c.firstChange)) this.reiniciarYCargar();
   }
 
   /** Es un aviso adicional: si falla, la lista de pedidos sigue funcionando y se conserva lo último visto. */
@@ -228,6 +242,7 @@ export class Pedidos {
   protected alCambiar(): void {
     void this.cargar();
     void this.cargarDevoluciones();
+    void this.pendientes?.cargar();
     if (this.vista() === 'conflictos') {
       void this.cargarConflictos();
     }

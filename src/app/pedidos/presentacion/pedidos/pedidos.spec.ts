@@ -29,7 +29,7 @@ describe('Pedidos (RF-PED-02, RF-PED-08, RF-SIN-06)', () => {
     await fixture.whenStable();
   }
 
-  async function crear(): Promise<void> {
+  async function crear(entradas: Record<string, string> = {}): Promise<void> {
     await TestBed.configureTestingModule({
       imports: [Pedidos],
       providers: [
@@ -40,6 +40,7 @@ describe('Pedidos (RF-PED-02, RF-PED-08, RF-SIN-06)', () => {
       ],
     }).compileComponents();
     fixture = TestBed.createComponent(Pedidos);
+    for (const [nombre, valor] of Object.entries(entradas)) fixture.componentRef.setInput(nombre, valor);
     elemento = fixture.nativeElement as HTMLElement;
     await estable();
   }
@@ -62,6 +63,23 @@ describe('Pedidos (RF-PED-02, RF-PED-08, RF-SIN-06)', () => {
     Array.from(elemento.querySelectorAll<HTMLElement>('[data-prueba="vista"] .p-togglebutton')).find(
       (b) => b.textContent?.includes(etiqueta),
     );
+
+  it('PAN-02: abre con el filtro del enlace, una sola consulta, y lo cambia si el enlace cambia', async () => {
+    await crear({ estado: 'PAGO_EN_REVISION' });
+    expect(api.listar).toHaveBeenCalledTimes(1);
+    expect(api.listar).toHaveBeenLastCalledWith(expect.objectContaining({ estado: 'PAGO_EN_REVISION' }));
+    fixture.componentRef.setInput('estado', undefined);
+    fixture.componentRef.setInput('revision', 'true');
+    await estable();
+    const ultima = api.listar.mock.calls.at(-1)?.[0];
+    expect(ultima?.estado).toBeUndefined();
+    expect(ultima?.enRevision).toBe(true);
+  });
+
+  it('PAN-02: un estado desconocido en el enlace se ignora', async () => {
+    await crear({ estado: 'INVENTADO' });
+    expect(api.listar.mock.calls[0]?.[0]?.estado).toBeUndefined();
+  });
 
   it('D-189: avisa las devoluciones por resolver y abre el pedido', async () => {
     apiPagos.devoluciones.mockResolvedValue([{ pagoId: 'pago-1', pedidoId: ID_PEDIDO, numero: 'P-000123', monto: '25.00' }]);

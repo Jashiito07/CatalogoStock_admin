@@ -51,8 +51,8 @@
             [attr.aria-invalid]="errorCantidad() ? 'true' : null"
             data-prueba="cantidad"
           />
-          @if (actual.cantidad !== null) {
-            <small class="cs-ajuste__ayuda">Antes: {{ actual.cantidad }} unidades.</small>
+          @if (cantidadVista() !== null) {
+            <small class="cs-ajuste__ayuda" data-prueba="stock-visto">Antes: {{ cantidadVista() }} unidades.</small>
           }
           @if (errorCantidad(); as mensaje) {
             <small class="cs-ajuste__error" role="alert" data-prueba="error-cantidad">{{ mensaje }}</small>

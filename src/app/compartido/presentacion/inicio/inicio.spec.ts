@@ -1,9 +1,10 @@
 import { signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
-import { provideRouter } from '@angular/router';
+import { provideRouter, Router } from '@angular/router';
 import { MessageService } from 'primeng/api';
 
 import { AlmacenTokenRenovacion, ApiAutenticacion } from '../../../usuarios/aplicacion/puertos';
+import { EstadoPendientes, SeccionPendientes } from '../../../pedidos/aplicacion/estado-pendientes';
 import { SesionVendedor } from '../../../usuarios/aplicacion/sesion-vendedor';
 import {
   AlmacenEnMemoria,
@@ -56,6 +57,7 @@ type ResumenFalso = ReturnType<typeof crearResumenFalso>;
 describe('Inicio', () => {
   let api: ApiAutenticacionFalsa;
   let resumen: ResumenFalso;
+  const pendientes = { seccion: signal<SeccionPendientes>({ estado: 'cargando' }), cargar: vi.fn().mockResolvedValue(undefined) };
 
   beforeEach(async () => {
     resumen = crearResumenFalso();
@@ -66,6 +68,7 @@ describe('Inicio', () => {
         MessageService,
         provideRouter([]),
         { provide: ResumenPanel, useValue: resumen },
+        { provide: EstadoPendientes, useValue: pendientes },
         { provide: ApiAutenticacion, useValue: api },
         { provide: AlmacenTokenRenovacion, useValue: new AlmacenEnMemoria() },
       ],
@@ -93,6 +96,28 @@ describe('Inicio', () => {
     servicio.actualizarUsuario({ ...sesion.usuario, correoVerificadoEn: '2026-11-15T10:00:00.000Z' });
     await fixture.whenStable();
     expect(elemento.querySelector('app-verificar-correo')).toBeNull();
+  });
+
+  it('PAN-02: muestra lo que espera al Vendedor y abre los pedidos ya filtrados', async () => {
+    pendientes.seccion.set({
+      estado: 'listo',
+      datos: { pagosPorRevisar: 2, enRevision: 0, porPreparar: 1, total: 3 },
+    });
+    const fixture = TestBed.createComponent(Inicio);
+    await fixture.whenStable();
+    const elemento = fixture.nativeElement as HTMLElement;
+    const tarjeta = (id: string) => elemento.querySelector(`[data-prueba="por-atender-${id}"]`);
+
+    expect(tarjeta('pagos')?.querySelector('.cs-tarjeta-resumen__valor')?.textContent).toBe('2');
+    expect(tarjeta('revision')?.textContent).toContain('Nada pendiente');
+    expect(tarjeta('revision')?.querySelector('button')).toBeNull();
+    const navegar = vi.spyOn(TestBed.inject(Router), 'navigateByUrl').mockResolvedValue(true);
+    tarjeta('pagos')?.querySelector('button')?.click();
+    expect(String(navegar.mock.calls[0]?.[0])).toBe('/pedidos?estado=PAGO_EN_REVISION');
+
+    pendientes.seccion.set({ estado: 'error' });
+    await fixture.whenStable();
+    expect(elemento.querySelector('[data-prueba="por-atender"]')?.textContent).toContain('No pudimos cargar');
   });
 
   it('usabilidad: ofrece las acciones rápidas del Vendedor', async () => {
