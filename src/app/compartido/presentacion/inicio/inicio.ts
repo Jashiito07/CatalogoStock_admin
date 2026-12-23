@@ -15,6 +15,7 @@ import {
   iconoDisponibilidad,
 } from '../../../productos/dominio/producto';
 import { anchoRelativo, arcosDona, porcentaje, RADIO_DONA } from '../../dominio/graficos';
+import { EstadoPendientes } from '../../../pedidos/aplicacion/estado-pendientes';
 import { ResumenPanel } from '../../aplicacion/resumen-panel';
 
 /** Variante visual (clases `cs-etiqueta--*`) de cada disponibilidad. */
@@ -52,8 +53,8 @@ interface TramoDisponibilidad {
 /**
  * Inicio del panel (maqueta combinada, etapa 4): resumen del catálogo con datos reales de la API.
  * Tarjetas de resumen, tres gráficos pequeños en HTML/CSS/SVG y actividad reciente de la
- * bitácora (la importación del PDF se retiró por D-65). No muestra ventas ni pedidos: llegan en
- * la Fase 6.
+ * bitácora (la importación del PDF se retiró por D-65). Arriba, lo que espera al Vendedor:
+ * pagos por revisar, pedidos en revisión y por preparar (PAN-02).
  */
 @Component({
   selector: 'app-inicio',
@@ -65,6 +66,43 @@ interface TramoDisponibilidad {
 export class Inicio implements OnInit {
   private readonly sesion = inject(SesionVendedor);
   protected readonly resumen = inject(ResumenPanel);
+  private readonly pendientes = inject(EstadoPendientes);
+
+  /** PAN-02: cada tarjeta abre los pedidos ya filtrados. `cantidad` es `null` si no se sabe. */
+  protected readonly porAtender = computed(() => {
+    const seccion = this.pendientes.seccion();
+    const datos = seccion.estado === 'listo' ? seccion.datos : null;
+    return [
+      {
+        id: 'pagos',
+        titulo: 'Pagos por revisar',
+        icono: 'pi pi-wallet',
+        detalle: 'Comprobantes por comprobar o efectivo por aceptar',
+        accion: 'Revisar pagos',
+        filtro: { estado: 'PAGO_EN_REVISION' },
+        cantidad: datos?.pagosPorRevisar ?? null,
+      },
+      {
+        id: 'revision',
+        titulo: 'Pedidos en revisión',
+        icono: 'pi pi-search',
+        detalle: 'Con stock, precio o código por resolver',
+        accion: 'Resolver pedidos',
+        filtro: { revision: 'true' },
+        cantidad: datos?.enRevision ?? null,
+      },
+      {
+        id: 'preparar',
+        titulo: 'Por preparar',
+        icono: 'pi pi-shopping-bag',
+        detalle: 'Ya confirmados',
+        accion: 'Preparar pedidos',
+        filtro: { estado: 'CONFIRMADO' },
+        cantidad: datos?.porPreparar ?? null,
+      },
+    ];
+  });
+  protected readonly errorPorAtender = computed(() => this.pendientes.seccion().estado === 'error');
 
   protected readonly zonaEcuador = '-0500';
   protected readonly hoy = new Date();
@@ -173,6 +211,7 @@ export class Inicio implements OnInit {
   }
 
   protected recargar(): void {
+    void this.pendientes.cargar();
     void this.resumen.cargar();
   }
 }

@@ -46,8 +46,8 @@ export const ACTIVIDADES_RECIENTES = 5;
 
 /**
  * Datos del Inicio del panel (Fase 1). Solo usa endpoints que la API ya expone: totales de
- * `GET /productos`, `GET /usuarios` y `GET /auditoria` (con `tamanio=1` basta el `total`), las
- * y las marcas. No hay ventas ni pedidos (Fase 6).
+ * `GET /productos`, `GET /usuarios` y `GET /auditoria` (con `tamanio=1` basta el `total`), y las
+ * marcas. Lo pendiente de pedidos está en `EstadoPendientes`.
  * El panel siempre está en línea (D-02): nada se guarda localmente.
  */
 @Injectable()

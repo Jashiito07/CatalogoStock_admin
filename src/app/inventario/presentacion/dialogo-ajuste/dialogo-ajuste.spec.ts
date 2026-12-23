@@ -60,11 +60,29 @@ describe('DialogoAjuste (RF-INV-01, RF-INV-02, RF-INV-04, D-76)', () => {
     await interno.guardar();
     expect(api.ajustar).toHaveBeenCalledWith(ID_PRODUCTO, {
       cantidad: 3,
+      cantidadVista: 5,
       motivo: 'OTRO',
       nota: 'Regalo para una clienta',
     });
     expect(guardados).toHaveLength(1);
     expect(fixture.componentInstance.visible()).toBe(false);
+  });
+
+  it('PAN-01: si el stock cambió, avisa, no se cierra y el siguiente intento usa el actual', async () => {
+    await abrir(existenciaPrueba({ cantidad: 5 }));
+    interno.cantidad.set(15);
+    api.ajustar.mockRejectedValueOnce(new ErrorApi('STOCK_CAMBIADO', 'Cambió.', 409, { cantidadActual: 3 }));
+    await interno.guardar();
+    await fixture.whenStable();
+    expect(interno.errorGeneral()).toContain('ahora es 3 (antes 5)');
+    expect(document.body.querySelector('[data-prueba="stock-visto"]')?.textContent).toContain('3 unidades');
+    expect(guardados).toHaveLength(0);
+    expect(fixture.componentInstance.visible()).toBe(true);
+
+    interno.cantidad.set(13);
+    await interno.guardar();
+    expect(api.ajustar).toHaveBeenLastCalledWith(ID_PRODUCTO, { cantidad: 13, cantidadVista: 3, motivo: 'REPOSICION' });
+    expect(guardados).toHaveLength(1);
   });
 
   it('no envía si la cantidad es inválida o falta la nota con «Otro»', async () => {
@@ -83,7 +101,11 @@ describe('DialogoAjuste (RF-INV-01, RF-INV-02, RF-INV-04, D-76)', () => {
     expect(document.body.querySelector('[data-prueba="aviso-primer-registro"]')).toBeTruthy();
     interno.cantidad.set(4);
     await interno.guardar();
-    expect(api.ajustar).toHaveBeenCalledWith(ID_PRODUCTO, { cantidad: 4, motivo: 'CORRECCION_CONTEO' });
+    expect(api.ajustar).toHaveBeenCalledWith(ID_PRODUCTO, {
+      cantidad: 4,
+      cantidadVista: null,
+      motivo: 'CORRECCION_CONTEO',
+    });
   });
 
   it('D-145: explica el motivo elegido y para qué sirve la nota', async () => {

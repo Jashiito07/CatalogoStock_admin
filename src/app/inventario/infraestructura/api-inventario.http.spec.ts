@@ -41,10 +41,10 @@ describe('ApiInventarioHttp (contrato inventario.md)', () => {
   });
 
   it('PUT /inventario/{id} con cantidad, motivo y nota', async () => {
-    const promesa = api.ajustar(ID_PRODUCTO, { cantidad: 3, motivo: 'OTRO', nota: 'Regalo' });
+    const promesa = api.ajustar(ID_PRODUCTO, { cantidad: 3, cantidadVista: 5, motivo: 'OTRO', nota: 'Regalo' });
     const peticion = http.expectOne(`${BASE}/${ID_PRODUCTO}`);
     expect(peticion.request.method).toBe('PUT');
-    expect(peticion.request.body).toEqual({ cantidad: 3, motivo: 'OTRO', nota: 'Regalo' });
+    expect(peticion.request.body).toEqual({ cantidad: 3, cantidadVista: 5, motivo: 'OTRO', nota: 'Regalo' });
     peticion.flush(existenciaPrueba({ cantidad: 3 }));
     expect((await promesa).cantidad).toBe(3);
   });

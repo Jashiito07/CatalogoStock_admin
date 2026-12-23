@@ -35,6 +35,18 @@ export function mensajeDeErrorDeInventario(error: unknown): string {
   }
 }
 
+/**
+ * PAN-01: el stock cambió mientras se ajustaba. Devuelve la cantidad actual (`null`: sin
+ * registrar), o `undefined` si el error es otro.
+ */
+export function cantidadTrasCambio(error: unknown): number | null | undefined {
+  if (!(error instanceof ErrorApi) || error.codigo !== 'STOCK_CAMBIADO') {
+    return undefined;
+  }
+  const actual = error.detalles?.['cantidadActual'];
+  return typeof actual === 'number' || actual === null ? actual : undefined;
+}
+
 /** El primer mensaje de `detalles.errores[].errores[]`, si viene. */
 function primerMensajeDeCampo(error: ErrorApi): string | null {
   const errores = error.detalles?.['errores'];

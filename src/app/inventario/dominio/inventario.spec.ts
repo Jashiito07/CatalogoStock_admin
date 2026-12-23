@@ -87,8 +87,8 @@ describe('Validaciones (las del servidor, RNF-03)', () => {
   });
 
   it('la nota solo viaja si tiene texto', () => {
-    expect(construirAjuste(3, 'REPOSICION', '  ')).toEqual({ cantidad: 3, motivo: 'REPOSICION' });
-    expect(construirAjuste(3, 'OTRO', ' Regalo ')).toEqual({ cantidad: 3, motivo: 'OTRO', nota: 'Regalo' });
+    expect(construirAjuste(3, null, 'REPOSICION', '  ')).toEqual({ cantidad: 3, cantidadVista: null, motivo: 'REPOSICION' });
+    expect(construirAjuste(3, 5, 'OTRO', ' Regalo ')).toEqual({ cantidad: 3, cantidadVista: 5, motivo: 'OTRO', nota: 'Regalo' });
   });
 });
 

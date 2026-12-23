@@ -80,6 +80,8 @@ export interface PaginaMovimientos {
 /** Cuerpo de `PUT /inventario/{idProducto}`. */
 export interface AjusteStock {
   readonly cantidad: number;
+  /** La que se veía al ajustar (`null`: sin registrar); si cambió, el servidor avisa (PAN-01). */
+  readonly cantidadVista: number | null;
   readonly motivo: MotivoAjuste;
   readonly nota?: string;
 }
@@ -257,9 +259,14 @@ export function validarNota(nota: string, motivo: MotivoAjuste): string | null {
 }
 
 /** Cuerpo del ajuste: la nota solo viaja si tiene texto. */
-export function construirAjuste(cantidad: number, motivo: MotivoAjuste, nota: string): AjusteStock {
+export function construirAjuste(
+  cantidad: number,
+  cantidadVista: number | null,
+  motivo: MotivoAjuste,
+  nota: string,
+): AjusteStock {
   const limpia = nota.trim();
-  return { cantidad, motivo, ...(limpia ? { nota: limpia } : {}) };
+  return { cantidad, cantidadVista, motivo, ...(limpia ? { nota: limpia } : {}) };
 }
 
 // ── Fechas de reposición (fecha civil de Ecuador, UTC−5) ─────────────────────────────────
