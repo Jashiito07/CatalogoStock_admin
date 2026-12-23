@@ -39,6 +39,26 @@ h2 {
   min-height: var(--cs-control-compacto);
 }
 
+/*
+ * D-176: el iPhone acerca la pantalla al tocar un campo con letra menor de 16 px y la deja acercada.
+ * Solo en pantallas táctiles. `!important`: PrimeNG inserta sus estilos después de estos.
+ */
+@media (pointer: coarse) {
+  input,
+  textarea,
+  select,
+  .p-inputtext,
+  .p-select-label,
+  .p-multiselect-label {
+    font-size: max(1rem, 16px) !important;
+  }
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
 /* Foco visible para la navegación por teclado. */
 :focus-visible {
   outline: 2px solid var(--cs-primario);
